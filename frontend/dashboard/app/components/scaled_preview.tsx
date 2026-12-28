@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "../utils/shadcn_utils";
@@ -39,6 +40,8 @@ export default function ScaledPreview({
   heightClassName: string;
   children: React.ReactNode;
 }) {
+  const tr = useTranslate();
+
   const containerRef = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [isWideViewport, setIsWideViewport] = useState(false);
@@ -132,7 +135,7 @@ export default function ScaledPreview({
       {isWideViewport ? (
         <iframe
           ref={iframeRef}
-          title="Dashboard preview"
+          title={tr("Dashboard preview")}
           style={{
             border: 0,
             width: CONTENT_WIDTH,

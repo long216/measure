@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import type {
   DashboardTile,
   TileControlValues,
@@ -77,6 +78,8 @@ function TileEditorForm({
   onPreview,
   onSaved,
 }: TileEditorProps) {
+  const tr = useTranslate();
+
   const tile = "id" in target ? target : null;
   const [name, setName] = useState(tile?.name ?? "");
   const [description, setDescription] = useState(tile?.description ?? "");
@@ -111,7 +114,7 @@ function TileEditorForm({
   const loadFailed = collectionsQuery.isError || fieldsStatus === "error";
   useEffect(() => {
     if (loadFailed) {
-      toastNegative("Error loading tile editor, please try again");
+      toastNegative(tr("Error loading tile editor, please try again"));
       onOpenChange(false);
     }
   }, [loadFailed, onOpenChange]);
@@ -126,7 +129,7 @@ function TileEditorForm({
       await loadSpecFields(next);
       setSpec(next);
     } catch {
-      toastNegative("Error loading fields, please try again");
+      toastNegative(tr("Error loading fields, please try again"));
       setBuilderKey((key) => key + 1);
     } finally {
       setChangeLoading(false);
@@ -135,8 +138,9 @@ function TileEditorForm({
 
   const builderLoading =
     changeLoading || fieldsStatus !== "ready" || !collectionsQuery.isSuccess;
-  const runProblem = specProblem(spec, fields);
-  const saveProblem = name.trim() === "" ? "Give the tile a name" : runProblem;
+  const runProblem = specProblem(spec, fields, tr);
+  const saveProblem =
+    name.trim() === "" ? tr("Give the tile a name") : runProblem;
 
   const runPreview = () => {
     setSpecError(null);
@@ -165,8 +169,10 @@ function TileEditorForm({
           <Card className="size-full p-5">
             <EmptyState
               icon={ChartLine}
-              title="Preview your tile"
-              description="Build or edit a spec, then press Run to preview your tile"
+              title={tr("Preview your tile")}
+              description={tr(
+                "Build or edit a spec, then press Run to preview your tile",
+              )}
               className="h-full p-2 border-none"
             />
           </Card>
@@ -174,7 +180,9 @@ function TileEditorForm({
       case "error":
         return (
           <Card className="size-full p-5">
-            <TileError message={tileQueryErrorMessage(previewQuery.error)} />
+            <TileError
+              message={tileQueryErrorMessage(previewQuery.error, tr)}
+            />
           </Card>
         );
       case "success":
@@ -211,7 +219,7 @@ function TileEditorForm({
         draft: { name: name.trim(), description: description.trim(), spec },
       });
       onSaved(spec);
-      toastPositive(`Tile ${name.trim()} has been saved`);
+      toastPositive(tr("Tile {0} has been saved", name.trim()));
       onOpenChange(false);
     } catch (error) {
       if (error instanceof ApiError && error.status === 400) {
@@ -219,8 +227,8 @@ function TileEditorForm({
       }
       toastNegative(
         error instanceof ApiError && error.status < 500
-          ? `Error saving tile: ${error.message}`
-          : "Error saving tile",
+          ? tr("Error saving tile: {0}", error.message)
+          : tr("Error saving tile"),
       );
     }
   };
@@ -229,13 +237,13 @@ function TileEditorForm({
     <>
       <DialogHeader>
         <DialogTitle className="font-display">
-          {tile === null ? "Add tile" : "Edit tile"}
+          {tile === null ? tr("Add tile") : tr("Edit tile")}
         </DialogTitle>
         {tile === null && (
           <DialogDescription className="mb-4">
-            Need help building queries? Explore the{" "}
+            {tr("Need help building queries? Explore the")}{" "}
             <Link href="/docs/dashboards" className={underlineLinkStyle}>
-              docs
+              {tr("docs")}
             </Link>
           </DialogDescription>
         )}
@@ -243,11 +251,11 @@ function TileEditorForm({
       <form onSubmit={handleSave} className="flex flex-col gap-6 font-body">
         <div className="flex flex-col gap-2">
           <label htmlFor="tile-name" className="text-sm font-display">
-            Name
+            {tr("Name")}
           </label>
           <Input
             id="tile-name"
-            placeholder="e.g. Events per hour"
+            placeholder={tr("e.g. Events per hour")}
             value={name}
             maxLength={256}
             onChange={(event) => setName(event.target.value)}
@@ -256,7 +264,7 @@ function TileEditorForm({
 
         <div className="flex flex-col gap-2">
           <label htmlFor="tile-description" className="text-sm font-display">
-            Description
+            {tr("Description")}
           </label>
           <Input
             id="tile-description"
@@ -267,7 +275,7 @@ function TileEditorForm({
         </div>
 
         <div className="flex flex-col gap-6 mt-6">
-          <p className="font-display text-xl">Spec</p>
+          <p className="font-display text-xl">{tr("Spec")}</p>
           <div
             inert={builderLoading}
             className={builderLoading ? "opacity-50" : ""}
@@ -284,7 +292,7 @@ function TileEditorForm({
 
         <div className="flex flex-col gap-4 mt-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="font-display text-xl">Preview</p>
+            <p className="font-display text-xl">{tr("Preview")}</p>
             <div className="flex flex-wrap items-center gap-2">
               <TileControls
                 appId={appId}
@@ -305,7 +313,7 @@ function TileEditorForm({
                 }
                 onClick={runPreview}
               >
-                <Play /> Run
+                <Play /> {tr("Run")}
               </Button>
             </div>
           </div>
@@ -332,14 +340,14 @@ function TileEditorForm({
                 !changed
               }
             >
-              {tile === null ? "Add tile" : "Save changes"}
+              {tile === null ? tr("Add tile") : tr("Save changes")}
             </Button>
             <Button
               variant="outline"
               type="button"
               onClick={() => onOpenChange(false)}
             >
-              Cancel
+              {tr("Cancel")}
             </Button>
           </div>
           {saveProblem !== null && (

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import { Plus } from "lucide-react";
 import React, { SubmitEventHandler, useState } from "react";
 import { App } from "../api/api_calls";
@@ -25,6 +26,8 @@ const CreateApp: React.FC<CreateAppProps> = ({
   onSuccess,
   disabled = false,
 }) => {
+  const tr = useTranslate();
+
   const createApp = useCreateAppMutation();
 
   const [appName, setAppName] = useState("");
@@ -41,14 +44,17 @@ const CreateApp: React.FC<CreateAppProps> = ({
       const app = await createApp.mutateAsync({ teamId, appName });
       setAppName("");
       setDialogOpen(false);
-      toastPositive(`App ${app?.name} has been created`);
+      toastPositive(tr("App {0} has been created", app?.name));
       if (onSuccess && app) {
         onSuccess(app);
       }
     } catch (error) {
       setAppName("");
       toastNegative(
-        `Error creating app: ${error instanceof Error ? error.message : "Unknown error"}`,
+        tr(
+          "Error creating app: {0}",
+          error instanceof Error ? error.message : "Unknown error",
+        ),
       );
     }
   };
@@ -60,14 +66,16 @@ const CreateApp: React.FC<CreateAppProps> = ({
         disabled={disabled}
         onClick={() => setDialogOpen(true)}
       >
-        <Plus /> Create App
+        <Plus /> {tr("Create App")}
       </Button>
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="bg-background text-foreground">
           <DialogHeader>
-            <DialogTitle className="font-display">Add new app</DialogTitle>
+            <DialogTitle className="font-display">
+              {tr("Add new app")}
+            </DialogTitle>
             <DialogDescription>
-              Create a new app for this team.
+              {tr("Create a new app for this team.")}
             </DialogDescription>
           </DialogHeader>
           <div className="flex flex-col w-5/6">
@@ -75,7 +83,7 @@ const CreateApp: React.FC<CreateAppProps> = ({
               <Input
                 id="app-name"
                 type="string"
-                placeholder="Enter app name"
+                placeholder={tr("Enter app name")}
                 maxLength={256}
                 className="w-96 font-body"
                 value={appName}
@@ -90,7 +98,7 @@ const CreateApp: React.FC<CreateAppProps> = ({
                   loading={createApp.isPending}
                   disabled={createApp.isPending || appName.length === 0}
                 >
-                  Create App
+                  {tr("Create App")}
                 </Button>
                 <Button
                   variant="outline"
@@ -98,7 +106,7 @@ const CreateApp: React.FC<CreateAppProps> = ({
                   className="w-fit"
                   onClick={() => setDialogOpen(false)}
                 >
-                  Cancel
+                  {tr("Cancel")}
                 </Button>
               </div>
               <div className="py-2" />

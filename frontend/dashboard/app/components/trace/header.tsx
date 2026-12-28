@@ -1,5 +1,6 @@
 "use client";
 
+import { Message } from "@/app/i18n/provider";
 import React from "react";
 import TickRuler from "./tick_ruler";
 
@@ -31,7 +32,7 @@ export const WaterfallHeader: React.FC<WaterfallHeaderProps> = ({
       className="flex items-center px-2 text-xs font-display text-muted-foreground shrink-0 min-w-0"
       style={{ width: "var(--thread-col-width)" }}
     >
-      Thread
+      <Message id={"Thread"} />
     </div>
     <ResizerHandle
       onPointerDown={onLeftResizePointerDown}

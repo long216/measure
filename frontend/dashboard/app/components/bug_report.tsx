@@ -1,5 +1,7 @@
 "use client";
 
+import { deviceLabel, networkLabel } from "@/app/i18n/telemetry";
+import { useLocale, useTranslate } from "@/app/i18n/provider";
 import { Button } from "@/app/components/button";
 import { buttonVariants } from "@/app/components/button_variants";
 import { Skeleton } from "@/app/components/skeleton";
@@ -82,6 +84,9 @@ export default function BugReport({
   demo = false,
   hideDemoTitle = false,
 }: BugReportProps) {
+  const locale = useLocale();
+  const tr = useTranslate();
+
   const bugReportQuery = useBugReportQuery(
     demo ? "" : params.appId,
     demo ? "" : params.bugReportId,
@@ -139,17 +144,19 @@ export default function BugReport({
         newStatus,
       });
       toastPositive(
-        previousStatus === 0 ? "Bug report closed" : "Bug report re-opened",
+        previousStatus === 0
+          ? tr("Bug report closed")
+          : tr("Bug report re-opened"),
       );
     } catch {
-      toastNegative("Error updating bug report status. Please try again.");
+      toastNegative(tr("Error updating bug report status. Please try again."));
     }
   };
 
   return (
     <div className="flex flex-col items-start">
       <p className="font-display text-4xl">
-        {demo ? (hideDemoTitle ? "" : "Bug Reports") : ""}
+        {demo ? (hideDemoTitle ? "" : tr("Bug Reports")) : ""}
       </p>
       <div className="py-2" />
 
@@ -185,7 +192,7 @@ export default function BugReport({
 
       {bugReportState === "error" && (
         <p className="font-body text-sm">
-          Error fetching bug report, please refresh page to try again
+          {tr("Error fetching bug report, please refresh page to try again")}
         </p>
       )}
 
@@ -200,26 +207,46 @@ export default function BugReport({
                   : PillType.ClosedStatus
               }
             />
-            <Pill
-              data-testid="bug-report-detail-user-id"
-              tooltip
-            >{`User ID: ${displayBugReport.attribute.user_id !== "" ? displayBugReport.attribute.user_id : "N/A"}`}</Pill>
-            <Pill
-              data-testid="bug-report-detail-timestamp"
-              tooltip
-            >{`Time: ${formatDateToHumanReadableDateTime(displayBugReport.timestamp)}`}</Pill>
-            <Pill
-              data-testid="bug-report-detail-device"
-              tooltip
-            >{`Device: ${displayBugReport.attribute.device_manufacturer + displayBugReport.attribute.device_model}`}</Pill>
-            <Pill
-              data-testid="bug-report-detail-app-version"
-              tooltip
-            >{`App version: ${displayBugReport.attribute.app_version} (${displayBugReport.attribute.app_build})`}</Pill>
-            <Pill
-              data-testid="bug-report-detail-network-type"
-              tooltip
-            >{`Network type: ${displayBugReport.attribute.network_type}`}</Pill>
+            <Pill data-testid="bug-report-detail-user-id" tooltip>
+              {tr(
+                "User ID: {0}",
+                displayBugReport.attribute.user_id !== ""
+                  ? displayBugReport.attribute.user_id
+                  : "N/A",
+              )}
+            </Pill>
+            <Pill data-testid="bug-report-detail-timestamp" tooltip>
+              {tr(
+                "Time: {0}",
+                formatDateToHumanReadableDateTime(
+                  displayBugReport.timestamp,
+                  locale,
+                ),
+              )}
+            </Pill>
+            <Pill data-testid="bug-report-detail-device" tooltip>
+              {tr(
+                "Device: {0}",
+                deviceLabel(
+                  displayBugReport.attribute.device_manufacturer,
+                  displayBugReport.attribute.device_model,
+                  tr,
+                ),
+              )}
+            </Pill>
+            <Pill data-testid="bug-report-detail-app-version" tooltip>
+              {tr(
+                "App version: {0} ({1})",
+                displayBugReport.attribute.app_version,
+                displayBugReport.attribute.app_build,
+              )}
+            </Pill>
+            <Pill data-testid="bug-report-detail-network-type" tooltip>
+              {tr(
+                "Network type: {0}",
+                networkLabel(displayBugReport.attribute.network_type, tr),
+              )}
+            </Pill>
             {displayBugReport.user_defined_attribute !== undefined &&
               displayBugReport.user_defined_attribute !== null && (
                 <>
@@ -246,7 +273,7 @@ export default function BugReport({
           <div className="flex flex-row">
             {demo ? (
               <div className={cn(buttonVariants({ variant: "outline" }))}>
-                View Session Replay
+                {tr("View Session Replay")}
               </div>
             ) : (
               displayBugReport.has_replay && (
@@ -254,7 +281,7 @@ export default function BugReport({
                   href={`/${params.teamId}/session_replays/${params.appId}/${displayBugReport.session_id}?from=bug_report_details`}
                   className={cn(buttonVariants({ variant: "outline" }))}
                 >
-                  View Session Replay
+                  {tr("View Session Replay")}
                 </Link>
               )
             )}
@@ -266,8 +293,8 @@ export default function BugReport({
               onClick={handleToggleStatus}
             >
               {displayBugReport.status === 0
-                ? "Close Bug Report"
-                : "Re-Open Bug Report"}
+                ? tr("Close Bug Report")
+                : tr("Re-Open Bug Report")}
             </Button>
           </div>
 
@@ -289,7 +316,7 @@ export default function BugReport({
                           width={200}
                           height={200}
                           unoptimized={true}
-                          alt={`Screenshot ${index}`}
+                          alt={tr("Screenshot {0}", index)}
                           onError={() => handleImageError(attachment.key)}
                         />
                       </div>

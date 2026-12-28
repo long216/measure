@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import { useEffect, useRef } from "react";
 import type { ExprToken } from "./parse";
 import type { FilterExprIssue } from "../../api/api_error";
@@ -45,6 +46,8 @@ export default function FilterTextEditor({
   onApply,
   onCancel,
 }: FilterTextEditorProps) {
+  const tr = useTranslate();
+
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const drawnRef = useRef<HTMLDivElement>(null);
 
@@ -76,7 +79,7 @@ export default function FilterTextEditor({
         value={value}
         spellCheck={false}
         autoComplete="off"
-        aria-label="Filter expression"
+        aria-label={tr("Filter expression")}
         aria-invalid={issues.length > 0}
         data-testid="filter-text"
         placeholder={placeholder}

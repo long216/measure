@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import { Menu } from "@base-ui/react/menu";
 import { ChevronsUpDown } from "lucide-react";
 import React, { useState } from "react";
@@ -33,6 +34,8 @@ const TeamSwitcher: React.FC<TeamSwitcherProps> = ({
   teamsSwitcherStatus,
   onChangeSelectedItem,
 }) => {
+  const tr = useTranslate();
+
   const [selectedItem, setSelectedItem] = useState<Team | null>(null);
 
   const selectItem = (item: Team) => {
@@ -61,7 +64,7 @@ const TeamSwitcher: React.FC<TeamSwitcherProps> = ({
           <Skeleton className="h-4 w-24" />
         )}
         {teamsSwitcherStatus == TeamsSwitcherStatus.Error && (
-          <p>Teams Fetch Error</p>
+          <p>{tr("Teams Fetch Error")}</p>
         )}
         {teamsSwitcherStatus == TeamsSwitcherStatus.Success && (
           <span className="truncate">
@@ -72,7 +75,7 @@ const TeamSwitcher: React.FC<TeamSwitcherProps> = ({
       </DropdownMenuTrigger>
       <DropdownMenuContent className="select-none">
         <DropdownMenuLabel className="font-display">
-          Select Team
+          {tr("Select Team")}
         </DropdownMenuLabel>
         <Menu.Separator />
         {teamsSwitcherStatus === TeamsSwitcherStatus.Success &&

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import { SdkConfig } from "@/app/api/api_calls";
 import {
   Accordion,
@@ -23,8 +24,8 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import {
-  displayToLogSeverityNumber,
-  displayToMaskLevel,
+  logSeverityOptions,
+  maskLevelOptions,
   logSeverityNumberToDisplay,
   maskLevelToDisplay,
 } from "@/app/utils/sdk_config_labels";
@@ -51,6 +52,8 @@ export default function SdkConfigurator({
   currentUserCanChangeAppSettings,
   osNames,
 }: SdkConfiguratorProps) {
+  const tr = useTranslate();
+
   // Local editable state
   const [sdkConfig, setSdkConfigState] = useState<SdkConfig | null>(
     initialConfig,
@@ -237,7 +240,7 @@ export default function SdkConfigurator({
           setOriginalSdkConfig((prev) =>
             prev ? { ...prev, ...configToSave } : prev,
           );
-          toastPositive("Configuration saved");
+          toastPositive(tr("Configuration saved"));
           track("sampling_adjusted", {
             team_id: routeParams?.teamId,
             app_id: appId,
@@ -249,7 +252,7 @@ export default function SdkConfigurator({
         },
         onError: () => {
           setSectionStatus(sectionKey, "error");
-          toastNegative("Error saving configuration");
+          toastNegative(tr("Error saving configuration"));
         },
       },
     );
@@ -386,16 +389,17 @@ export default function SdkConfigurator({
     return (
       <div className="font-body">
         <p>
-          Are you sure you want to update{" "}
-          <span className="font-display font-bold">Error settings</span> for app{" "}
+          {tr("Are you sure you want to update")}{" "}
+          <span className="font-display font-bold">{tr("Error settings")}</span>{" "}
+          {tr("for app")}{" "}
           <span className="font-display font-bold">{appName}</span>?
         </p>
-        <p className="mt-4">The following changes will be applied:</p>
+        <p className="mt-4">{tr("The following changes will be applied:")}</p>
         <ul className="mt-2 space-y-1 list-disc list-inside">
           {sdkConfig.error_fatal_sampling_rate !==
             originalSdkConfig.error_fatal_sampling_rate && (
             <li>
-              Sampling rate for fatal errors:{" "}
+              {tr("Sampling rate for fatal errors:")}{" "}
               <span className="font-display font-bold">
                 {originalSdkConfig.error_fatal_sampling_rate}%
               </span>{" "}
@@ -408,7 +412,7 @@ export default function SdkConfigurator({
           {sdkConfig.error_unhandled_sampling_rate !==
             originalSdkConfig.error_unhandled_sampling_rate && (
             <li>
-              Sampling rate for unhandled errors:{" "}
+              {tr("Sampling rate for unhandled errors:")}{" "}
               <span className="font-display font-bold">
                 {originalSdkConfig.error_unhandled_sampling_rate}%
               </span>{" "}
@@ -421,7 +425,7 @@ export default function SdkConfigurator({
           {sdkConfig.error_handled_sampling_rate !==
             originalSdkConfig.error_handled_sampling_rate && (
             <li>
-              Sampling rate for handled errors:{" "}
+              {tr("Sampling rate for handled errors:")}{" "}
               <span className="font-display font-bold">
                 {originalSdkConfig.error_handled_sampling_rate}%
               </span>{" "}
@@ -434,58 +438,64 @@ export default function SdkConfigurator({
           {sdkConfig.error_fatal_take_screenshot !==
             originalSdkConfig.error_fatal_take_screenshot && (
             <li>
-              Screenshot with fatal errors{" "}
+              {tr("Screenshot with fatal errors")}{" "}
               <span className="font-display font-bold">
-                {sdkConfig.error_fatal_take_screenshot ? "Enabled" : "Disabled"}
+                {sdkConfig.error_fatal_take_screenshot
+                  ? tr("Enabled")
+                  : tr("Disabled")}
               </span>
             </li>
           )}
           {sdkConfig.error_fatal_replay_enabled !==
             originalSdkConfig.error_fatal_replay_enabled && (
             <li>
-              Session replay with fatal errors{" "}
+              {tr("Session replay with fatal errors")}{" "}
               <span className="font-display font-bold">
-                {sdkConfig.error_fatal_replay_enabled ? "Enabled" : "Disabled"}
+                {sdkConfig.error_fatal_replay_enabled
+                  ? tr("Enabled")
+                  : tr("Disabled")}
               </span>
             </li>
           )}
           {sdkConfig.error_unhandled_replay_enabled !==
             originalSdkConfig.error_unhandled_replay_enabled && (
             <li>
-              Session replay with unhandled errors{" "}
+              {tr("Session replay with unhandled errors")}{" "}
               <span className="font-display font-bold">
                 {sdkConfig.error_unhandled_replay_enabled
-                  ? "Enabled"
-                  : "Disabled"}
+                  ? tr("Enabled")
+                  : tr("Disabled")}
               </span>
             </li>
           )}
           {sdkConfig.error_handled_replay_enabled !==
             originalSdkConfig.error_handled_replay_enabled && (
             <li>
-              Session replay with handled errors{" "}
+              {tr("Session replay with handled errors")}{" "}
               <span className="font-display font-bold">
                 {sdkConfig.error_handled_replay_enabled
-                  ? "Enabled"
-                  : "Disabled"}
+                  ? tr("Enabled")
+                  : tr("Disabled")}
               </span>
             </li>
           )}
           {sdkConfig.error_replay_duration !==
             originalSdkConfig.error_replay_duration && (
             <li>
-              Session replay duration:{" "}
+              {tr("Session replay duration:")}{" "}
               <span className="font-display font-bold">
-                {originalSdkConfig.error_replay_duration} seconds
+                {originalSdkConfig.error_replay_duration} {tr("seconds")}
               </span>{" "}
               →{" "}
               <span className="font-display font-bold">
-                {sdkConfig.error_replay_duration} seconds
+                {sdkConfig.error_replay_duration} {tr("seconds")}
               </span>
             </li>
           )}
         </ul>
-        <p className="mt-4">These changes will apply to all new errors.</p>
+        <p className="mt-4">
+          {tr("These changes will apply to all new errors.")}
+        </p>
       </div>
     );
   };
@@ -494,36 +504,39 @@ export default function SdkConfigurator({
     return (
       <div className="font-body">
         <p>
-          Are you sure you want to update{" "}
-          <span className="font-display font-bold">ANR settings</span> for app{" "}
+          {tr("Are you sure you want to update")}{" "}
+          <span className="font-display font-bold">{tr("ANR settings")}</span>{" "}
+          {tr("for app")}{" "}
           <span className="font-display font-bold">{appName}</span>?
         </p>
-        <p className="mt-4">The following changes will be applied:</p>
+        <p className="mt-4">{tr("The following changes will be applied:")}</p>
         <ul className="mt-2 space-y-1 list-disc list-inside">
           {sdkConfig.anr_take_screenshot !==
             originalSdkConfig.anr_take_screenshot && (
             <li>
-              Screenshot with ANR:{" "}
+              {tr("Screenshot with ANR:")}{" "}
               <span className="font-display font-bold">
-                {sdkConfig.anr_take_screenshot ? "Enabled" : "Disabled"}
+                {sdkConfig.anr_take_screenshot ? tr("Enabled") : tr("Disabled")}
               </span>
             </li>
           )}
           {sdkConfig.anr_timeline_duration !==
             originalSdkConfig.anr_timeline_duration && (
             <li>
-              Session replay duration:{" "}
+              {tr("Session replay duration:")}{" "}
               <span className="font-display font-bold">
-                {originalSdkConfig.anr_timeline_duration} seconds
+                {originalSdkConfig.anr_timeline_duration} {tr("seconds")}
               </span>{" "}
               →{" "}
               <span className="font-display font-bold">
-                {sdkConfig.anr_timeline_duration} seconds
+                {sdkConfig.anr_timeline_duration} {tr("seconds")}
               </span>
             </li>
           )}
         </ul>
-        <p className="mt-4">These changes will apply to all new ANRs.</p>
+        <p className="mt-4">
+          {tr("These changes will apply to all new ANRs.")}
+        </p>
       </div>
     );
   };
@@ -532,16 +545,19 @@ export default function SdkConfigurator({
     return (
       <div className="font-body">
         <p>
-          Are you sure you want to update{" "}
-          <span className="font-display font-bold">App Hang settings</span> for
-          app <span className="font-display font-bold">{appName}</span>?
+          {tr("Are you sure you want to update")}{" "}
+          <span className="font-display font-bold">
+            {tr("App Hang settings")}
+          </span>{" "}
+          {tr("for app")}{" "}
+          <span className="font-display font-bold">{appName}</span>?
         </p>
-        <p className="mt-4">The following changes will be applied:</p>
+        <p className="mt-4">{tr("The following changes will be applied:")}</p>
         <ul className="mt-2 space-y-1 list-disc list-inside">
           {sdkConfig.app_hang_threshold_millis !==
             originalSdkConfig.app_hang_threshold_millis && (
             <li>
-              Hang threshold:{" "}
+              {tr("Hang threshold:")}{" "}
               <span className="font-display font-bold">
                 {originalSdkConfig.app_hang_threshold_millis} ms
               </span>{" "}
@@ -554,7 +570,7 @@ export default function SdkConfigurator({
           {sdkConfig.app_hang_sampling_rate !==
             originalSdkConfig.app_hang_sampling_rate && (
             <li>
-              Sampling rate:{" "}
+              {tr("Sampling rate:")}{" "}
               <span className="font-display font-bold">
                 {originalSdkConfig.app_hang_sampling_rate}%
               </span>{" "}
@@ -567,27 +583,31 @@ export default function SdkConfigurator({
           {sdkConfig.app_hang_replay_enabled !==
             originalSdkConfig.app_hang_replay_enabled && (
             <li>
-              Session replay with app hangs:{" "}
+              {tr("Session replay with app hangs:")}{" "}
               <span className="font-display font-bold">
-                {sdkConfig.app_hang_replay_enabled ? "Enabled" : "Disabled"}
+                {sdkConfig.app_hang_replay_enabled
+                  ? tr("Enabled")
+                  : tr("Disabled")}
               </span>
             </li>
           )}
           {sdkConfig.app_hang_timeline_duration !==
             originalSdkConfig.app_hang_timeline_duration && (
             <li>
-              Session replay duration:{" "}
+              {tr("Session replay duration:")}{" "}
               <span className="font-display font-bold">
-                {originalSdkConfig.app_hang_timeline_duration} seconds
+                {originalSdkConfig.app_hang_timeline_duration} {tr("seconds")}
               </span>{" "}
               →{" "}
               <span className="font-display font-bold">
-                {sdkConfig.app_hang_timeline_duration} seconds
+                {sdkConfig.app_hang_timeline_duration} {tr("seconds")}
               </span>
             </li>
           )}
         </ul>
-        <p className="mt-4">These changes will apply to all new app hangs.</p>
+        <p className="mt-4">
+          {tr("These changes will apply to all new app hangs.")}
+        </p>
       </div>
     );
   };
@@ -596,24 +616,29 @@ export default function SdkConfigurator({
     return (
       <div className="font-body">
         <p>
-          Are you sure you want to update{" "}
-          <span className="font-display font-bold">Bug Report settings</span>{" "}
-          for app <span className="font-display font-bold">{appName}</span>?
+          {tr("Are you sure you want to update")}{" "}
+          <span className="font-display font-bold">
+            {tr("Bug Report settings")}
+          </span>{" "}
+          {tr("for app")}{" "}
+          <span className="font-display font-bold">{appName}</span>?
         </p>
-        <p className="mt-4">The following changes will be applied:</p>
+        <p className="mt-4">{tr("The following changes will be applied:")}</p>
         <ul className="mt-2 space-y-1 list-disc list-inside">
           <li>
-            Session replay duration:{" "}
+            {tr("Session replay duration:")}{" "}
             <span className="font-display font-bold">
-              {originalSdkConfig.bug_report_timeline_duration} seconds
+              {originalSdkConfig.bug_report_timeline_duration} {tr("seconds")}
             </span>{" "}
             →{" "}
             <span className="font-display font-bold">
-              {sdkConfig.bug_report_timeline_duration} seconds
+              {sdkConfig.bug_report_timeline_duration} {tr("seconds")}
             </span>
           </li>
         </ul>
-        <p className="mt-4">These changes will apply to all new bug reports.</p>
+        <p className="mt-4">
+          {tr("These changes will apply to all new bug reports.")}
+        </p>
       </div>
     );
   };
@@ -622,16 +647,17 @@ export default function SdkConfigurator({
     return (
       <div className="font-body">
         <p>
-          Are you sure you want to update{" "}
-          <span className="font-display font-bold">Trace settings</span> for app{" "}
+          {tr("Are you sure you want to update")}{" "}
+          <span className="font-display font-bold">{tr("Trace settings")}</span>{" "}
+          {tr("for app")}{" "}
           <span className="font-display font-bold">{appName}</span>?
         </p>
-        <p className="mt-4">The following changes will be applied:</p>
+        <p className="mt-4">{tr("The following changes will be applied:")}</p>
         <ul className="mt-2 space-y-1 list-disc list-inside">
           {sdkConfig.trace_sampling_rate !==
             originalSdkConfig.trace_sampling_rate && (
             <li>
-              Sampling rate:{" "}
+              {tr("Sampling rate:")}{" "}
               <span className="font-display font-bold">
                 {originalSdkConfig.trace_sampling_rate}%
               </span>{" "}
@@ -644,14 +670,16 @@ export default function SdkConfigurator({
           {sdkConfig.ttid_trace_enabled !==
             originalSdkConfig.ttid_trace_enabled && (
             <li>
-              Screen load (TTID) spans:{" "}
+              {tr("Screen load (TTID) spans:")}{" "}
               <span className="font-display font-bold">
-                {sdkConfig.ttid_trace_enabled ? "Enabled" : "Disabled"}
+                {sdkConfig.ttid_trace_enabled ? tr("Enabled") : tr("Disabled")}
               </span>
             </li>
           )}
         </ul>
-        <p className="mt-4">These changes will apply to all new traces.</p>
+        <p className="mt-4">
+          {tr("These changes will apply to all new traces.")}
+        </p>
       </div>
     );
   };
@@ -660,16 +688,17 @@ export default function SdkConfigurator({
     return (
       <div className="font-body">
         <p>
-          Are you sure you want to update{" "}
+          {tr("Are you sure you want to update")}{" "}
           <span className="font-display font-bold">
-            Launch Metrics settings
+            {tr("Launch Metrics settings")}
           </span>{" "}
-          for app <span className="font-display font-bold">{appName}</span>?
+          {tr("for app")}{" "}
+          <span className="font-display font-bold">{appName}</span>?
         </p>
-        <p className="mt-4">The following changes will be applied:</p>
+        <p className="mt-4">{tr("The following changes will be applied:")}</p>
         <ul className="mt-2 space-y-1 list-disc list-inside">
           <li>
-            Sampling rate:{" "}
+            {tr("Sampling rate:")}{" "}
             <span className="font-display font-bold">
               {originalSdkConfig.launch_sampling_rate}%
             </span>{" "}
@@ -679,7 +708,9 @@ export default function SdkConfigurator({
             </span>
           </li>
         </ul>
-        <p className="mt-4">These changes will apply to all new launches.</p>
+        <p className="mt-4">
+          {tr("These changes will apply to all new launches.")}
+        </p>
       </div>
     );
   };
@@ -688,14 +719,17 @@ export default function SdkConfigurator({
     return (
       <div className="font-body">
         <p>
-          Are you sure you want to update{" "}
-          <span className="font-display font-bold">Profiling settings</span> for
-          app <span className="font-display font-bold">{appName}</span>?
+          {tr("Are you sure you want to update")}{" "}
+          <span className="font-display font-bold">
+            {tr("Profiling settings")}
+          </span>{" "}
+          {tr("for app")}{" "}
+          <span className="font-display font-bold">{appName}</span>?
         </p>
-        <p className="mt-4">The following changes will be applied:</p>
+        <p className="mt-4">{tr("The following changes will be applied:")}</p>
         <ul className="mt-2 space-y-1 list-disc list-inside">
           <li>
-            Sampling rate:{" "}
+            {tr("Sampling rate:")}{" "}
             <span className="font-display font-bold">
               {originalSdkConfig.profile_sampling_rate}%
             </span>{" "}
@@ -706,7 +740,7 @@ export default function SdkConfigurator({
           </li>
         </ul>
         <p className="mt-4">
-          These changes will apply to all new profiling results.
+          {tr("These changes will apply to all new profiling results.")}
         </p>
       </div>
     );
@@ -716,14 +750,17 @@ export default function SdkConfigurator({
     return (
       <div className="font-body">
         <p>
-          Are you sure you want to update{" "}
-          <span className="font-display font-bold">Analytics settings</span> for
-          app <span className="font-display font-bold">{appName}</span>?
+          {tr("Are you sure you want to update")}{" "}
+          <span className="font-display font-bold">
+            {tr("Analytics settings")}
+          </span>{" "}
+          {tr("for app")}{" "}
+          <span className="font-display font-bold">{appName}</span>?
         </p>
-        <p className="mt-4">The following changes will be applied:</p>
+        <p className="mt-4">{tr("The following changes will be applied:")}</p>
         <ul className="mt-2 space-y-1 list-disc list-inside">
           <li>
-            Installation sampling rate:{" "}
+            {tr("Installation sampling rate:")}{" "}
             <span className="font-display font-bold">
               {originalSdkConfig.analytics_sampling_rate}%
             </span>{" "}
@@ -733,7 +770,9 @@ export default function SdkConfigurator({
             </span>
           </li>
         </ul>
-        <p className="mt-4">These changes will apply to all new sessions.</p>
+        <p className="mt-4">
+          {tr("These changes will apply to all new sessions.")}
+        </p>
       </div>
     );
   };
@@ -742,36 +781,40 @@ export default function SdkConfigurator({
     return (
       <div className="font-body">
         <p>
-          Are you sure you want to update{" "}
-          <span className="font-display font-bold">Memory settings</span> for
-          app <span className="font-display font-bold">{appName}</span>?
+          {tr("Are you sure you want to update")}{" "}
+          <span className="font-display font-bold">
+            {tr("Memory settings")}
+          </span>{" "}
+          {tr("for app")}{" "}
+          <span className="font-display font-bold">{appName}</span>?
         </p>
-        <p className="mt-4">The following changes will be applied:</p>
+        <p className="mt-4">{tr("The following changes will be applied:")}</p>
         <ul className="mt-2 space-y-1 list-disc list-inside">
           <li>
-            Collection interval:{" "}
+            {tr("Collection interval:")}{" "}
             <span className="font-display font-bold">
-              {originalSdkConfig.memory_usage_interval} seconds
+              {originalSdkConfig.memory_usage_interval} {tr("seconds")}
             </span>{" "}
             →{" "}
             <span className="font-display font-bold">
-              {sdkConfig.memory_usage_interval} seconds
+              {sdkConfig.memory_usage_interval} {tr("seconds")}
             </span>
           </li>
           {shouldShowAndroidSettings && (
             <li>
-              Background collection interval:{" "}
+              {tr("Background collection interval:")}{" "}
               <span className="font-display font-bold">
-                {originalSdkConfig.memory_usage_background_interval} seconds
+                {originalSdkConfig.memory_usage_background_interval}{" "}
+                {tr("seconds")}
               </span>{" "}
               →{" "}
               <span className="font-display font-bold">
-                {sdkConfig.memory_usage_background_interval} seconds
+                {sdkConfig.memory_usage_background_interval} {tr("seconds")}
               </span>
             </li>
           )}
           <li>
-            Session sampling rate:{" "}
+            {tr("Session sampling rate:")}{" "}
             <span className="font-display font-bold">
               {originalSdkConfig.memory_usage_session_sampling_rate}%
             </span>{" "}
@@ -782,7 +825,7 @@ export default function SdkConfigurator({
           </li>
         </ul>
         <p className="mt-4">
-          These changes will apply to new memory usage sessions.
+          {tr("These changes will apply to new memory usage sessions.")}
         </p>
       </div>
     );
@@ -792,18 +835,21 @@ export default function SdkConfigurator({
     return (
       <div className="font-body">
         <p>
-          Are you sure you want to update{" "}
+          {tr("Are you sure you want to update")}{" "}
           <span className="font-display font-bold">
-            HTTP collection settings
+            {tr("HTTP collection settings")}
           </span>{" "}
-          for app <span className="font-display font-bold">{appName}</span>?
+          {tr("for app")}{" "}
+          <span className="font-display font-bold">{appName}</span>?
         </p>
-        <p className="mt-4">The following configurations will be updated:</p>
+        <p className="mt-4">
+          {tr("The following configurations will be updated:")}
+        </p>
         <ul className="mt-2 space-y-1 list-disc list-inside">
           {sdkConfig.http_sampling_rate !==
             originalSdkConfig.http_sampling_rate && (
             <li>
-              Sampling rate:{" "}
+              {tr("Sampling rate:")}{" "}
               <span className="font-display font-bold">
                 {originalSdkConfig.http_sampling_rate} %
               </span>{" "}
@@ -815,23 +861,23 @@ export default function SdkConfigurator({
           )}
           {JSON.stringify(sdkConfig.http_disable_event_for_urls) !==
             JSON.stringify(originalSdkConfig.http_disable_event_for_urls) && (
-            <li>Disabled HTTP events for URLs</li>
+            <li>{tr("Disabled HTTP events for URLs")}</li>
           )}
           {JSON.stringify(sdkConfig.http_track_request_for_urls) !==
             JSON.stringify(originalSdkConfig.http_track_request_for_urls) && (
-            <li>Collect request for URLs</li>
+            <li>{tr("Collect request for URLs")}</li>
           )}
           {JSON.stringify(sdkConfig.http_track_response_for_urls) !==
             JSON.stringify(originalSdkConfig.http_track_response_for_urls) && (
-            <li>Collect response for URLs</li>
+            <li>{tr("Collect response for URLs")}</li>
           )}
           {JSON.stringify(sdkConfig.http_blocked_headers) !==
             JSON.stringify(originalSdkConfig.http_blocked_headers) && (
-            <li>Blocked headers</li>
+            <li>{tr("Blocked headers")}</li>
           )}
         </ul>
         <p className="mt-4">
-          These changes will apply to all new HTTP requests.
+          {tr("These changes will apply to all new HTTP requests.")}
         </p>
       </div>
     );
@@ -841,26 +887,29 @@ export default function SdkConfigurator({
     return (
       <div className="font-body">
         <p>
-          Are you sure you want to update{" "}
+          {tr("Are you sure you want to update")}{" "}
           <span className="font-display font-bold">
-            Screenshot Masking settings
+            {tr("Screenshot Masking settings")}
           </span>{" "}
-          for app <span className="font-display font-bold">{appName}</span>?
+          {tr("for app")}{" "}
+          <span className="font-display font-bold">{appName}</span>?
         </p>
-        <p className="mt-4">The following changes will be applied:</p>
+        <p className="mt-4">{tr("The following changes will be applied:")}</p>
         <ul className="mt-2 space-y-1 list-disc list-inside">
           <li>
-            Mask level:{" "}
+            {tr("Mask level:")}{" "}
             <span className="font-display font-bold">
-              {maskLevelToDisplay(originalSdkConfig.screenshot_mask_level)}
+              {tr(maskLevelToDisplay(originalSdkConfig.screenshot_mask_level))}
             </span>{" "}
             →{" "}
             <span className="font-display font-bold">
-              {maskLevelToDisplay(sdkConfig.screenshot_mask_level)}
+              {tr(maskLevelToDisplay(sdkConfig.screenshot_mask_level))}
             </span>
           </li>
         </ul>
-        <p className="mt-4">These changes will apply to all new screenshots.</p>
+        <p className="mt-4">
+          {tr("These changes will apply to all new screenshots.")}
+        </p>
       </div>
     );
   };
@@ -869,40 +918,42 @@ export default function SdkConfigurator({
     return (
       <div className="font-body">
         <p>
-          Are you sure you want to update{" "}
+          {tr("Are you sure you want to update")}{" "}
           <span className="font-display font-bold">
-            Layout Snapshots settings
+            {tr("Layout Snapshots settings")}
           </span>{" "}
-          for app <span className="font-display font-bold">{appName}</span>?
+          {tr("for app")}{" "}
+          <span className="font-display font-bold">{appName}</span>?
         </p>
-        <p className="mt-4">The following changes will be applied:</p>
+        <p className="mt-4">{tr("The following changes will be applied:")}</p>
         <ul className="mt-2 space-y-1 list-disc list-inside">
           {sdkConfig.layout_snapshot_click_enabled !==
             originalSdkConfig.layout_snapshot_click_enabled && (
             <li>
-              Layout snapshots with click events:{" "}
+              {tr("Layout snapshots with click events:")}{" "}
               <span className="font-display font-bold">
                 {sdkConfig.layout_snapshot_click_enabled
-                  ? "Enabled"
-                  : "Disabled"}
+                  ? tr("Enabled")
+                  : tr("Disabled")}
               </span>
             </li>
           )}
           {sdkConfig.layout_snapshot_screen_view_enabled !==
             originalSdkConfig.layout_snapshot_screen_view_enabled && (
             <li>
-              Layout snapshots with screen view events:{" "}
+              {tr("Layout snapshots with screen view events:")}{" "}
               <span className="font-display font-bold">
                 {sdkConfig.layout_snapshot_screen_view_enabled
-                  ? "Enabled"
-                  : "Disabled"}
+                  ? tr("Enabled")
+                  : tr("Disabled")}
               </span>
             </li>
           )}
         </ul>
         <p className="mt-4">
-          These changes will apply to all new sessions. Session replays have no
-          layout for events without a layout snapshot.
+          {tr(
+            "These changes will apply to all new sessions. Session replays have no layout for events without a layout snapshot.",
+          )}
         </p>
       </div>
     );
@@ -912,37 +963,44 @@ export default function SdkConfigurator({
     return (
       <div className="font-body">
         <p>
-          Are you sure you want to update{" "}
-          <span className="font-display font-bold">Logs settings</span> for app{" "}
+          {tr("Are you sure you want to update")}{" "}
+          <span className="font-display font-bold">{tr("Logs settings")}</span>{" "}
+          {tr("for app")}{" "}
           <span className="font-display font-bold">{appName}</span>?
         </p>
-        <p className="mt-4">The following changes will be applied:</p>
+        <p className="mt-4">{tr("The following changes will be applied:")}</p>
         <ul className="mt-2 space-y-1 list-disc list-inside">
           {sdkConfig.log_autocollect_enabled !==
             originalSdkConfig.log_autocollect_enabled && (
             <li>
-              Automatic log collection:{" "}
+              {tr("Automatic log collection:")}{" "}
               <span className="font-display font-bold">
-                {sdkConfig.log_autocollect_enabled ? "Enabled" : "Disabled"}
+                {sdkConfig.log_autocollect_enabled
+                  ? tr("Enabled")
+                  : tr("Disabled")}
               </span>
             </li>
           )}
           {sdkConfig.log_min_severity !==
             originalSdkConfig.log_min_severity && (
             <li>
-              Minimum log level:{" "}
+              {tr("Minimum log level:")}{" "}
               <span className="font-display font-bold">
-                {logSeverityNumberToDisplay(originalSdkConfig.log_min_severity)}
+                {tr(
+                  logSeverityNumberToDisplay(
+                    originalSdkConfig.log_min_severity,
+                  ),
+                )}
               </span>{" "}
               →{" "}
               <span className="font-display font-bold">
-                {logSeverityNumberToDisplay(sdkConfig.log_min_severity)}
+                {tr(logSeverityNumberToDisplay(sdkConfig.log_min_severity))}
               </span>
             </li>
           )}
           {JSON.stringify(sdkConfig.log_ignore_patterns) !==
             JSON.stringify(originalSdkConfig.log_ignore_patterns) && (
-            <li>Log ignore patterns updated</li>
+            <li>{tr("Log ignore patterns updated")}</li>
           )}
         </ul>
       </div>
@@ -960,21 +1018,21 @@ export default function SdkConfigurator({
       <div className="flex items-center gap-2">
         <p className="max-w-6xl font-display text-xl">
           {showHistory
-            ? "Data Collection History"
-            : "Configure Data Collection"}
+            ? tr("Data Collection History")
+            : tr("Configure Data Collection")}
         </p>
         {!showHistory && (
           <InfoTooltip
             content={
               <>
-                See the{" "}
+                {tr("See the")}{" "}
                 <Link
                   href="/docs/adaptive-capture"
                   className={underlineLinkStyle}
                 >
-                  docs
+                  {tr("docs")}
                 </Link>{" "}
-                to learn more
+                {tr("to learn more")}
               </>
             }
           />
@@ -987,11 +1045,11 @@ export default function SdkConfigurator({
         >
           {showHistory ? (
             <>
-              <ArrowLeft /> Configure Data Collection
+              <ArrowLeft /> {tr("Configure Data Collection")}
             </>
           ) : (
             <>
-              <History /> History
+              <History /> {tr("History")}
             </>
           )}
         </Button>
@@ -1008,19 +1066,20 @@ export default function SdkConfigurator({
           {/* Errors Accordion */}
           <AccordionItem value="errors" className="mt-2">
             <AccordionTrigger className="font-body text-base">
-              Errors
+              {tr("Errors")}
             </AccordionTrigger>
             <AccordionContent className={accordionContentStyle}>
               <div className="mt-2 space-y-4">
                 <div className="py-2">
                   <p className="font-display text-muted-foreground mb-4">
-                    Sampling rate
+                    {tr("Sampling rate")}
                   </p>
                   <div className="space-y-4">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-body text-sm">
-                        Collect <span className="font-bold">fatal</span> errors
-                        at
+                        {tr("Collect")}{" "}
+                        <span className="font-bold">{tr("fatal")}</span>{" "}
+                        {tr("errors at")}
                       </span>
                       <SdkConfigNumericInput
                         testId="error-fatal-sampling-rate-input"
@@ -1034,12 +1093,15 @@ export default function SdkConfigurator({
                         }
                         disabled={!currentUserCanChangeAppSettings}
                       />
-                      <span className="font-body text-sm">% sampling rate</span>
+                      <span className="font-body text-sm">
+                        {tr("% sampling rate")}
+                      </span>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-body text-sm">
-                        Collect <span className="font-bold">unhandled</span>{" "}
-                        errors at
+                        {tr("Collect")}{" "}
+                        <span className="font-bold">{tr("unhandled")}</span>{" "}
+                        {tr("errors at")}
                       </span>
                       <SdkConfigNumericInput
                         testId="error-unhandled-sampling-rate-input"
@@ -1055,12 +1117,15 @@ export default function SdkConfigurator({
                         }
                         disabled={!currentUserCanChangeAppSettings}
                       />
-                      <span className="font-body text-sm">% sampling rate</span>
+                      <span className="font-body text-sm">
+                        {tr("% sampling rate")}
+                      </span>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-body text-sm">
-                        Collect <span className="font-bold">handled</span>{" "}
-                        errors at
+                        {tr("Collect")}{" "}
+                        <span className="font-bold">{tr("handled")}</span>{" "}
+                        {tr("errors at")}
                       </span>
                       <SdkConfigNumericInput
                         testId="error-handled-sampling-rate-input"
@@ -1076,19 +1141,22 @@ export default function SdkConfigurator({
                         }
                         disabled={!currentUserCanChangeAppSettings}
                       />
-                      <span className="font-body text-sm">% sampling rate</span>
+                      <span className="font-body text-sm">
+                        {tr("% sampling rate")}
+                      </span>
                     </div>
                   </div>
                 </div>
 
                 <div className="py-2">
                   <p className="font-display text-muted-foreground mb-4">
-                    Screenshots
+                    {tr("Screenshots")}
                   </p>
                   <div className="flex flex-col gap-2 min-h-10 sm:flex-row sm:items-center sm:gap-0">
                     <p className="text-sm">
-                      Collect screenshot with{" "}
-                      <span className="font-bold">fatal</span> errors
+                      {tr("Collect screenshot with")}{" "}
+                      <span className="font-bold">{tr("fatal")}</span>{" "}
+                      {tr("errors")}
                     </p>
                     <Switch
                       data-testid="error-fatal-screenshot-switch"
@@ -1106,13 +1174,14 @@ export default function SdkConfigurator({
 
                 <div className="py-2">
                   <p className="font-display text-muted-foreground mb-4">
-                    Session replay
+                    {tr("Session replay")}
                   </p>
                   <div className="space-y-4">
                     <div className="flex flex-col gap-2 min-h-10 sm:flex-row sm:items-center sm:gap-0">
                       <p className="text-sm">
-                        Collect session replay with{" "}
-                        <span className="font-bold">fatal</span> errors
+                        {tr("Collect session replay with")}{" "}
+                        <span className="font-bold">{tr("fatal")}</span>{" "}
+                        {tr("errors")}
                       </p>
                       <Switch
                         data-testid="error-fatal-replay-switch"
@@ -1128,8 +1197,9 @@ export default function SdkConfigurator({
                     </div>
                     <div className="flex flex-col gap-2 min-h-10 sm:flex-row sm:items-center sm:gap-0">
                       <p className="text-sm">
-                        Collect session replay with{" "}
-                        <span className="font-bold">unhandled</span> errors
+                        {tr("Collect session replay with")}{" "}
+                        <span className="font-bold">{tr("unhandled")}</span>{" "}
+                        {tr("errors")}
                       </p>
                       <Switch
                         data-testid="error-unhandled-replay-switch"
@@ -1145,8 +1215,9 @@ export default function SdkConfigurator({
                     </div>
                     <div className="flex flex-col gap-2 min-h-10 sm:flex-row sm:items-center sm:gap-0">
                       <p className="text-sm">
-                        Collect session replay with{" "}
-                        <span className="font-bold">handled</span> errors
+                        {tr("Collect session replay with")}{" "}
+                        <span className="font-bold">{tr("handled")}</span>{" "}
+                        {tr("errors")}
                       </p>
                       <Switch
                         data-testid="error-handled-replay-switch"
@@ -1162,7 +1233,7 @@ export default function SdkConfigurator({
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-body text-sm">
-                        Each session replay covers the last
+                        {tr("Each session replay covers the last")}
                       </span>
                       <SdkConfigNumericInput
                         testId="error-replay-duration-input"
@@ -1174,7 +1245,7 @@ export default function SdkConfigurator({
                         }
                         disabled={!currentUserCanChangeAppSettings}
                       />
-                      <span className="font-body text-sm">seconds</span>
+                      <span className="font-body text-sm">{tr("seconds")}</span>
                     </div>
                   </div>
                 </div>
@@ -1189,7 +1260,7 @@ export default function SdkConfigurator({
                     loading={sectionStatuses.errors === "saving"}
                     onClick={() => setErrorsConfirmOpen(true)}
                   >
-                    Save
+                    {tr("Save")}
                   </Button>
                 </div>
               </div>
@@ -1200,12 +1271,14 @@ export default function SdkConfigurator({
           {shouldShowAndroidSettings && (
             <AccordionItem value="anrs" className="mt-2">
               <AccordionTrigger className="font-body text-base">
-                ANRs
+                {tr("ANRs")}
               </AccordionTrigger>
               <AccordionContent className={accordionContentStyle}>
                 <div className="mt-2 space-y-4">
                   <div className="flex flex-col gap-2 min-h-10 sm:flex-row sm:items-center sm:gap-0">
-                    <p className="text-sm">Collect screenshot with ANRs</p>
+                    <p className="text-sm">
+                      {tr("Collect screenshot with ANRs")}
+                    </p>
                     <Switch
                       data-testid="anr-screenshot-switch"
                       className="sm:ml-4"
@@ -1218,7 +1291,7 @@ export default function SdkConfigurator({
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-body text-sm">
-                      Collect session replay of
+                      {tr("Collect session replay of")}
                     </span>
                     <SdkConfigNumericInput
                       testId="anr-timeline-duration-input"
@@ -1231,7 +1304,7 @@ export default function SdkConfigurator({
                       disabled={!currentUserCanChangeAppSettings}
                     />
                     <span className="font-body text-sm">
-                      seconds with every ANR
+                      {tr("seconds with every ANR")}
                     </span>
                   </div>
                   <div className="flex justify-end mt-2">
@@ -1244,7 +1317,7 @@ export default function SdkConfigurator({
                       loading={sectionStatuses.anrs === "saving"}
                       onClick={() => setAnrsConfirmOpen(true)}
                     >
-                      Save
+                      {tr("Save")}
                     </Button>
                   </div>
                 </div>
@@ -1256,13 +1329,15 @@ export default function SdkConfigurator({
           {shouldShowIosSettings && (
             <AccordionItem value="app_hangs" className="mt-2">
               <AccordionTrigger className="font-body text-base">
-                App Hangs
+                {tr("App Hangs")}
               </AccordionTrigger>
               <AccordionContent className={accordionContentStyle}>
                 <div className="mt-2 space-y-4">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-body text-sm">
-                      Report an app hang when the main thread is blocked for
+                      {tr(
+                        "Report an app hang when the main thread is blocked for",
+                      )}
                     </span>
                     <SdkConfigNumericInput
                       testId="app-hang-threshold-input"
@@ -1275,21 +1350,21 @@ export default function SdkConfigurator({
                       disabled={!currentUserCanChangeAppSettings}
                     />
                     <span className="font-body text-sm">
-                      milliseconds or longer
+                      {tr("milliseconds or longer")}
                     </span>
                     <InfoTooltip
                       content={
                         <>
-                          A lower threshold catches shorter stalls but wakes the
-                          detector more often. The SDK will not go below 1000
-                          ms.
+                          {tr(
+                            "A lower threshold catches shorter stalls but wakes the detector more often. The SDK will not go below 1000 ms.",
+                          )}
                         </>
                       }
                     />
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-body text-sm">
-                      Collect app hangs at
+                      {tr("Collect app hangs at")}
                     </span>
                     <SdkConfigNumericInput
                       testId="app-hang-sampling-rate-input"
@@ -1303,11 +1378,13 @@ export default function SdkConfigurator({
                       }
                       disabled={!currentUserCanChangeAppSettings}
                     />
-                    <span className="font-body text-sm">% sampling rate</span>
+                    <span className="font-body text-sm">
+                      {tr("% sampling rate")}
+                    </span>
                   </div>
                   <div className="flex flex-col gap-2 min-h-10 sm:flex-row sm:items-center sm:gap-0">
                     <p className="text-sm">
-                      Collect session replay with app hangs
+                      {tr("Collect session replay with app hangs")}
                     </p>
                     <Switch
                       data-testid="app-hang-replay-switch"
@@ -1321,7 +1398,7 @@ export default function SdkConfigurator({
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-body text-sm">
-                      Collect session replay of
+                      {tr("Collect session replay of")}
                     </span>
                     <SdkConfigNumericInput
                       testId="app-hang-timeline-duration-input"
@@ -1334,7 +1411,7 @@ export default function SdkConfigurator({
                       disabled={!currentUserCanChangeAppSettings}
                     />
                     <span className="font-body text-sm">
-                      seconds with every app hang
+                      {tr("seconds with every app hang")}
                     </span>
                   </div>
                   <div className="flex justify-end mt-2">
@@ -1347,7 +1424,7 @@ export default function SdkConfigurator({
                       loading={sectionStatuses.appHangs === "saving"}
                       onClick={() => setAppHangsConfirmOpen(true)}
                     >
-                      Save
+                      {tr("Save")}
                     </Button>
                   </div>
                 </div>
@@ -1358,13 +1435,13 @@ export default function SdkConfigurator({
           {/* Bug Reports Accordion */}
           <AccordionItem value="bug_reports" className="mt-2">
             <AccordionTrigger className="font-body text-base">
-              Bug Reports
+              {tr("Bug Reports")}
             </AccordionTrigger>
             <AccordionContent className={accordionContentStyle}>
               <div className="mt-2 space-y-4">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-body text-sm">
-                    Collect session replay of
+                    {tr("Collect session replay of")}
                   </span>
                   <SdkConfigNumericInput
                     testId="bug-report-timeline-duration-input"
@@ -1377,7 +1454,7 @@ export default function SdkConfigurator({
                     disabled={!currentUserCanChangeAppSettings}
                   />
                   <span className="font-body text-sm">
-                    seconds with every Bug Report
+                    {tr("seconds with every Bug Report")}
                   </span>
                 </div>
                 <div className="flex justify-end mt-2">
@@ -1390,7 +1467,7 @@ export default function SdkConfigurator({
                     loading={sectionStatuses.bugReports === "saving"}
                     onClick={() => setBugReportsConfirmOpen(true)}
                   >
-                    Save
+                    {tr("Save")}
                   </Button>
                 </div>
               </div>
@@ -1400,12 +1477,14 @@ export default function SdkConfigurator({
           {/* Traces Accordion */}
           <AccordionItem value="traces" className="mt-2">
             <AccordionTrigger className="font-body text-base">
-              Traces
+              {tr("Traces")}
             </AccordionTrigger>
             <AccordionContent className={accordionContentStyle}>
               <div className="mt-2 space-y-4">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-body text-sm">Collect traces at</span>
+                  <span className="font-body text-sm">
+                    {tr("Collect traces at")}
+                  </span>
                   <SdkConfigNumericInput
                     testId="trace-sampling-rate-input"
                     value={sdkConfig.trace_sampling_rate}
@@ -1418,21 +1497,26 @@ export default function SdkConfigurator({
                     }
                     disabled={!currentUserCanChangeAppSettings}
                   />
-                  <span className="font-body text-sm">% sampling rate</span>
+                  <span className="font-body text-sm">
+                    {tr("% sampling rate")}
+                  </span>
                 </div>
                 <div className="flex flex-col gap-2 min-h-10 sm:flex-row sm:items-center sm:gap-0">
                   <div className="flex items-center gap-2">
-                    <p className="text-sm">Collect screen load (TTID) spans</p>
+                    <p className="text-sm">
+                      {tr("Collect screen load (TTID) spans")}
+                    </p>
                     <InfoTooltip
                       content={
                         <>
-                          Records how long each screen takes to draw its first
-                          frame.{" "}
+                          {tr(
+                            "Records how long each screen takes to draw its first frame.",
+                          )}{" "}
                           <Link
                             href="/docs/performance-tracing/screen-load-time"
                             className={underlineLinkStyle}
                           >
-                            Learn more
+                            {tr("Learn more")}
                           </Link>
                         </>
                       }
@@ -1458,7 +1542,7 @@ export default function SdkConfigurator({
                     loading={sectionStatuses.traces === "saving"}
                     onClick={() => setTracesConfirmOpen(true)}
                   >
-                    Save
+                    {tr("Save")}
                   </Button>
                 </div>
               </div>
@@ -1468,13 +1552,13 @@ export default function SdkConfigurator({
           {/* Launch Metrics Accordion */}
           <AccordionItem value="launch" className="mt-2">
             <AccordionTrigger className="font-body text-base">
-              Launch Metrics
+              {tr("Launch Metrics")}
             </AccordionTrigger>
             <AccordionContent className={accordionContentStyle}>
               <div className="mt-2 space-y-4">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-body text-sm">
-                    Collect cold, warm and hot launch metrics at
+                    {tr("Collect cold, warm and hot launch metrics at")}
                   </span>
                   <SdkConfigNumericInput
                     testId="launch-sampling-rate-input"
@@ -1488,7 +1572,9 @@ export default function SdkConfigurator({
                     }
                     disabled={!currentUserCanChangeAppSettings}
                   />
-                  <span className="font-body text-sm">% sampling rate</span>
+                  <span className="font-body text-sm">
+                    {tr("% sampling rate")}
+                  </span>
                 </div>
                 <div className="flex justify-end mt-2">
                   <Button
@@ -1500,7 +1586,7 @@ export default function SdkConfigurator({
                     loading={sectionStatuses.launch === "saving"}
                     onClick={() => setLaunchConfirmOpen(true)}
                   >
-                    Save
+                    {tr("Save")}
                   </Button>
                 </div>
               </div>
@@ -1510,12 +1596,14 @@ export default function SdkConfigurator({
           {/* Profiling Accordion */}
           <AccordionItem value="profiling" className="mt-2">
             <AccordionTrigger className="font-body text-base">
-              Profiles
+              {tr("Profiles")}
             </AccordionTrigger>
             <AccordionContent className={accordionContentStyle}>
               <div className="mt-2 space-y-4">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-body text-sm">Collect profiles at</span>
+                  <span className="font-body text-sm">
+                    {tr("Collect profiles at")}
+                  </span>
                   <SdkConfigNumericInput
                     testId="profiling-sampling-rate-input"
                     value={sdkConfig.profile_sampling_rate}
@@ -1530,17 +1618,20 @@ export default function SdkConfigurator({
                     }
                     disabled={!currentUserCanChangeAppSettings}
                   />
-                  <span className="font-body text-sm">% sampling rate</span>
+                  <span className="font-body text-sm">
+                    {tr("% sampling rate")}
+                  </span>
                   <InfoTooltip
                     content={
                       <>
-                        Profiles are captured on Android using the trigger-based
-                        profiling API for an ANR or the app being fully drawn.{" "}
+                        {tr(
+                          "Profiles are captured on Android using the trigger-based profiling API for an ANR or the app being fully drawn.",
+                        )}{" "}
                         <Link
                           href="/docs/performance-tracing/profiling#sampling"
                           className={underlineLinkStyle}
                         >
-                          Learn more
+                          {tr("Learn more")}
                         </Link>
                       </>
                     }
@@ -1556,7 +1647,7 @@ export default function SdkConfigurator({
                     loading={sectionStatuses.profiling === "saving"}
                     onClick={() => setProfilingConfirmOpen(true)}
                   >
-                    Save
+                    {tr("Save")}
                   </Button>
                 </div>
               </div>
@@ -1573,7 +1664,7 @@ export default function SdkConfigurator({
                 {/* HTTP events sampling rate */}
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-body text-sm">
-                    Collect HTTP events at
+                    {tr("Collect HTTP events at")}
                   </span>
                   <SdkConfigNumericInput
                     testId="http-sampling-rate-input"
@@ -1587,18 +1678,22 @@ export default function SdkConfigurator({
                     }
                     disabled={!currentUserCanChangeAppSettings}
                   />
-                  <span className="font-body text-sm">% sampling rate</span>
+                  <span className="font-body text-sm">
+                    {tr("% sampling rate")}
+                  </span>
                 </div>
                 {/* Disable HTTP event for URLs */}
                 <div className="py-8">
                   <div className="flex items-center gap-2 mb-4">
-                    <p className="font-display">Disable HTTP event for URLs</p>
+                    <p className="font-display">
+                      {tr("Disable HTTP event for URLs")}
+                    </p>
                     <InfoTooltip
                       content={
                         <>
-                          HTTP events will not be collected for URLs matching
-                          these patterns. Supports exact match and wildcards
-                          (*). Enter one pattern per line.
+                          {tr(
+                            "HTTP events will not be collected for URLs matching these patterns. Supports exact match and wildcards (*). Enter one pattern per line.",
+                          )}
                         </>
                       }
                     />
@@ -1623,13 +1718,15 @@ export default function SdkConfigurator({
                 {/* Track Request for URLs */}
                 <div className="py-2">
                   <div className="flex items-center gap-2 mb-4">
-                    <p className="font-display">Track request for URLs</p>
+                    <p className="font-display">
+                      {tr("Track request for URLs")}
+                    </p>
                     <InfoTooltip
                       content={
                         <>
-                          Full HTTP request (body and headers) will be captured
-                          for URLs matching these patterns. Supports exact match
-                          and wildcards (*). Enter one pattern per line.
+                          {tr(
+                            "Full HTTP request (body and headers) will be captured for URLs matching these patterns. Supports exact match and wildcards (*). Enter one pattern per line.",
+                          )}
                         </>
                       }
                     />
@@ -1654,13 +1751,15 @@ export default function SdkConfigurator({
                 {/* Track Response for URLs */}
                 <div className="py-2">
                   <div className="flex items-center gap-2 mb-4">
-                    <p className="font-display">Track response for URLs</p>
+                    <p className="font-display">
+                      {tr("Track response for URLs")}
+                    </p>
                     <InfoTooltip
                       content={
                         <>
-                          Full HTTP response (body and headers) will be captured
-                          for URLs matching these patterns. Supports exact match
-                          and wildcards (*). Enter one pattern per line.
+                          {tr(
+                            "Full HTTP response (body and headers) will be captured for URLs matching these patterns. Supports exact match and wildcards (*). Enter one pattern per line.",
+                          )}
                         </>
                       }
                     />
@@ -1685,14 +1784,13 @@ export default function SdkConfigurator({
                 {/* Blocked Headers */}
                 <div className="py-2">
                   <div className="flex items-center gap-2 mb-4">
-                    <p className="font-display">Blocked headers</p>
+                    <p className="font-display">{tr("Blocked headers")}</p>
                     <InfoTooltip
                       content={
                         <>
-                          Headers that will never be captured in HTTP requests
-                          or responses. Note that common sensitive headers like
-                          Authorization, Cookies, etc are never collected by
-                          default. Enter one header name per line.
+                          {tr(
+                            "Headers that will never be captured in HTTP requests or responses. Note that common sensitive headers like Authorization, Cookies, etc are never collected by default. Enter one header name per line.",
+                          )}
                         </>
                       }
                     />
@@ -1720,7 +1818,7 @@ export default function SdkConfigurator({
                     loading={sectionStatuses.http === "saving"}
                     onClick={() => setHttpConfirmOpen(true)}
                   >
-                    Save
+                    {tr("Save")}
                   </Button>
                 </div>
               </div>
@@ -1730,31 +1828,23 @@ export default function SdkConfigurator({
           {/* Screenshot Masking Accordion */}
           <AccordionItem value="masking" className="mt-2">
             <AccordionTrigger className="font-body text-base">
-              Screenshot Masking
+              {tr("Screenshot Masking")}
             </AccordionTrigger>
             <AccordionContent className={accordionContentStyle}>
               <div className="mt-2 space-y-4">
                 <div className="flex flex-col gap-2 min-h-10 sm:flex-row sm:items-center sm:gap-0">
-                  <p className="text-sm">Screenshot mask level</p>
+                  <p className="text-sm">{tr("Screenshot mask level")}</p>
                   <div className="sm:ml-3">
                     <DropdownSelect
                       data-testid="screenshot-mask-level-dropdown"
                       type={DropdownSelectType.SingleString}
                       title=""
-                      items={[
-                        "All text and media",
-                        "All text",
-                        "All text except clickable",
-                        "Sensitive fields only",
-                      ]}
-                      initialSelected={maskLevelToDisplay(
-                        sdkConfig.screenshot_mask_level,
-                      )}
+                      translateLabels
+                      items={maskLevelOptions}
+                      initialSelected={sdkConfig.screenshot_mask_level}
                       onChangeSelected={(item) =>
                         updateSdkConfig({
-                          screenshot_mask_level: displayToMaskLevel(
-                            item as string,
-                          ),
+                          screenshot_mask_level: item as string,
                         })
                       }
                     />
@@ -1771,7 +1861,7 @@ export default function SdkConfigurator({
                     loading={sectionStatuses.masking === "saving"}
                     onClick={() => setMaskingConfirmOpen(true)}
                   >
-                    Save
+                    {tr("Save")}
                   </Button>
                 </div>
               </div>
@@ -1781,14 +1871,15 @@ export default function SdkConfigurator({
           {/* Layout Snapshots Accordion */}
           <AccordionItem value="layoutSnapshots" className="mt-2">
             <AccordionTrigger className="font-body text-base">
-              Layout Snapshots
+              {tr("Layout Snapshots")}
             </AccordionTrigger>
             <AccordionContent className={accordionContentStyle}>
               <div className="mt-2 space-y-4">
                 <div className="flex flex-col gap-2 min-h-10 sm:flex-row sm:items-center sm:gap-0">
                   <p className="text-sm">
-                    Collect layout snapshot with{" "}
-                    <span className="font-bold">click</span> events
+                    {tr("Collect layout snapshot with")}{" "}
+                    <span className="font-bold">{tr("click")}</span>{" "}
+                    {tr("events")}
                   </p>
                   <Switch
                     data-testid="layout-snapshot-click-switch"
@@ -1805,19 +1896,21 @@ export default function SdkConfigurator({
                 <div className="flex flex-col gap-2 min-h-10 sm:flex-row sm:items-center sm:gap-0">
                   <div className="flex items-center gap-2">
                     <p className="text-sm">
-                      Collect layout snapshot with{" "}
-                      <span className="font-bold">screen view</span> events
+                      {tr("Collect layout snapshot with")}{" "}
+                      <span className="font-bold">{tr("screen view")}</span>{" "}
+                      {tr("events")}
                     </p>
                     <InfoTooltip
                       content={
                         <>
-                          Also takes a snapshot when the app moves to the
-                          background.{" "}
+                          {tr(
+                            "Also takes a snapshot when the app moves to the background.",
+                          )}{" "}
                           <Link
                             href="/docs/adaptive-capture#layout-snapshots"
                             className={underlineLinkStyle}
                           >
-                            Learn more
+                            {tr("Learn more")}
                           </Link>
                         </>
                       }
@@ -1846,7 +1939,7 @@ export default function SdkConfigurator({
                     loading={sectionStatuses.layoutSnapshots === "saving"}
                     onClick={() => setLayoutSnapshotsConfirmOpen(true)}
                   >
-                    Save
+                    {tr("Save")}
                   </Button>
                 </div>
               </div>
@@ -1856,13 +1949,13 @@ export default function SdkConfigurator({
           {/* Memory Accordion */}
           <AccordionItem value="memory" className="mt-2">
             <AccordionTrigger className="font-body text-base">
-              Memory
+              {tr("Memory")}
             </AccordionTrigger>
             <AccordionContent className={accordionContentStyle}>
               <div className="mt-2 space-y-4">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-body text-sm">
-                    Collect memory usage every
+                    {tr("Collect memory usage every")}
                   </span>
                   <SdkConfigNumericInput
                     testId="memory-usage-interval-input"
@@ -1876,12 +1969,12 @@ export default function SdkConfigurator({
                     }
                     disabled={!currentUserCanChangeAppSettings}
                   />
-                  <span className="font-body text-sm">seconds</span>
+                  <span className="font-body text-sm">{tr("seconds")}</span>
                 </div>
                 {shouldShowAndroidSettings && (
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-body text-sm">
-                      Collect memory usage in the background every
+                      {tr("Collect memory usage in the background every")}
                     </span>
                     <SdkConfigNumericInput
                       testId="memory-usage-background-interval-input"
@@ -1897,12 +1990,12 @@ export default function SdkConfigurator({
                       }
                       disabled={!currentUserCanChangeAppSettings}
                     />
-                    <span className="font-body text-sm">seconds</span>
+                    <span className="font-body text-sm">{tr("seconds")}</span>
                   </div>
                 )}
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-body text-sm">
-                    Collect memory usage for
+                    {tr("Collect memory usage for")}
                   </span>
                   <SdkConfigNumericInput
                     testId="memory-usage-session-sampling-rate-input"
@@ -1918,7 +2011,9 @@ export default function SdkConfigurator({
                     }
                     disabled={!currentUserCanChangeAppSettings}
                   />
-                  <span className="font-body text-sm">% of sessions</span>
+                  <span className="font-body text-sm">
+                    {tr("% of sessions")}
+                  </span>
                 </div>
                 <div className="flex justify-end mt-2">
                   <Button
@@ -1930,7 +2025,7 @@ export default function SdkConfigurator({
                     loading={sectionStatuses.memory === "saving"}
                     onClick={() => setMemoryConfirmOpen(true)}
                   >
-                    Save
+                    {tr("Save")}
                   </Button>
                 </div>
               </div>
@@ -1940,12 +2035,12 @@ export default function SdkConfigurator({
           {/* Logs Accordion */}
           <AccordionItem value="logs" className="mt-2">
             <AccordionTrigger className="font-body text-base">
-              Logs
+              {tr("Logs")}
             </AccordionTrigger>
             <AccordionContent className={accordionContentStyle}>
               <div className="mt-2 space-y-4">
                 <div className="flex flex-col gap-2 min-h-10 sm:flex-row sm:items-center sm:gap-0">
-                  <p className="text-sm">Automatically collect logs</p>
+                  <p className="text-sm">{tr("Automatically collect logs")}</p>
                   <Switch
                     data-testid="automatic-log-collection-switch"
                     className="sm:ml-4"
@@ -1959,34 +2054,31 @@ export default function SdkConfigurator({
                   />
                 </div>
                 <div className="flex flex-col gap-2 min-h-10 sm:flex-row sm:items-center sm:gap-2">
-                  <span className="font-body text-sm">Collect</span>
+                  <span className="font-body text-sm">{tr("Collect")}</span>
                   <DropdownSelect
                     data-testid="min-log-level-dropdown"
                     type={DropdownSelectType.SingleString}
                     title=""
-                    items={["Debug", "Info", "Warning", "Error", "Fatal"]}
-                    initialSelected={logSeverityNumberToDisplay(
-                      sdkConfig.log_min_severity,
-                    )}
+                    translateLabels
+                    items={logSeverityOptions}
+                    initialSelected={String(sdkConfig.log_min_severity)}
                     onChangeSelected={(item) =>
-                      updateSdkConfig({
-                        log_min_severity: displayToLogSeverityNumber(
-                          item as string,
-                        ),
-                      })
+                      updateSdkConfig({ log_min_severity: Number(item) })
                     }
                   />
-                  <span className="font-body text-sm">severity and above</span>
+                  <span className="font-body text-sm">
+                    {tr("severity and above")}
+                  </span>
                 </div>
                 <div className="py-2">
                   <div className="flex items-center gap-2 mb-4">
-                    <p className="font-display">Ignore patterns</p>
+                    <p className="font-display">{tr("Ignore patterns")}</p>
                     <InfoTooltip
                       content={
                         <>
-                          Logs whose body matches any of these regular
-                          expressions are dropped on the SDK. Enter one pattern
-                          per line.
+                          {tr(
+                            "Logs whose body matches any of these regular expressions are dropped on the SDK. Enter one pattern per line.",
+                          )}
                         </>
                       }
                     />
@@ -2012,7 +2104,7 @@ export default function SdkConfigurator({
                     loading={sectionStatuses.logs === "saving"}
                     onClick={() => setLogsConfirmOpen(true)}
                   >
-                    Save
+                    {tr("Save")}
                   </Button>
                 </div>
               </div>
@@ -2022,13 +2114,13 @@ export default function SdkConfigurator({
           {/* Analytics Accordion */}
           <AccordionItem value="analytics" className="mt-2">
             <AccordionTrigger className="font-body text-base">
-              Analytics
+              {tr("Analytics")}
             </AccordionTrigger>
             <AccordionContent className={accordionContentStyle}>
               <div className="mt-2 space-y-4">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-body text-sm">
-                    Collect analytics events for
+                    {tr("Collect analytics events for")}
                   </span>
                   <SdkConfigNumericInput
                     testId="analytics-sampling-rate-input"
@@ -2042,17 +2134,20 @@ export default function SdkConfigurator({
                     }
                     disabled={!currentUserCanChangeAppSettings}
                   />
-                  <span className="font-body text-sm">% of installations</span>
+                  <span className="font-body text-sm">
+                    {tr("% of installations")}
+                  </span>
                   <InfoTooltip
                     content={
                       <>
-                        Sampling is applied per installation, requires Android
-                        SDK 0.23.0+ or iOS SDK 0.15.0+.{" "}
+                        {tr(
+                          "Sampling is applied per installation, requires Android SDK 0.23.0+ or iOS SDK 0.15.0+.",
+                        )}{" "}
                         <Link
                           href="/docs/adaptive-capture#analytics-sampling"
                           className={underlineLinkStyle}
                         >
-                          Learn more
+                          {tr("Learn more")}
                         </Link>
                       </>
                     }
@@ -2068,7 +2163,7 @@ export default function SdkConfigurator({
                     loading={sectionStatuses.analytics === "saving"}
                     onClick={() => setAnalyticsConfirmOpen(true)}
                   >
-                    Save
+                    {tr("Save")}
                   </Button>
                 </div>
               </div>
@@ -2081,8 +2176,8 @@ export default function SdkConfigurator({
       <DangerConfirmationDialog
         body={getErrorsConfirmBody()}
         open={errorsConfirmOpen}
-        affirmativeText="Yes, I'm sure"
-        cancelText="Cancel"
+        affirmativeText={tr("Yes, I'm sure")}
+        cancelText={tr("Cancel")}
         onAffirmativeAction={() => {
           setErrorsConfirmOpen(false);
           handleSaveErrors();
@@ -2094,8 +2189,8 @@ export default function SdkConfigurator({
         <DangerConfirmationDialog
           body={getAnrsConfirmBody()}
           open={anrsConfirmOpen}
-          affirmativeText="Yes, I'm sure"
-          cancelText="Cancel"
+          affirmativeText={tr("Yes, I'm sure")}
+          cancelText={tr("Cancel")}
           onAffirmativeAction={() => {
             setAnrsConfirmOpen(false);
             handleSaveAnrs();
@@ -2108,8 +2203,8 @@ export default function SdkConfigurator({
         <DangerConfirmationDialog
           body={getAppHangsConfirmBody()}
           open={appHangsConfirmOpen}
-          affirmativeText="Yes, I'm sure"
-          cancelText="Cancel"
+          affirmativeText={tr("Yes, I'm sure")}
+          cancelText={tr("Cancel")}
           onAffirmativeAction={() => {
             setAppHangsConfirmOpen(false);
             handleSaveAppHangs();
@@ -2121,8 +2216,8 @@ export default function SdkConfigurator({
       <DangerConfirmationDialog
         body={getBugReportsConfirmBody()}
         open={bugReportsConfirmOpen}
-        affirmativeText="Yes, I'm sure"
-        cancelText="Cancel"
+        affirmativeText={tr("Yes, I'm sure")}
+        cancelText={tr("Cancel")}
         onAffirmativeAction={() => {
           setBugReportsConfirmOpen(false);
           handleSaveBugReports();
@@ -2133,8 +2228,8 @@ export default function SdkConfigurator({
       <DangerConfirmationDialog
         body={getTracesConfirmBody()}
         open={tracesConfirmOpen}
-        affirmativeText="Yes, I'm sure"
-        cancelText="Cancel"
+        affirmativeText={tr("Yes, I'm sure")}
+        cancelText={tr("Cancel")}
         onAffirmativeAction={() => {
           setTracesConfirmOpen(false);
           handleSaveTraces();
@@ -2145,8 +2240,8 @@ export default function SdkConfigurator({
       <DangerConfirmationDialog
         body={getLaunchConfirmBody()}
         open={launchConfirmOpen}
-        affirmativeText="Yes, I'm sure"
-        cancelText="Cancel"
+        affirmativeText={tr("Yes, I'm sure")}
+        cancelText={tr("Cancel")}
         onAffirmativeAction={() => {
           setLaunchConfirmOpen(false);
           handleSaveLaunch();
@@ -2157,8 +2252,8 @@ export default function SdkConfigurator({
       <DangerConfirmationDialog
         body={getProfilingConfirmBody()}
         open={profilingConfirmOpen}
-        affirmativeText="Yes, I'm sure"
-        cancelText="Cancel"
+        affirmativeText={tr("Yes, I'm sure")}
+        cancelText={tr("Cancel")}
         onAffirmativeAction={() => {
           setProfilingConfirmOpen(false);
           handleSaveProfiling();
@@ -2169,8 +2264,8 @@ export default function SdkConfigurator({
       <DangerConfirmationDialog
         body={getAnalyticsConfirmBody()}
         open={analyticsConfirmOpen}
-        affirmativeText="Yes, I'm sure"
-        cancelText="Cancel"
+        affirmativeText={tr("Yes, I'm sure")}
+        cancelText={tr("Cancel")}
         onAffirmativeAction={() => {
           setAnalyticsConfirmOpen(false);
           handleSaveAnalytics();
@@ -2181,8 +2276,8 @@ export default function SdkConfigurator({
       <DangerConfirmationDialog
         body={getMemoryConfirmBody()}
         open={memoryConfirmOpen}
-        affirmativeText="Yes, I'm sure"
-        cancelText="Cancel"
+        affirmativeText={tr("Yes, I'm sure")}
+        cancelText={tr("Cancel")}
         onAffirmativeAction={() => {
           setMemoryConfirmOpen(false);
           handleSaveMemory();
@@ -2193,8 +2288,8 @@ export default function SdkConfigurator({
       <DangerConfirmationDialog
         body={getHttpConfirmBody()}
         open={httpConfirmOpen}
-        affirmativeText="Yes, I'm sure"
-        cancelText="Cancel"
+        affirmativeText={tr("Yes, I'm sure")}
+        cancelText={tr("Cancel")}
         onAffirmativeAction={() => {
           setHttpConfirmOpen(false);
           handleSaveHttp();
@@ -2205,8 +2300,8 @@ export default function SdkConfigurator({
       <DangerConfirmationDialog
         body={getMaskingConfirmBody()}
         open={maskingConfirmOpen}
-        affirmativeText="Yes, I'm sure"
-        cancelText="Cancel"
+        affirmativeText={tr("Yes, I'm sure")}
+        cancelText={tr("Cancel")}
         onAffirmativeAction={() => {
           setMaskingConfirmOpen(false);
           handleSaveMasking();
@@ -2217,8 +2312,8 @@ export default function SdkConfigurator({
       <DangerConfirmationDialog
         body={getLayoutSnapshotsConfirmBody()}
         open={layoutSnapshotsConfirmOpen}
-        affirmativeText="Yes, I'm sure"
-        cancelText="Cancel"
+        affirmativeText={tr("Yes, I'm sure")}
+        cancelText={tr("Cancel")}
         onAffirmativeAction={() => {
           setLayoutSnapshotsConfirmOpen(false);
           handleSaveLayoutSnapshots();
@@ -2229,8 +2324,8 @@ export default function SdkConfigurator({
       <DangerConfirmationDialog
         body={getLogsConfirmBody()}
         open={logsConfirmOpen}
-        affirmativeText="Yes, I'm sure"
-        cancelText="Cancel"
+        affirmativeText={tr("Yes, I'm sure")}
+        cancelText={tr("Cancel")}
         onAffirmativeAction={() => {
           setLogsConfirmOpen(false);
           handleSaveLogs();

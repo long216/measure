@@ -1,0 +1,67 @@
+---
+title: "手势跟踪"
+seoTitle: "Android、iOS 和 Flutter 自动手势跟踪"
+description: "自动采集点击、长按、滚动手势以及每次手势作用的界面元素。"
+---
+
+Measure 自动采集点击、长按和滚动手势，无需逐一为视图插桩即可查看用户与应用的交互。每次手势都会记录操作的目标元素。点击事件还会包含该元素上可见的文本。例如，用户点击标有“结账”的按钮时，会话中就会显示“结账”。
+
+点击还会采集一张[布局快照](/docs/session-replay/layout-snapshots)，用线框图呈现用户点击时的页面布局。
+
+## Android [#android]
+
+无需配置即可支持传统 View 和 Jetpack Compose。用户在 View 上操作时，SDK 会随手势一起上报视图类型、ID 和文本，便于直接将事件对应到布局。
+
+如果可组合项显示文本，就可以通过该文本识别点击事件。如需明确指定可组合项的名称，请为其设置 [testTag](https://developer.android.com/reference/kotlin/androidx/compose/ui/semantics/package-summary#(androidx.compose.ui.semantics.SemanticsPropertyReceiver).testTag())。该标签会随手势一起上报。
+
+```kotlin
+Button(
+    onClick = { viewModel.checkout() },
+    modifier = Modifier.testTag("checkout_button"),
+) {
+    Text("Checkout")
+}
+```
+
+## iOS [#ios]
+
+无需配置即可采集 UIKit 手势。用户在视图中操作时，SDK 会一并上报视图类型、无障碍标识符，以及从按钮标题和标签中读取的文本。SDK 可在 `UIScrollView`、`UIDatePicker` 和 `UIPickerView` 等可滚动视图中检测滚动手势。
+
+由于触摸检测在窗口层面进行，SDK 也能采集 SwiftUI 手势。
+
+<Callout type="warn">
+
+在 SwiftUI 页面中，手势随 SwiftUI 内部视图名称一起上报，SDK 不会读取 SwiftUI 元素的文本。
+
+</Callout>
+
+## Flutter [#flutter]
+
+在[初始化 SDK](/docs/getting-started/flutter#3-initialize-the-sdk) 时，使用 `MeasureWidget` 包裹应用即可检测手势。当自定义组件继承或包含下列支持的类型之一时，SDK 会跟踪该组件，其他组件会被忽略。
+
+SDK 可在下列组件上检测点击和长按。
+
+| 类别 | 组件 |
+|--------------------|------------------------------------------------------------------------------------------------------------|
+| 按钮 | `ButtonStyleButton`、`MaterialButton`、`IconButton`、`FloatingActionButton`、`CupertinoButton` |
+| 标签 | `InputChip`、`ActionChip`、`FilterChip`、`ChoiceChip` |
+| 开关和选择控件 | `Checkbox`、`Switch`、`Radio`、`CupertinoSwitch`、`CheckboxListTile`、`SwitchListTile`、`RadioListTile` |
+| 文本框 | `TextField`、`TextFormField`、`CupertinoTextField` |
+| 菜单和列表 | `ListTile`、`PopupMenuButton`、`PopupMenuItem`、`DropdownButton`、`DropdownMenuItem`、`ExpansionTile` |
+| 其他 | `Card`、`GestureDetector`、`Stepper` |
+
+SDK 可在 `ListView`、`ScrollView`、`PageView` 和 `SingleChildScrollView` 上检测滚动手势。
+
+## React Native [#react-native]
+
+手势由底层原生 SDK 检测，因此上述 Android 和 iOS 的行为同样适用。
+
+## 性能 [#performance]
+
+### Android [#android-1]
+
+在层级较深的界面中，定位手势目标平均耗时为传统视图 0.458 毫秒、可组合项 0.658 毫秒（[宏基准测试](https://github.com/measure-sh/measure/pull/377#issue-2123559330)）。
+
+### iOS [#ios-1]
+
+在典型的视图层级中，定位手势目标约需 0.2 毫秒。在深达 1500 层的视图结构中，耗时约为 4 毫秒。

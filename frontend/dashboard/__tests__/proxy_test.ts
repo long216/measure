@@ -53,7 +53,7 @@ jest.mock("next/server", () => {
 import { config, proxy } from "@/proxy";
 
 // Build a minimal stub of NextRequest. The proxy only touches
-// `request.nextUrl`, `request.method` and `request.headers.get`.
+// `request.nextUrl`, `request.method` and `request.headers.get` plus the language cookie.
 function makeRequest(
   pathname: string,
   search = "",
@@ -61,10 +61,12 @@ function makeRequest(
   {
     accept = null,
     method = "GET",
+    locale,
     headers = {},
   }: {
     accept?: string | null;
     method?: string;
+    locale?: string;
     headers?: Record<string, string>;
   } = {},
 ) {
@@ -74,6 +76,10 @@ function makeRequest(
   }
   return {
     method,
+    cookies: {
+      get: (key: string) =>
+        key === "measure_locale" && locale ? { value: locale } : undefined,
+    },
     headers: {
       get: (name: string) => allHeaders[name.toLowerCase()] ?? null,
     },
@@ -112,6 +118,15 @@ describe("proxy", () => {
       process.env.POSTHOG_HOST = originalPosthog;
     }
   });
+
+  it.each(["/docs/en", "/docs/zh-CN/hosting"])(
+    "does not rewrite an already localized destination %s",
+    (path) => {
+      const result: any = proxy(makeRequest(path));
+      expect(result.type).toBe("next");
+      expect(result.headers.get("Cache-Control")).toBe("private, no-store");
+    },
+  );
 
   describe("/yrtmlt/static proxy", () => {
     it("rewrites /yrtmlt/static/array.js to PostHog assets CDN", () => {
@@ -188,13 +203,13 @@ describe("proxy", () => {
         markdownRequest("/docs/getting-started/android"),
       );
       expect(result.url).toBe(
-        "https://measure.sh/llms.docs/getting-started/android",
+        "https://measure.sh/llms.docs/zh-CN/getting-started/android",
       );
     });
 
     it("rewrites the docs index to /llms.docs (no trailing segment)", () => {
       const result: any = proxy(markdownRequest("/docs"));
-      expect(result.url).toBe("https://measure.sh/llms.docs");
+      expect(result.url).toBe("https://measure.sh/llms.docs/zh-CN");
     });
 
     it("rewrites nested docs paths", () => {
@@ -202,7 +217,7 @@ describe("proxy", () => {
         markdownRequest("/docs/network-monitoring/endpoint-patterns"),
       );
       expect(result.url).toBe(
-        "https://measure.sh/llms.docs/network-monitoring/endpoint-patterns",
+        "https://measure.sh/llms.docs/zh-CN/network-monitoring/endpoint-patterns",
       );
     });
 
@@ -249,6 +264,41 @@ describe("proxy", () => {
     });
   });
 
+  describe("localized documentation", () => {
+    it.each([
+      [undefined, "zh-CN"],
+      ["fr", "zh-CN"],
+      ["zh-CN", "zh-CN"],
+      ["en", "en"],
+    ])("routes HTML and Markdown together for %s", (locale, resolved) => {
+      for (const [path, accept, internal] of [
+        ["/docs", "text/html", "/docs/" + resolved],
+        ["/docs/mcp", "text/html", "/docs/" + resolved + "/mcp"],
+        ["/docs/mcp", "text/markdown", "/llms.docs/" + resolved + "/mcp"],
+        ["/docs/mcp.md", "*/*", "/llms.docs/" + resolved + "/mcp"],
+      ]) {
+        const response = proxy(
+          makeRequest(path, "?test=1", undefined, { accept, locale }),
+        );
+        expect((response as any).url).toBe(
+          "https://measure.sh" + internal + "?test=1",
+        );
+        expect(response.headers.get("cache-control")).toBe("private, no-store");
+        expect(response.headers.get("vary")).toBe("Accept, Cookie");
+      }
+    });
+
+    it("keeps the requested language on copied Markdown links even without a cookie", () => {
+      const result = proxy(makeRequest("/docs.md", "?locale=en")) as any;
+      expect(result.url).toBe("https://measure.sh/llms.docs/en?locale=en");
+    });
+
+    it("does not let a shared HTML link override the visitor's cookie", () => {
+      const result = proxy(makeRequest("/docs", "?locale=en")) as any;
+      expect(result.url).toBe("https://measure.sh/docs/zh-CN?locale=en");
+    });
+  });
+
   describe("q-value negotiation", () => {
     function negotiated(pathname: string, accept: string | null) {
       return proxy(makeRequest(pathname, "", undefined, { accept })) as any;
@@ -269,7 +319,7 @@ describe("proxy", () => {
         "/docs/mcp",
         "text/html;q=0.5, text/markdown;q=0.9",
       );
-      expect(result.url).toBe("https://measure.sh/llms.docs/mcp");
+      expect(result.url).toBe("https://measure.sh/llms.docs/zh-CN/mcp");
     });
 
     it("breaks a q tie by the order in the Accept header", () => {
@@ -364,7 +414,7 @@ describe("proxy", () => {
 
     it("strips the suffix on docs and blog paths instead of double-suffixing", () => {
       expect(md("/docs/getting-started/android.md").url).toBe(
-        "https://measure.sh/llms.docs/getting-started/android",
+        "https://measure.sh/llms.docs/zh-CN/getting-started/android",
       );
       expect(md("/blog/some-post.md").url).toBe(
         "https://measure.sh/llms.blog/some-post",
@@ -372,7 +422,7 @@ describe("proxy", () => {
     });
 
     it("routes /docs.md and /blog.md to the index routes", () => {
-      expect(md("/docs.md").url).toBe("https://measure.sh/llms.docs");
+      expect(md("/docs.md").url).toBe("https://measure.sh/llms.docs/zh-CN");
       expect(md("/blog.md").url).toBe("https://measure.sh/llms.blog");
     });
 

@@ -1,0 +1,581 @@
+---
+title: "自部署"
+seoTitle: "自部署指南"
+description: "自部署 Measure，监控移动应用的崩溃、应用无响应（ANR）和性能表现。了解如何在 Linux 虚拟机上部署并配置 OAuth、SMTP 和 Slack。"
+---
+
+本指南介绍如何在自己的基础设施上部署 measure.sh。
+
+大规模自部署需要掌握以下领域的知识。
+- 安全
+- 网络
+- 容器与容器编排
+- 服务器管理
+- 数据库管理、备份与扩容
+- 分布式系统
+
+配置不当可能导致以下问题。
+- 数据丢失
+- 安全漏洞
+- 服务中断
+
+如果团队受到严格监管，无法使用云托管服务，并且有经验丰富的基础设施工程师负责部署、监控和日常运维，自部署尤其适用。
+
+Measure 的自部署安装脚本面向单机环境。如果需要安全、可扩展的分布式部署，我们建议使用 [Measure 云托管服务](https://measure.sh)。
+
+## 部署目标 [#objectives]
+
+- 在单台虚拟机上部署 Measure
+- 安装并配置 `caddy` 作为反向代理
+- 创建并配置 Google OAuth 应用
+- 创建并配置 GitHub OAuth 应用
+
+## 准备工作 [#prerequisites]
+
+- 掌握终端和命令行的基本操作
+- 会使用文本编辑器
+- 可以通过 SSH 登录云虚拟机
+- 可以在主域名下添加 DNS A 记录
+- 有权使用 `sudo` 运行命令
+- 可以通过 PATH 找到 `git` 命令
+- 已获取虚拟机的公网 IP 地址
+
+## 系统要求 [#system-requirements]
+
+- x86-64/amd64 架构的 Linux 虚拟机
+- 使用以下任一受支持的 Linux 发行版
+  - Ubuntu 24.04 LTS
+  - Debian 12 (Bookworm)
+- 至少 4 个 vCPU
+- 至少 16 GB 内存
+- 启动磁盘容量至少为 100 GB
+- 在防火墙中开放 `80` 和 `443` 端口
+
+## 在 Linux 虚拟机上部署 [#deploy-on-a-linux-virtual-machine]
+
+按照以下步骤，在单台 Linux 虚拟机上部署 measure.sh。
+
+### 1. 通过 SSH 登录虚拟机 [#1-ssh-into-your-vm]
+
+选择 Google Cloud Platform、AWS 或 DigitalOcean 等云服务商，创建一台满足上述要求的 Linux 虚拟机。虚拟机启动后，按云服务商的说明通过 SSH 登录。
+
+### 2. 克隆 Measure 仓库 [#2-clone-the-measure-repo]
+
+先切换到当前用户的主目录。
+
+```sh
+cd ~
+```
+
+选择一个 Git 标签。你可以在[版本发布页](https://github.com/measure-sh/measure/releases)查找最新稳定版的标签。
+
+<Callout type="warn">
+
+请务必选择符合 `v[MAJOR].[MINOR].[PATCH]` 格式的标签，例如 `v1.2.3`。
+这些标签专为自部署版本提供。
+
+</Callout>
+
+使用 Git 克隆仓库并切换到 `measure` 目录。请将 `GIT-TAG` 替换为选定的 Git 标签。
+
+```sh
+git clone https://github.com/measure-sh/measure.git -b GIT-TAG && cd measure
+```
+
+### 3. 运行 `install.sh` 脚本 [#3-run-the-installsh-script]
+
+接下来切换到 `self-host` 目录。后续命令都在这个目录中执行。
+
+```sh
+cd self-host
+```
+
+使用 `sudo` 运行安装脚本。
+
+```sh
+sudo ./install.sh
+```
+
+<Callout type="info">
+
+如需使用 **Podman** 代替 **Docker**，请添加 *--podman* 参数。
+
+```sh
+sudo ./install.sh --podman
+```
+
+脚本将安装以下软件包。
+- [podman](https://podman.io/)
+- [podman-docker](https://packages.debian.org/bookworm/podman-docker)
+- [podman-compose](https://github.com/containers/podman-compose)
+- [docker-compose](https://github.com/docker/compose)
+
+你仍然可以照常使用 `docker ps -a`、`docker compose ps -a` 等 Docker 命令。
+
+</Callout>
+
+measure.sh 安装脚本会检查系统是否满足要求，然后开始安装。整个过程可能需要几分钟。
+
+### 4. 配置并启动自部署的 Measure 实例 [#4-configure-and-start-your-self-hosted-measure-instance]
+
+安装过程中会出现 Measure 配置向导。
+
+首先为公司或团队填写命名空间。通常可以使用公司或团队的名称。个人试用时可以自行命名。
+
+接下来填写 measure.sh 网页控制台的访问地址。通常使用主域名下的子域名。例如，主域名为 `yourcompany.com` 时，可填写 `https://measure.yourcompany.com`。
+
+接着填写 Measure REST API 和数据上报端点的访问地址，例如分别填写 `https://measure-api.yourcompany.com` 和 `https://measure-ingest.yourcompany.com`。
+
+稍后需要为这些子域名配置 DNS A 记录。现在先继续填写下一项。
+
+接下来需要提供 Google 和 GitHub OAuth 应用凭据，用于配置 measure.sh 控制台的身份验证。请按照以下指南获取凭据。
+
+- [创建 Google OAuth 应用](/docs/hosting/google-oauth)
+- [创建 GitHub OAuth 应用](/docs/hosting/github-oauth)
+
+创建好上述应用后，复制应用标识和密钥，根据提示填入相应位置。
+
+接下来需要配置 SMTP 邮件服务，用于发送团队邀请、告警等邮件。请按照以下指南获取 SMTP 凭据。
+
+- [配置 SMTP 邮件服务](/docs/hosting/smtp-email)
+
+配置好邮件服务后，复制相关参数，根据提示填入相应位置。
+
+如果想在 Slack 工作区接收告警通知，可以选择配置 Slack 应用。请按照以下指南创建并配置应用。
+
+- [配置 Slack 集成](/docs/hosting/slack)
+
+完成 Slack 集成配置后，复制相关参数，根据提示填入相应位置。如需跳过，请将这些值留空并继续。
+
+你还可以选择配置 Measure Agent，通过编程助手或 Slack 调试应用。配置方法见下方指南。
+
+- [配置 Measure Agent](/docs/hosting/agent)
+
+配置完成后，复制 API 密钥和模型参数，根据提示填入相应位置。如需跳过，请将这些值留空并继续。
+
+向导完成后，安装脚本会尝试启动 Measure 的全部 Docker Compose 服务。
+
+此时各项服务应该都已启动，但还无法从公网访问。接下来完成以下配置，让服务可以接收请求。
+
+- 使用 [Caddy](https://caddyserver.com/) 配置反向代理
+- 在你的域名下配置 DNS A 记录
+
+### 5. 配置反向代理服务器 [#5-setup-a-reverse-proxy-server]
+
+我们推荐使用 [Caddy](https://caddyserver.com) 将请求转发到相应的服务。你也可以选择其他反向代理服务器，例如 [nginx](https://nginx.org/) 或 [Traefik](https://traefik.io/)。我们选择 Caddy 是因为配置相对简单，默认设置也很实用。
+
+以下以 Caddy 为例。
+
+切换到当前用户的主目录。
+
+```sh
+cd ~
+```
+
+运行以下命令安装 Caddy。
+
+```sh
+sudo apt install -y debian-keyring debian-archive-keyring apt-transport-https curl && \
+curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/gpg.key' | sudo gpg --dearmor -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg && \
+curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt' | sudo tee /etc/apt/sources.list.d/caddy-stable.list && \
+sudo apt update && \
+sudo apt install caddy
+```
+
+如果使用 Ubuntu 或 Debian 以外的系统，请先参照 Caddy 的[安装指南](https://caddyserver.com/docs/install)完成安装，然后回到这里继续。
+
+运行以下命令，在 `~/Caddyfile` 中创建基础配置。
+
+```sh
+cat <<EOF > ~/Caddyfile
+{
+	servers {
+		expected_underscore_headers x-amz-meta-mapping_id x-amz-meta-original_file_name
+	}
+}
+
+measure.yourcompany.com {
+	reverse_proxy http://localhost:3000
+}
+
+measure-api.yourcompany.com {
+	reverse_proxy http://localhost:8080
+}
+
+measure-ingest.yourcompany.com {
+	reverse_proxy http://localhost:8085
+}
+EOF
+```
+
+从 2.11.4 起，Caddy 会丢弃包含下划线的请求头。上方全局配置块可保留上传映射文件所需的请求头，旧版 Measure 上传附件时也需要这些请求头。`expected_underscore_headers` 要求 Caddy 2.11.6 或更高版本。使用较早版本时，请移除此配置块，否则 Caddy 无法启动。对于配置中列出的每个请求头，Caddy 都会丢弃将下划线换成连字符的同名变体，因此只需列出这两个请求头。
+
+<Callout type="info">
+
+上面的 Caddyfile 使用了示例域名，请务必替换为你的实际域名。
+
+</Callout>
+
+重新加载 Caddy，使新配置生效。
+
+```sh
+caddy reload
+```
+
+### 6. 配置 DNS A 记录 [#6-setup-dns-a-records]
+
+最后，为前面使用的子域名配置 DNS A 记录。先获取虚拟机的公网 IP 地址，假设它是 `101.102.103.104`。
+
+登录域名服务商的管理后台，为以下子域名添加 A 记录。
+
+```
+measure.yourcompany.com           IN A        101.102.103.104
+measure-api.yourcompany.com       IN A        101.102.103.104
+measure-ingest.yourcompany.com    IN A        101.102.103.104
+```
+
+根据域名服务商的情况，这些 DNS 记录可能需要几分钟到几小时才能生效。
+
+### 7. 访问 measure.sh 控制台 [#7-access-your-measuresh-dashboard]
+
+访问 `https://measure.yourcompany.com` 并登录控制台。请将 `yourcompany.com` 替换为你的域名。
+
+## 升级自部署实例 [#upgrade-a-self-hosted-installation]
+
+若要将 measure.sh 升级到指定版本或最新版本，请先通过 SSH 登录虚拟机，再执行以下命令。
+
+部分目标版本需要额外运行迁移脚本。请查阅[迁移指南](/docs/hosting/migration-guides)。
+
+```sh
+# change to the directory you
+# had cloned to.
+cd ~/measure
+```
+
+从[版本标签列表](https://github.com/measure-sh/measure/releases)中选择合适的版本。**建议使用最新稳定版。**
+
+<Callout type="warn">
+
+请务必选择符合 `v[MAJOR].[MINOR].[PATCH]` 格式的标签，例如 `v1.2.3`。
+这些标签专为自部署版本提供。
+
+</Callout>
+
+运行 `git fetch --tags` 获取全部标签。
+
+```sh
+git reset --hard # reset local modifications, if any
+git fetch --tags
+```
+
+<Callout type="info">
+
+在 `self-host` 目录运行 `git describe --tags --always`，查看当前所在的标签。
+
+</Callout>
+
+切换到指定的 Git 标签。
+
+```sh
+# replace `v1.2.3` with the suitable git tag
+git checkout v1.2.3
+```
+
+切换到 `self-host` 目录并运行 `sudo ./install.sh`，执行升级。
+
+```sh
+# change to `self-host` directory
+cd self-host
+
+# run the `install.sh` script
+sudo ./install.sh
+```
+
+升级可能需要几分钟。
+
+<Callout type="info">
+
+版本间存在不兼容的改动或配置不匹配时，升级可能遇到问题。如需帮助或建议，欢迎[提交问题](https://github.com/measure-sh/measure/issues/new/choose)或在我们的 [Discord 社区](https://discord.gg/f6zGkBCt42)留言。
+
+</Callout>
+
+## 在 macOS 上本地运行 [#run-on-macos-locally]
+
+你可以在 macOS 上本地运行 measure.sh 进行快速试用。请注意，部分功能在 macOS 上可能无法正常工作。
+
+<Callout type="warn">
+
+### macOS 兼容性 [#macos-compatibility]
+
+部分功能在 macOS 上可能无法正常工作，请勿将此方案用于生产环境。本指南已在 macOS 14.6 上验证，其他较早或较新的版本也可能适用。
+
+### 在 macOS 上使用 Podman [#using-podman-on-macos]
+
+macOS 上的 Podman 在虚拟机内运行容器。请为 Podman 虚拟机分配足够的内存（至少 8 GB）。
+内存不足可能导致应用崩溃或运行不稳定。
+
+</Callout>
+
+### 系统要求 [#system-requirements-1]
+
+继续前，请确保满足以下要求。
+
+| 名称           | 版本  |
+| -------------- | -------- |
+| Docker         | v26.1+   |
+| Podman         | v5.0.3+  |
+| Docker Compose | v2.27.3+ |
+| node           | v20+     |
+
+### 1. 克隆 Measure 仓库 [#1-clone-the-measure-repo]
+
+选择一个 Git 标签。你可以在[版本发布页](https://github.com/measure-sh/measure/releases)查找最新稳定版的标签。
+
+<Callout type="warn">
+
+请务必选择符合 `v[MAJOR].[MINOR].[PATCH]` 格式的标签，例如 `v1.2.3`。
+这些标签专为自部署版本提供。
+
+</Callout>
+
+使用 Git 克隆仓库并切换到 `measure` 目录。请将 `GIT-TAG` 替换为选定的 Git 标签。
+
+```sh
+git clone https://github.com/measure-sh/measure.git -b GIT-TAG && cd measure/self-host
+```
+
+### 2. 运行 `config.sh` 脚本进行配置 [#2-run-configsh-script-to-configure]
+
+运行 `config.sh` 脚本自动完成大部分配置。
+
+```sh
+./config.sh
+```
+
+<Callout type="info">
+
+如需生成生产环境配置，请添加 *--production* 参数。
+
+```sh
+./config.sh --production
+```
+
+</Callout>
+
+接下来需要获取 Google 和 GitHub OAuth 应用凭据，用于配置 Measure 控制台的身份验证。请按照以下指南获取凭据。
+
+- [创建 Google OAuth 应用](/docs/hosting/google-oauth)
+- [创建 GitHub OAuth 应用](/docs/hosting/github-oauth)
+
+创建好上述应用后，复制应用标识和密钥，根据提示填入相应位置。
+
+接下来需要配置 SMTP 邮件服务，用于发送团队邀请、告警等邮件。请按照以下指南获取 SMTP 凭据。
+
+- [配置 SMTP 邮件服务](/docs/hosting/smtp-email)
+
+配置好邮件服务后，复制相关参数，根据提示填入相应位置。
+
+### 3. 启动容器 [#3-start-the-containers]
+
+如需以生产模式启动容器，请运行以下命令。
+
+```sh
+docker compose -f compose.yml -f compose.prod.yml \
+  --profile migrate \
+  up --build
+```
+
+等待几秒钟，容器即可进入健康状态。
+
+### 4. 访问 Measure 控制台 [#4-access-your-measure-dashboard]
+
+打开[控制台](http://localhost:3000/auth/login)并登录。
+
+## 常见问题 [#frequently-asked-questions]
+
+以下是其他自部署用户常问的问题。
+
+### 可以用 Podman 代替 Docker 吗？ [#q-can-i-use-podman-instead-of-docker]
+
+可以。运行安装脚本时添加 `--podman` 参数即可。
+
+```sh
+sudo ./install.sh --podman
+```
+
+你仍然可以照常使用 docker 和 docker compose 命令管理实例。
+
+### 安装时出了错，怎样重新开始？ [#q-i-made-some-mistake-and-want-to-start-the-installation-over]
+
+如需清理已有安装并从头开始，请按以下步骤操作。
+
+1. **在 `self-host` 目录中运行以下命令。这会删除相关容器、镜像和数据卷。**
+
+    ```sh
+    sudo docker compose down --rmi all --remove-orphans --volumes
+    ```
+
+2. **删除克隆到本地的 `measure` 目录**
+
+    ```sh
+    rm -rf ~/measure
+    ```
+
+3. **从头重新执行安装步骤**
+
+### 如何检查 Measure 服务是否正常？ [#q-how-to-perform-healthcheck-of-measure-services]
+
+使用以下命令检查控制台服务。
+
+```sh
+curl -s https://measure.yourcompany.com | grep measure
+
+# local environment
+curl -s http://localhost:3000 | grep measure
+```
+
+使用以下命令检查 API 服务。
+
+```sh
+curl -s https://measure-api.yourcompany.com/ping | grep pong
+
+# local environment
+curl -s http://localhost:8080/ping | grep pong
+```
+
+使用以下命令检查数据上报服务。
+
+```sh
+curl -s https://measure-ingest.yourcompany.com/ping | grep pong
+
+# local environment
+curl -s http://localhost:8085/ping | grep pong
+```
+
+请将示例域名替换为你的实际域名。如果要将 Measure 服务配置为负载均衡器或代理服务器的后端，可以使用这些端点进行健康检查。
+
+### 可以让 Measure 只能通过 VPN 访问吗？ [#q-can-i-host-measure-behind-a-vpn]
+
+可以。将 Measure 放在 VPN 后面可以避免控制台暴露在公网。请注意以下几点。
+
+1. **Measure API 服务必须允许公网访问。** 这样移动应用中的 Measure SDK 才能与 Measure 后端通信。
+2. **Measure 控制台服务必须绑定到内网地址。** 代理服务器通常会监听所有网络接口。使用 VPN 时，请确保控制台服务只绑定内网 IP，才能实现网络层隔离。以下是 Caddy 配置示例。
+
+    ```
+    measure.yourcompany.com {
+      # listen only on private IP
+      # change the IP accordingly
+      bind 10.0.0.1
+      reverse_proxy http://localhost:3000
+    }
+
+    measure-api.yourcompany.com {
+      reverse_proxy http://localhost:8080
+    }
+
+    measure-ingest.yourcompany.com {
+      reverse_proxy http://localhost:8085
+    }
+    ```
+
+[进一步了解 `bind`](https://caddyserver.com/docs/caddyfile/directives/bind)
+
+使用上述配置后，只有获得授权的 VPN 用户可以访问 Measure 控制台，Measure SDK 上报事件不受影响。
+
+### 使用 nginx 作为反向代理时，需要调整哪些配置？ [#q-im-using-nginx-as-a-reverse-proxy-what-configurations-should-i-change]
+
+使用 nginx 时，请配置以下指令。
+
+- **`client_max_body_size`**。将它设为足够大的值，例如 `1024M`（1 GiB），确保能上传 ProGuard 映射文件、dSYM 符号文件等大型调试文件。
+
+- **`underscores_in_headers`**。请设为 `on`，否则可能无法上传构建产物、ProGuard 映射文件、dSYM 符号文件或旧版 Measure 中的问题报告附件。设置 `ignore_invalid_headers off;` 也有效，但影响范围更大。
+
+```
+server {
+  # other configuration
+
+  client_max_body_size 1024M;
+  underscores_in_headers on;
+
+  # other configuration
+}
+```
+
+### 为什么通过 Caddy 或 nginx 上传附件或映射文件会失败？ [#q-attachment-or-mapping-file-uploads-fail-behind-caddy-or-nginx]
+
+API 日志中出现 `Attachment proxy http status: 400`，MinIO 报错 “There were headers present in the request which were not signed”（请求中存在未签名的请求头）。这是由于代理丢弃了含下划线的请求头，例如 `x-amz-meta-mapping_id` 和 `x-amz-meta-original_file_name`。
+
+请在代理中修复此问题。如果使用 Caddy，请按照上文配置说明，在 Caddyfile 中添加全局选项 `expected_underscore_headers`。如果使用 nginx，请按上文所述设置 `underscores_in_headers on;`。
+
+### 如何添加或更新环境变量？ [#q-how-to-add-or-update-environment-variables]
+
+所有配置变量都在 `self-host/.env` 文件中定义。更新后需要停止并重新启动 Compose 服务才能生效。
+
+先在 `self-host` 目录中运行以下命令。
+
+```sh
+sudo docker compose -f compose.yml -f compose.prod.yml \
+  --profile migrate \
+  down
+```
+
+然后运行 `./install.sh` 脚本。
+
+```sh
+sudo ./install.sh
+```
+
+### 如何为 iOS 配置完整的符号化？ [#q-how-to-setup-complete-symbolication-for-ios]
+
+要对 iOS 系统框架的堆栈帧进行符号化，请先获取 Google Drive API 密钥，再按以下步骤操作。
+
+1. 在 `self-host/.env` 中更新 `DRIVE_API_KEY` 环境变量并保存。
+2. 运行以下命令重启 `symboloader` 服务。
+
+```sh
+docker compose down symboloader
+docker compose up -d symboloader
+```
+
+3. 运行 symboloader 的同步命令，如下所示。
+
+```sh
+docker compose exec symboloader symboloader \
+  sync \
+  --versions "last 5 versions"
+```
+
+请注意以下几点。
+
+- iOS 系统符号文件可能占用大量磁盘空间。请确保至少另有 500 GB 可用空间。
+- 如果收到 403 错误，提示 _We're sorry... but your computer or network may be sending automated queries_（你的计算机或网络可能正在发送自动查询），说明可能触发了 Google Drive 的请求频率限制。请在 24 小时后重试。
+
+[了解 symboloader 命令行工具的用法](https://github.com/measure-sh/measure/blob/main/backend/symboloader/README.md)
+
+### 为什么 ClickHouse 的 CPU 或内存占用很高？ [#q-why-does-clickhouse-consume-high-amount-of-cpu-or-memory]
+
+ClickHouse 的设计目标是充分利用硬件，因此 CPU 和内存占用通常较高。即使处于空闲状态，Measure 没有接收会话数据或执行查询，CPU 占用率也可能达到 25% 至 30%。负载较高时，CPU 占用率可能升至 90% 至 100%。这都属于正常现象。
+
+主要原因有以下几点。
+
+1. **查询执行与并行处理**。ClickHouse 使用多线程提高查询性能。默认情况下，线程数与可用的 CPU 核心数相同。
+
+2. **后台合并和数据变更**。ClickHouse 会在后台持续合并数据片段，以优化存储和查询性能。合并操作和数据变更都会增加资源开销。
+
+3. **压缩与解压缩**。ClickHouse 使用压缩算法节省存储空间。写入和查询数据时，压缩与解压缩都会占用大量 CPU 资源。
+
+4. **硬件配置**。ClickHouse 会充分利用可用资源，需要足够的内存，建议至少配备 32 GB。默认配置兼顾大多数用户的成本和性能需求。预算允许时，可以增加系统资源。
+
+我们会持续优化配置和相关建议，尽量兼顾轻量使用和高负载场景。
+
+<Callout type="info">
+
+如需进一步讨论，欢迎在我们的 [Discord 社区](https://discord.gg/f6zGkBCt42)提问。
+
+</Callout>
+
+#### 参考资料 [#references]
+
+1. [ClickHouse 的 CPU 占用过高](https://kb.altinity.com/altinity-kb-setup-and-maintenance/high-cpu-usage/)
+2. [关于数据变更的 GitHub 讨论](https://github.com/ClickHouse/ClickHouse/issues/39403)
+3. [ClickHouse 使用建议](https://clickhouse.com/docs/en/operations/tips)

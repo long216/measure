@@ -1,0 +1,9 @@
+{
+  "title": "错误监控",
+  "pages": [
+    "screenshot-masking",
+    "upload-symbols",
+    "grouping",
+    "over-the-air-updates"
+  ]
+}

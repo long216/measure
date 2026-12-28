@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import { Check, ChevronsUpDown, Circle, CircleCheck } from "lucide-react";
 import React, { useState } from "react";
 
@@ -34,6 +35,8 @@ interface DropdownSelectProps {
   type: DropdownSelectType;
   title: string;
   items: string[] | DropdownSelectItem[];
+  // Only opt in for UI options. App names, span names and query values are data.
+  translateLabels?: boolean;
   disabled?: boolean;
   initialSelected: string | string[];
   onChangeSelected?: (item: string | string[]) => void;
@@ -46,21 +49,26 @@ const DropdownSelect: React.FC<DropdownSelectProps> = ({
   title,
   type,
   items,
+  translateLabels = false,
   initialSelected,
   onChangeSelected,
   disabled = false,
   open: controlledOpen,
   onOpenChange,
 }) => {
+  const tr = useTranslate();
+
   const [internalOpen, setInternalOpen] = useState(false);
   const open = controlledOpen ?? internalOpen;
   const setOpen = (value: boolean) => {
     setInternalOpen(value);
     onOpenChange?.(value);
   };
-  const options: DropdownSelectItem[] = items.map((item) =>
-    typeof item === "string" ? { value: item, label: item } : item,
-  );
+  const options: DropdownSelectItem[] = items.map((item) => {
+    const option =
+      typeof item === "string" ? { value: item, label: item } : item;
+    return translateLabels ? { ...option, label: tr(option.label) } : option;
+  });
   const hasBadges = options.some((option) => option.badge !== undefined);
   const [selected, setSelected] = useState(initialSelected);
   const [searchValue, setSearchValue] = useState("");
@@ -175,7 +183,7 @@ const DropdownSelect: React.FC<DropdownSelectProps> = ({
             prevents it from reordering them by match score. */}
         <Command shouldFilter={false}>
           <CommandInput
-            placeholder="Search..."
+            placeholder={tr("Search...")}
             value={searchValue}
             onValueChange={setSearchValue}
             className="h-10 p-1 border-0 rounded-md focus:ring-0 font-body text-sm"
@@ -194,7 +202,7 @@ const DropdownSelect: React.FC<DropdownSelectProps> = ({
                   }
                 }}
               >
-                All
+                {tr("All")}
               </Button>
               <Button
                 variant="outline"
@@ -208,13 +216,13 @@ const DropdownSelect: React.FC<DropdownSelectProps> = ({
                   }
                 }}
               >
-                Clear
+                {tr("Clear")}
               </Button>
             </div>
           )}
           <CommandEmpty>
             <div className="text-center py-2 text-sm text-gray-500">
-              No results found
+              {tr("No results found")}
             </div>
           </CommandEmpty>
           <CommandList className="max-h-72 overflow-auto">

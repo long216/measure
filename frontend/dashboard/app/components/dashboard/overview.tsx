@@ -1,5 +1,7 @@
 "use client";
 
+import { pinErrorReason } from "@/app/i18n/pin_error";
+import { useTranslate, useLocale } from "@/app/i18n/provider";
 import type { DashboardListItem } from "@/app/api/api_calls";
 import { ApiError } from "@/app/api/api_error";
 import FilterBar from "@/app/components/filter_bar/filter_bar";
@@ -52,6 +54,9 @@ import DashboardPinnedCard, { DashboardPinButton } from "./pinned_card";
 const searchUrlKey = "q";
 
 export default function DashboardsOverview({ teamId }: { teamId: string }) {
+  const tr = useTranslate();
+  const locale = useLocale();
+
   const router = useRouter();
   const searchParams = useSearchParams();
   const search = searchParams.get(searchUrlKey) ?? "";
@@ -137,7 +142,11 @@ export default function DashboardsOverview({ teamId }: { teamId: string }) {
       );
     } catch (error) {
       toastNegative(
-        `Error ${dashboard.pinned ? "unpinning" : "pinning"} dashboard: ${error instanceof Error ? error.message : "Unknown error"}`,
+        tr(
+          "Error {0} dashboard: {1}",
+          tr(dashboard.pinned ? "unpinning" : "pinning"),
+          pinErrorReason(error, tr),
+        ),
       );
     }
   };
@@ -168,12 +177,15 @@ export default function DashboardsOverview({ teamId }: { teamId: string }) {
     } catch (error) {
       if (error instanceof ApiError && error.status === 409) {
         toastNegative(
-          "Pinned dashboards changed before your reorder, please try again",
+          tr("Pinned dashboards changed before your reorder, please try again"),
         );
         return;
       }
       toastNegative(
-        `Error reordering pinned dashboards: ${error instanceof Error ? error.message : "Unknown error"}`,
+        tr(
+          "Error reordering pinned dashboards: {0}",
+          error instanceof Error ? error.message : tr("Unknown error"),
+        ),
       );
     }
   };
@@ -205,7 +217,7 @@ export default function DashboardsOverview({ teamId }: { teamId: string }) {
             disabled={!canChangeDashboards}
             onClick={() => setEditorOpen(true)}
           >
-            <Plus /> Create Dashboard
+            <Plus /> {tr("Create Dashboard")}
           </Button>
         )}
       </div>
@@ -218,24 +230,24 @@ export default function DashboardsOverview({ teamId }: { teamId: string }) {
       {readyValue !== null && !noDashboards && (
         <>
           <div className="flex w-full items-center justify-between gap-4">
-            <p className="font-display text-xl">Pinned Dashboards</p>
+            <p className="font-display text-xl">{tr("Pinned Dashboards")}</p>
             {reorderDashboards !== null ? (
               <div className="flex gap-2">
-                <SimpleTooltip content="Cancel reorder" align="end">
+                <SimpleTooltip content={tr("Cancel reorder")} align="end">
                   <Button
                     variant="outline"
                     size="icon"
-                    aria-label="Cancel reorder"
+                    aria-label={tr("Cancel reorder")}
                     onClick={() => setReorderDraft(null)}
                   >
                     <X />
                   </Button>
                 </SimpleTooltip>
-                <SimpleTooltip content="Save order" align="end">
+                <SimpleTooltip content={tr("Save order")} align="end">
                   <Button
                     variant="outline"
                     size="icon"
-                    aria-label="Save order"
+                    aria-label={tr("Save order")}
                     onClick={saveOrder}
                   >
                     <Check />
@@ -244,11 +256,14 @@ export default function DashboardsOverview({ teamId }: { teamId: string }) {
               </div>
             ) : (
               (pinnedQuery.data?.results.length ?? 0) > 1 && (
-                <SimpleTooltip content="Reorder pinned dashboards" align="end">
+                <SimpleTooltip
+                  content={tr("Reorder pinned dashboards")}
+                  align="end"
+                >
                   <Button
                     variant="outline"
                     size="icon"
-                    aria-label="Reorder pinned dashboards"
+                    aria-label={tr("Reorder pinned dashboards")}
                     disabled={!canChangeDashboards || pinnedQuery.isFetching}
                     onClick={() =>
                       setReorderDraft({
@@ -267,12 +282,14 @@ export default function DashboardsOverview({ teamId }: { teamId: string }) {
           {pinnedQuery.isPending && <Skeleton className="w-full h-40" />}
           {pinnedQuery.isError && (
             <p className="text-lg font-display">
-              Error fetching pinned dashboards, please refresh page to try again
+              {tr(
+                "Error fetching pinned dashboards, please refresh page to try again",
+              )}
             </p>
           )}
           {pinned?.length === 0 && (
             <p className="w-full rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground font-body">
-              Pin a dashboard to see it here
+              {tr("Pin a dashboard to see it here")}
             </p>
           )}
           {pinned && pinned.length > 0 && (
@@ -295,7 +312,7 @@ export default function DashboardsOverview({ teamId }: { teamId: string }) {
           )}
           <div className="py-6" />
 
-          <p className="font-display text-xl">All Dashboards</p>
+          <p className="font-display text-xl">{tr("All Dashboards")}</p>
           <div className="py-2" />
           <div className="flex w-full items-center justify-between gap-4">
             <div className="relative w-64">
@@ -303,7 +320,7 @@ export default function DashboardsOverview({ teamId }: { teamId: string }) {
               <DebounceTextInput
                 className="pl-8"
                 id="dashboard-search"
-                placeholder="Search dashboards..."
+                placeholder={tr("Search dashboards...")}
                 initialValue={search}
                 onChange={handleSearch}
               />
@@ -337,8 +354,9 @@ export default function DashboardsOverview({ teamId }: { teamId: string }) {
 
       {readyValue !== null && dashboardsQuery.isError && (
         <p className="text-lg font-display">
-          Error fetching list of dashboards, please change filters, refresh page
-          or select a different app to try again
+          {tr(
+            "Error fetching list of dashboards, please change filters, refresh page or select a different app to try again",
+          )}
         </p>
       )}
 
@@ -346,8 +364,8 @@ export default function DashboardsOverview({ teamId }: { teamId: string }) {
         <EmptyState
           className="h-144"
           icon={Search}
-          title="No dashboards match your search"
-          description="Try a different name."
+          title={tr("No dashboards match your search")}
+          description={tr("Try a different name.")}
         />
       )}
 
@@ -355,15 +373,17 @@ export default function DashboardsOverview({ teamId }: { teamId: string }) {
         <EmptyState
           className="h-144"
           icon={LayoutDashboard}
-          title="No dashboards yet"
-          description="Create a dashboard to chart events and spans of your app."
+          title={tr("No dashboards yet")}
+          description={tr(
+            "Create a dashboard to chart events and spans of your app.",
+          )}
           action={
             <Button
               variant="outline"
               disabled={!canChangeDashboards}
               onClick={() => setEditorOpen(true)}
             >
-              <Plus /> Create Dashboard
+              <Plus /> {tr("Create Dashboard")}
             </Button>
           }
         />
@@ -373,10 +393,12 @@ export default function DashboardsOverview({ teamId }: { teamId: string }) {
         <Table className="table-auto font-display select-none overflow-hidden max-lg:min-w-180">
           <TableHeader>
             <TableRow>
-              <TableHead className="w-[75%]">Dashboard</TableHead>
-              <TableHead className="w-[25%] text-center">Created by</TableHead>
+              <TableHead className="w-[75%]">{tr("Dashboard")}</TableHead>
+              <TableHead className="w-[25%] text-center">
+                {tr("Created by")}
+              </TableHead>
               <TableHead className="w-px whitespace-nowrap text-center">
-                Updated
+                {tr("Updated")}
               </TableHead>
               <TableHead className="w-12" />
             </TableRow>
@@ -418,14 +440,16 @@ export default function DashboardsOverview({ teamId }: { teamId: string }) {
                   </TableCell>
                   <RowLinkCell href={href} className="text-center max-w-0">
                     <p className="truncate">
-                      {dashboard.created_by_email ?? "Deleted user"}
+                      {dashboard.created_by_email ?? tr("Deleted user")}
                     </p>
                   </RowLinkCell>
                   <RowLinkCell
                     href={href}
                     className="text-center whitespace-nowrap"
                   >
-                    {DateTime.fromISO(dashboard.updated_at).toRelative()}
+                    {DateTime.fromISO(dashboard.updated_at)
+                      .setLocale(locale)
+                      .toRelative()}
                   </RowLinkCell>
                   <TableCell className="w-12 text-center py-0">
                     {/* Pinning or unpinning is disallowed during reorder. */}

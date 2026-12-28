@@ -1,4 +1,5 @@
-import Image from "next/image";
+import { Message } from "@/app/i18n/provider";
+import Logo from "./logo";
 import Link from "next/link";
 import { isCloud } from "@/app/utils/env_utils";
 import { underlineLinkStyle } from "@/app/utils/shared_styles";
@@ -32,10 +33,10 @@ async function fetchDetails(query: URLSearchParams): Promise<Details | null> {
   }
 }
 
-function displayName(d: Details): string {
+function displayName(d: Details) {
   const name = (d.client_name ?? "").trim();
   if (!name) {
-    return d.client_host || "An MCP client";
+    return d.client_host || <Message id="An MCP client" />;
   }
   return name.length > maxNameLength
     ? `${name.slice(0, maxNameLength)}…`
@@ -46,40 +47,19 @@ function truncate(s: string, max: number): string {
   return s.length > max ? `${s.slice(0, max)}…` : s;
 }
 
-function Logo() {
-  return (
-    <div className="flex justify-center pb-4">
-      <Image
-        src="/images/measure_logo_horizontal_black.svg"
-        width={200}
-        height={80}
-        alt={"Measure logo"}
-        className="dark:hidden"
-      />
-      <Image
-        src="/images/measure_logo_horizontal_white.svg"
-        width={200}
-        height={80}
-        alt={"Measure logo"}
-        className="hidden dark:block"
-      />
-    </div>
-  );
-}
-
 function Terms() {
   if (!isCloud()) {
     return null;
   }
   return (
     <p className="font-body text-center text-sm text-muted-foreground max-w-100">
-      By continuing, you agree to our{" "}
+      <Message id={"By continuing, you agree to our"} />{" "}
       <Link href="/terms-of-service" className={underlineLinkStyle}>
-        Terms of Service
+        <Message id={"Terms of Service"} />
       </Link>{" "}
       &{" "}
       <Link href="/privacy-policy" className={underlineLinkStyle}>
-        Privacy Policy
+        <Message id={"Privacy Policy"} />
       </Link>
       .
     </p>
@@ -89,7 +69,11 @@ function Terms() {
 function Invalid() {
   return (
     <p className="font-body text-center">
-      This sign-in link is invalid or expired. Start again from your MCP client.
+      <Message
+        id={
+          "This sign-in link is invalid or expired. Start again from your MCP client."
+        }
+      />
     </p>
   );
 }
@@ -98,13 +82,14 @@ function Consent({ details }: { details: Details }) {
   return (
     <>
       <h1 className="font-display text-center text-xl">
-        {displayName(details)} wants to access your Measure account
+        {displayName(details)}{" "}
+        <Message id={"wants to access your Measure account"} />
       </h1>
       <p className="font-body text-center text-xs text-muted-foreground">
-        Name provided by the app, not verified
+        <Message id={"Name provided by the app, not verified"} />
       </p>
       <p className="font-body text-center text-sm">
-        You&apos;ll be sent back to{" "}
+        <Message id={"You'll be sent back to"} />{" "}
         <span className="font-semibold">{details.redirect_host}</span>
       </p>
       <p className="font-mono text-center text-xs text-muted-foreground break-all">
@@ -112,8 +97,11 @@ function Consent({ details }: { details: Details }) {
       </p>
       {details.redirect_is_loopback && (
         <p className="font-body text-center text-sm text-muted-foreground">
-          This app runs on this computer. Continue only if you started this
-          sign-in.
+          <Message
+            id={
+              "This app runs on this computer. Continue only if you started this sign-in."
+            }
+          />
         </p>
       )}
     </>
@@ -136,7 +124,7 @@ export default async function McpAuthorize(props: {
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center px-4 sm:px-6 lg:px-8 bg-background text-foreground">
-      <div className="w-full space-y-6" style={{ width: "400px" }}>
+      <div className="w-full space-y-6" style={{ width: "min(400px, 90vw)" }}>
         <Logo />
         {details ? <Consent details={details} /> : <Invalid />}
         {details && <ConsentActions params={params} />}

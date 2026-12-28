@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import React, { useMemo } from "react";
 import {
   formatMillisToHumanReadable,
@@ -52,6 +53,7 @@ const NetworkLatencyPlot: React.FC<NetworkLatencyPlotProps> = ({
   endDate,
   quantile,
 }) => {
+  const tr = useTranslate();
   const plot = useMemo<PlotData>(() => {
     return [
       {
@@ -76,7 +78,7 @@ const NetworkLatencyPlot: React.FC<NetworkLatencyPlotProps> = ({
         startDate={startDate}
         endDate={endDate}
         formatTooltip={(_, datum) =>
-          `${quantile}: ${formatMillisToHumanReadable(Number(datum.y))} (${formatCount(datum.count, "request", "requests")})`
+          `${quantile}: ${formatMillisToHumanReadable(Number(datum.y))} (${formatCount(datum.count, tr("request"), tr("requests"))})`
         }
       />
     </div>

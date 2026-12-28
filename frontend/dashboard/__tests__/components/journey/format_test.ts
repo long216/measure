@@ -2,9 +2,11 @@ import type { JourneyNode } from "@/app/api/api_calls";
 import {
   formatUsers,
   linkStats,
+  nodeName,
   nodeStats,
   shortName,
 } from "@/app/components/journey/format";
+import { translate } from "@/app/i18n/translate";
 import { describe, expect, it } from "@jest/globals";
 
 function node(overrides: Partial<JourneyNode> = {}): JourneyNode {
@@ -19,6 +21,16 @@ function node(overrides: Partial<JourneyNode> = {}): JourneyNode {
     ...overrides,
   };
 }
+
+describe("nodeName", () => {
+  it("only translates the synthetic node, even for identical event and screen names", () => {
+    const tr = translate["zh-CN"];
+    const name = "Fatal error";
+    expect(nodeName(node({ kind: "fatal", name }), tr)).toBe("致命错误");
+    expect(nodeName(node({ kind: "screen", name }), tr)).toBe(name);
+    expect(nodeName(node({ kind: "event", name }), tr)).toBe(name);
+  });
+});
 
 describe("shortName", () => {
   it("keeps the last segment of a qualified class name", () => {

@@ -1,5 +1,9 @@
 "use client";
 
+import { fieldLabel } from "../dynamic_query/keys";
+import type { Translate } from "@/app/i18n/translate";
+
+import { useTranslate } from "@/app/i18n/provider";
 import {
   type TileCalculation,
   type TileField,
@@ -118,6 +122,8 @@ export default function TileBuilder({
   fields,
   onChange,
 }: TileBuilderProps) {
+  const tr = useTranslate();
+
   const collectionsQuery = useTileCollectionsQuery(appId);
   const shared = fields.shared;
 
@@ -182,9 +188,10 @@ export default function TileBuilder({
   return (
     <div className="flex flex-col gap-12">
       <div className="flex flex-col gap-4">
-        <Row label="Type">
+        <Row label={tr("Type")}>
           <DropdownSelect
-            title="Chart"
+            translateLabels
+            title={tr("Chart")}
             type={DropdownSelectType.SingleString}
             items={CHART_TYPES}
             initialSelected={spec.chart_type}
@@ -194,11 +201,12 @@ export default function TileBuilder({
           />
         </Row>
         {usesGranularity(spec.chart_type) && (
-          <Row label="Granularity">
+          <Row label={tr("Granularity")}>
             <DropdownSelect
-              title="Granularity"
+              translateLabels
+              title={tr("Granularity")}
               type={DropdownSelectType.SingleString}
-              items={granularityItems(spec.granularity ?? 0)}
+              items={granularityItems(spec.granularity ?? 0, tr)}
               initialSelected={String(spec.granularity ?? 0)}
               onChangeSelected={(seconds) =>
                 update({ ...spec, granularity: Number(seconds) })
@@ -208,22 +216,22 @@ export default function TileBuilder({
         )}
         {usesLimit(spec.chart_type) && (
           <>
-            <Row label="Limit">
+            <Row label={tr("Limit")}>
               <NumberInput
-                label="Limit"
-                placeholder="Default"
+                label={tr("Limit")}
+                placeholder={tr("Default")}
                 rule={{ whole: true, min: 1 }}
                 value={spec.limit}
                 onChange={(limit) => update({ ...spec, limit })}
               />
             </Row>
-            <Problem text={limitProblem(spec)} />
+            <Problem text={limitProblem(spec, tr)} />
           </>
         )}
       </div>
 
-      <Section title="Calculations">
-        <Problem text={shapeProblem(spec)} />
+      <Section title={tr("Calculations")}>
+        <Problem text={shapeProblem(spec, tr)} />
         {spec.calculations.map((calc, index) => (
           <CalculationEditor
             key={index}
@@ -237,10 +245,10 @@ export default function TileBuilder({
             onRemove={() => removeCalculation(index)}
           />
         ))}
-        <AddButton onClick={addCalculation}>Add calculation</AddButton>
+        <AddButton onClick={addCalculation}>{tr("Add calculation")}</AddButton>
       </Section>
 
-      <Section title="Formulas">
+      <Section title={tr("Formulas")}>
         {formulas.map((formula, index) => (
           <FormulaEditor
             key={index}
@@ -275,28 +283,28 @@ export default function TileBuilder({
             })
           }
         >
-          Add formula
+          {tr("Add formula")}
         </AddButton>
       </Section>
 
-      <Section title="Filters">
+      <Section title={tr("Filters")}>
         <FieldFilter
           appId={appId}
           fields={shared}
-          placeholder="Filter all calculations…"
+          placeholder={tr("Filter all calculations…")}
           tree={spec.filters}
           onChange={(filters) => update({ ...spec, filters })}
         />
       </Section>
 
       {usesBreakdowns(spec.chart_type) && (
-        <Section title="Breakdowns">
+        <Section title={tr("Breakdowns")}>
           <FieldNameList
             appId={appId}
             fields={shared}
             names={spec.breakdowns ?? []}
             usable={(field) => field.breakdown}
-            addLabel="Add breakdown"
+            addLabel={tr("Add breakdown")}
             onAdd={(name) =>
               update({
                 ...spec,
@@ -328,13 +336,13 @@ export default function TileBuilder({
         </Section>
       )}
 
-      <Section title="Controls">
+      <Section title={tr("Controls")}>
         <FieldNameList
           appId={appId}
           fields={shared}
           names={spec.controls ?? []}
           usable={(field) => field.control}
-          addLabel="Add control"
+          addLabel={tr("Add control")}
           onAdd={(name) =>
             update({ ...spec, controls: [...(spec.controls ?? []), name] })
           }
@@ -353,7 +361,7 @@ export default function TileBuilder({
         />
       </Section>
 
-      <Section title="Order">
+      <Section title={tr("Order")}>
         {orders.map((order, index) => (
           <OrderEditor
             key={index}
@@ -376,11 +384,11 @@ export default function TileBuilder({
             })
           }
         >
-          Add order
+          {tr("Add order")}
         </AddButton>
       </Section>
 
-      <Section title="Having">
+      <Section title={tr("Having")}>
         {havings.map((having, index) => (
           <HavingEditor
             key={index}
@@ -406,14 +414,14 @@ export default function TileBuilder({
             })
           }
         >
-          Add having
+          {tr("Add having")}
         </AddButton>
       </Section>
     </div>
   );
 }
 
-function granularityItems(current: number) {
+function granularityItems(current: number, tr: Translate) {
   const items = GRANULARITIES.map(({ value, label }) => ({
     value: String(value),
     label,
@@ -421,7 +429,7 @@ function granularityItems(current: number) {
   // Keep the current granularity if it isn't in the picker, such as one saved
   // through the API.
   if (!GRANULARITIES.some(({ value }) => value === current)) {
-    items.push({ value: String(current), label: `${current} seconds` });
+    items.push({ value: String(current), label: tr("{0} seconds", current) });
   }
   return items;
 }
@@ -445,6 +453,8 @@ function CalculationEditor({
   onChange: (calc: TileCalculation) => void;
   onRemove: () => void;
 }) {
+  const tr = useTranslate();
+
   // Refresh generated names when the operation, field, or collection changes.
   // Preserve names the user has edited.
   const taken = takenNames(spec, calc.name);
@@ -456,7 +466,7 @@ function CalculationEditor({
     <Block
       remove={
         <RemoveButton
-          label="Remove calculation"
+          label={tr("Remove calculation")}
           disabled={!removable}
           onClick={onRemove}
         />
@@ -464,7 +474,8 @@ function CalculationEditor({
     >
       <Line>
         <DropdownSelect
-          title="Op"
+          translateLabels
+          title={tr("Op")}
           type={DropdownSelectType.SingleString}
           items={CALCULATION_OPS}
           initialSelected={calc.op}
@@ -481,22 +492,23 @@ function CalculationEditor({
             onChange(withName({ ...calc, op, field }));
           }}
         />
-        <Word>of</Word>
+        <Word>{tr("of")}</Word>
         {calc.op !== "count" && (
           <>
             <FieldPicker
               appId={appId}
               fields={fields}
               selected={calc.field ?? null}
-              invalid={fieldProblem(calc, fields) !== null}
+              invalid={fieldProblem(calc, fields, tr) !== null}
               usable={usableFor(calc.op)}
               onSelect={(field) => onChange(withName({ ...calc, field }))}
             />
-            <Word>across</Word>
+            <Word>{tr("across")}</Word>
           </>
         )}
         <DropdownSelect
-          title="Collection"
+          translateLabels
+          title={tr("Collection")}
           type={DropdownSelectType.SingleString}
           items={collectionItems}
           initialSelected={calc.collection}
@@ -514,19 +526,19 @@ function CalculationEditor({
         />
       </Line>
       <Line>
-        <Word>where</Word>
+        <Word>{tr("where")}</Word>
         <FieldFilter
           appId={appId}
           fields={fields}
-          placeholder="Add filter…"
+          placeholder={tr("Add filter…")}
           tree={calc.where}
           onChange={(where) => onChange({ ...calc, where })}
         />
       </Line>
       <Line>
-        <Word>named</Word>
+        <Word>{tr("named")}</Word>
         <NameInput
-          label="Calculation name"
+          label={tr("Calculation name")}
           value={calc.name}
           taken={taken}
           onChange={(name) => onChange({ ...calc, name })}
@@ -538,7 +550,9 @@ function CalculationEditor({
         onChange={(format) => onChange({ ...calc, ...format })}
       />
       <Problem
-        text={nameProblem(calc.name, taken) ?? fieldProblem(calc, fields)}
+        text={
+          nameProblem(calc.name, taken, tr) ?? fieldProblem(calc, fields, tr)
+        }
       />
     </Block>
   );
@@ -557,30 +571,39 @@ function FormulaEditor({
   onChange: (formula: TileFormula) => void;
   onRemove: () => void;
 }) {
-  const expressionProblem = formulaProblem(formula.expression, calculations);
+  const tr = useTranslate();
+
+  const expressionProblem = formulaProblem(
+    formula.expression,
+    calculations,
+    tr,
+  );
   return (
-    <Block remove={<RemoveButton label="Remove formula" onClick={onRemove} />}>
+    <Block
+      remove={<RemoveButton label={tr("Remove formula")} onClick={onRemove} />}
+    >
       <Line>
         <NameInput
-          label="Formula name"
+          label={tr("Formula name")}
           value={formula.name}
           taken={taken}
           onChange={(name) => onChange({ ...formula, name })}
         />
         <Word>=</Word>
         <Input
-          aria-label="Formula expression"
+          aria-label={tr("Formula expression")}
           aria-invalid={expressionProblem !== null}
-          placeholder="e.g. $crashes / $sessions * 100"
+          placeholder={tr("e.g. $crashes / $sessions * 100")}
           className="flex-1 min-w-48"
           value={formula.expression}
           onChange={(event) =>
             onChange({ ...formula, expression: event.target.value })
           }
         />
-        <Word>as</Word>
+        <Word>{tr("as")}</Word>
         <DropdownSelect
-          title="Unit"
+          translateLabels
+          title={tr("Unit")}
           type={DropdownSelectType.SingleString}
           items={[
             { value: "", label: "no unit" },
@@ -601,7 +624,9 @@ function FormulaEditor({
         decimals={formula.decimals}
         onChange={(format) => onChange({ ...formula, ...format })}
       />
-      <Problem text={nameProblem(formula.name, taken) ?? expressionProblem} />
+      <Problem
+        text={nameProblem(formula.name, taken, tr) ?? expressionProblem}
+      />
     </Block>
   );
 }
@@ -617,19 +642,22 @@ function OrderEditor({
   onChange: (order: TileOrder) => void;
   onRemove: () => void;
 }) {
+  const tr = useTranslate();
+
   return (
     <div className="flex flex-col gap-2">
       <Line>
-        <Word>Order by</Word>
+        <Word>{tr("Order by")}</Word>
         <DropdownSelect
-          title="Order by"
+          title={tr("Order by")}
           type={DropdownSelectType.SingleString}
           items={names}
           initialSelected={order.by}
           onChangeSelected={(by) => onChange({ ...order, by: by as string })}
         />
         <DropdownSelect
-          title="Direction"
+          translateLabels
+          title={tr("Direction")}
           type={DropdownSelectType.SingleString}
           items={[
             { value: "desc", label: "descending" },
@@ -643,9 +671,9 @@ function OrderEditor({
             })
           }
         />
-        <RemoveButton label="Remove order" onClick={onRemove} />
+        <RemoveButton label={tr("Remove order")} onClick={onRemove} />
       </Line>
-      <Problem text={orderProblem(order.by, names)} />
+      <Problem text={orderProblem(order.by, names, tr)} />
     </div>
   );
 }
@@ -661,19 +689,22 @@ function HavingEditor({
   onChange: (having: TileHaving) => void;
   onRemove: () => void;
 }) {
+  const tr = useTranslate();
+
   return (
     <div className="flex flex-col gap-2">
       <Line>
-        <Word>Keep rows where</Word>
+        <Word>{tr("Keep rows where")}</Word>
         <DropdownSelect
-          title="Value"
+          title={tr("Value")}
           type={DropdownSelectType.SingleString}
           items={names}
           initialSelected={having.by}
           onChangeSelected={(by) => onChange({ ...having, by: by as string })}
         />
         <DropdownSelect
-          title="Operator"
+          translateLabels
+          title={tr("Operator")}
           type={DropdownSelectType.SingleString}
           items={HAVING_OPERATORS.map((operator) => ({
             value: operator,
@@ -685,16 +716,16 @@ function HavingEditor({
           }
         />
         <NumberInput
-          label="Having value"
+          label={tr("Having value")}
           rule={{ required: true }}
           value={having.value}
           onChange={(value) =>
             value !== undefined && onChange({ ...having, value })
           }
         />
-        <RemoveButton label="Remove having" onClick={onRemove} />
+        <RemoveButton label={tr("Remove having")} onClick={onRemove} />
       </Line>
-      <Problem text={havingProblem(having.by, names)} />
+      <Problem text={havingProblem(having.by, names, tr)} />
     </div>
   );
 }
@@ -757,6 +788,8 @@ function FieldPicker({
   usable: (field: TileField) => boolean;
   onSelect: (name: string) => void;
 }) {
+  const tr = useTranslate();
+
   const [open, setOpen] = useState(false);
   const keys = readyKeys(fields).filter(usable);
   const selectedField =
@@ -795,8 +828,10 @@ function FieldPicker({
             className={`truncate ${selected === null ? "text-muted-foreground" : ""}`}
           >
             {selected === null
-              ? "Select field"
-              : (selectedField?.label ?? selected)}
+              ? tr("Select field")
+              : selectedField
+                ? fieldLabel(selectedField, tr)
+                : selected}
           </span>
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
@@ -834,6 +869,8 @@ function FieldNameList({
   onReplace: (from: string, to: string) => void;
   onRemove: (name: string) => void;
 }) {
+  const tr = useTranslate();
+
   const [open, setOpen] = useState(false);
   const offered = (key: TileField) => usable(key) && !names.includes(key.name);
   const keys = readyKeys(fields).filter(offered);
@@ -843,7 +880,9 @@ function FieldNameList({
       unusable.map(
         (name) =>
           nameError(fields, name) ??
-          "The fields marked in red are not in every collection used by the calculations. Remove or replace them",
+          tr(
+            "The fields marked in red are not in every collection used by the calculations. Remove or replace them",
+          ),
       ),
     ),
   ];
@@ -872,7 +911,7 @@ function FieldNameList({
                 }}
               />
               <RemoveButton
-                label={`Remove ${name}`}
+                label={tr("Remove {0}", name)}
                 onClick={() => onRemove(name)}
               />
             </li>
@@ -928,13 +967,15 @@ function FormatInputs({
     decimals: number | undefined;
   }) => void;
 }) {
+  const tr = useTranslate();
+
   const position = label?.position ?? "after";
   return (
     <Line>
-      <Word>display</Word>
+      <Word>{tr("display")}</Word>
       <Input
-        aria-label="Label text"
-        placeholder="label"
+        aria-label={tr("Label text")}
+        placeholder={tr("label")}
         maxLength={MAX_LABEL_LENGTH}
         className="w-28"
         value={label?.text ?? ""}
@@ -949,7 +990,8 @@ function FormatInputs({
         }
       />
       <DropdownSelect
-        title="Label position"
+        translateLabels
+        title={tr("Label position")}
         type={DropdownSelectType.SingleString}
         disabled={label === undefined}
         items={[
@@ -965,15 +1007,15 @@ function FormatInputs({
           })
         }
       />
-      <Word>with</Word>
+      <Word>{tr("with")}</Word>
       <NumberInput
-        label="Decimals"
-        placeholder="default"
+        label={tr("Decimals")}
+        placeholder={tr("default")}
         rule={{ whole: true, min: 0, max: MAX_DECIMALS }}
         value={decimals}
         onChange={(next) => onChange({ label, decimals: next })}
       />
-      <Word>decimals</Word>
+      <Word>{tr("decimals")}</Word>
     </Line>
   );
 }

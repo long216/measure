@@ -1,0 +1,100 @@
+---
+title: "SDK 性能影响"
+seoTitle: "Measure SDK 在 Android 和 iOS 上的性能影响与基准测试"
+description: "通过基准测试了解 Measure SDK 对应用启动时间的影响、单个事件的处理开销，以及与 Firebase 初始化耗时的对比。"
+---
+
+以下按平台介绍 Measure SDK 对应用性能的影响。
+
+## Android [#android]
+
+### 基准测试 [#benchmarks]
+
+我们在运行 Android 13（API 33）的 Pixel 4a 上评估 SDK 对性能的影响。
+使用 Macrobenchmark 将每项测试运行 35 次。详细测试方法见 [android/measure-android/benchmarks](https://github.com/measure-sh/measure/blob/main/android/measure-android/benchmarks/README.md)。
+
+<Callout type="warn">
+
+基准测试结果取决于具体设备和应用。
+建议在你的应用上实际运行基准测试，获取更有针对性的数据。
+这里公布的数据仅供参考，也用于内部检测性能回退。
+
+</Callout>
+
+v0.16.0 的基准测试结果如下。
+
+* 对于简单应用，启动时间（初始显示时间）增加 17.5 至 31.3 毫秒，中位数为 24.3 毫秒。
+* 检测点击手势并创建布局快照的额外耗时为 0.6 至 1 毫秒。
+
+### 性能剖析 [#profiling]
+
+为方便你衡量 SDK 对应用的影响，
+我们在关键代码位置添加了追踪点。
+你可以通过 [Macro Benchmark](https://developer.android.com/topic/performance/benchmarking/macrobenchmark-overview) 分析这些追踪数据，
+也可以直接使用 [Perfetto](https://perfetto.dev/docs/quickstart/android-tracing)。
+
+各项指标的含义如下。
+
+| 指标 | 说明 |
+|-----------------------------|---------------------------------------------------------------------------------------------------------|
+| `msr-init` | 初始化时的**主线程**耗时 |
+| `msr-start` | 调用 `Measure.start` 时的**主线程**耗时 |
+| `msr-stop` | 调用 `Measure.stop` 时的**主线程**耗时 |
+| `msr-trackEvent` | 将事件写入本地存储的耗时，几乎全部发生在主线程*之外* |
+| `msr-trackGesture` | 追踪手势的**主线程**耗时 |
+| `msr-generateSvgAttachment` | 生成 SVG 布局的**后台线程**耗时 |
+| `msr-captureScreenshot` | 采集并压缩截图的**主线程**耗时 |
+| `msr-loadImageFromFile` | 从文件加载图片的**主线程**耗时 |
+| `msr-loadImageFromUri` | 从 URI 加载图片的**主线程**耗时 |
+
+### 与 Firebase 初始化耗时对比 [#comparison-to-firebase-initialization]
+
+以下宏基准测试对比了 Measure SDK 和 Firebase 的初始化耗时。
+测试使用 Firebase BOM `33.7.0`
+和 Measure Android SDK `0.10.0`，运行设备为 Pixel 4a。
+
+Firebase 分多个阶段初始化。
+在集成了 Firebase Crashlytics、Performance 和 Analytics SDK 的应用中，
+测得 Firebase 初始化总耗时的中位数为 `77.6ms`。同一宏基准测试中，Measure 的耗时为 `35.0ms`。
+
+![与 Firebase 的对比](/docs/assets/android-firebase-bar-chart.webp)
+
+下图是其中一次测试的 Perfetto 截图。
+
+![Perfetto 截图](/docs/assets/android-firebase-comparison.webp)
+
+## iOS [#ios]
+
+## 基准测试 [#benchmarks-1]
+
+我们使用基准应用在 iPhone 17 上评估 iOS SDK 对性能的影响，
+系统版本为 iOS 26.6。每个场景执行 _10 次_，并通过 `os_signpost` 插桩，
+用于精确记录耗时。指标通过 Instruments 的 Time Profiler 配合
+os_signpost 工具采集。
+
+<Callout type="warn">
+
+性能影响取决于设备和应用复杂度。
+建议在你的应用中实际测量。
+以下数据作为参考基准，也用于内部监控性能回退。
+
+</Callout>
+
+### 基准测试结果（v0.15.0） [#benchmark-results-v0150]
+
+Measure 会使应用启动时间（初始显示时间）增加 **31.3 至 49.1 毫秒，中位数为 35.4 毫秒**。
+下表列出了 SDK 其他关键操作的耗时。
+
+| 操作 | p95 | 说明 |
+|------------------------------|---------|----------------------------------------------------------------|
+| `trackEvent` | 32 µs | 包括采集事件、补充属性和加入队列 |
+| `appendAttributes` | 56 µs | 采集网络和设备状态等动态属性 |
+| `trackBugReport` | 10.5 ms | 处理和存储问题报告及其附件 |
+| `trackEventUserTriggered` | 28 µs | 追踪用户触发的事件 |
+| `trackSpanTriggered` | 6 µs | 发出追踪事件 |
+| `spanProcessorOnStart` | 84 µs | 构建 Span |
+| `spanProcessorOnEnded` | 45 µs | 序列化 Span 并写入缓冲区 |
+| `generateScreenshot` | 59 ms | 截取界面、应用遮罩并压缩 |
+| `generateLayoutSnapshotJson` | 2.8 ms | 采集布局层级 |
+| `trackAppHang` | 1.8 ms | 检测到应用卡死后存储对应事件 |
+| `appHangPing` | 11 µs | 检查应用是否卡死，每秒运行约 20 次 |

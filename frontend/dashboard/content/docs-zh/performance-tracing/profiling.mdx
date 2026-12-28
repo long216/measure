@@ -1,0 +1,76 @@
+---
+title: "性能剖析"
+seoTitle: "从 Android 生产环境获取 Perfetto 追踪和堆转储"
+description: "通过 Android 平台基于触发器的性能剖析 API，自动采集应用的堆转储和 Perfetto 追踪。"
+---
+
+目前仅 Android 支持性能剖析。此功能依赖平台基于触发器的性能剖析 API，在系统提供数据时采集 Perfetto 系统追踪或堆转储。
+
+<Callout type="info">
+
+性能剖析仅支持 Android 16（API 级别 36）及以上版本，在较早的版本中不会生效。
+
+</Callout>
+
+## 启用性能剖析 [#enable-profiling]
+
+要使用性能剖析，应用必须依赖 [WorkManager](https://developer.android.com/topic/libraries/architecture/workmanager)，以便在后台可靠地上传追踪和堆转储文件（通常超过 10 MB）。
+
+SDK 没有内置 WorkManager，避免给不使用性能剖析的应用引入额外依赖。要启用此功能，请在 `build.gradle.kts` 中添加 [WorkManager 依赖](https://developer.android.com/develop/background-work/background-tasks/persistent/getting-started)。
+
+## 触发条件 [#triggers]
+
+触发条件定义了操作系统可能采集性能剖析数据的时机。
+
+### 应用绘制完成 [#app-fully-drawn]
+
+在 Android 16（API 级别 36）及以上版本中，当应用报告首批有实际意义的内容已显示时，就会触发“应用绘制完成”。你需要在首屏就绪后主动调用 [`Activity.reportFullyDrawn()`](https://developer.android.com/reference/android/app/Activity#reportFullyDrawn())。
+
+```kotlin
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        viewModel.loadHome()
+    }
+
+    // Call once the first meaningful content has finished rendering.
+    private fun onHomeContentReady() {
+        reportFullyDrawn()
+    }
+}
+```
+
+### 应用无响应（ANR） [#anr]
+
+在 Android 16（API 级别 36）及以上版本中，当应用停止响应时触发采集。操作系统会自行检测 ANR。
+
+### 内存耗尽 [#out-of-memory]
+
+在 Android 17（API 级别 37）及以上版本中，当应用内存耗尽时会采集 Java 堆转储。如果设置了自定义的未捕获异常处理程序，只有该程序继续调用默认处理程序时才会触发采集。
+
+### 冷启动 [#cold-start]
+
+在 Android 17（API 级别 37）及以上版本中，从冷启动开始采集系统追踪和堆栈样本，直至应用报告绘制完成或经过 5 秒。
+
+### CPU 使用率过高 [#excessive-cpu-usage]
+
+在 Android 17（API 级别 37）及以上版本中，当系统因应用占用过多 CPU 而将其终止时，会采集系统追踪。
+
+## 采样 [#sampling]
+
+操作系统限制了采集频率，每种触发条件每小时最多生成一份性能剖析数据。
+
+在此基础上，你还可以降低采样率以减少采集量。
+由于这些 API 只在 Android 16 及以上版本生效，通常产生的数据很少，建议将采样率保持在 100%。
+
+## 工作原理 [#how-it-works]
+
+性能剖析基于 Android 16 引入的触发式性能剖析 API [`android.os.ProfilingManager`](https://developer.android.com/reference/android/os/ProfilingManager)。SDK 向操作系统注册上述触发条件和结果回调。操作系统决定何时执行性能剖析，将结果写入文件并返回。SDK 将文件附加到 `profile` 事件，并标记产生该文件的触发条件。
+
+由于文件较大，SDK 会在设备联网后通过专用的 WorkManager 任务在后台上传，与常规事件分开处理。上传完成后，你可以在“性能剖析”页面按触发条件筛选结果，在 Perfetto 中打开、下载文件，或查看对应的会话回放。
+
+## 延伸阅读 [#further-reading]
+
+* [Android ProfilingManager](https://developer.android.com/reference/android/os/ProfilingManager)
+* [Android ProfilingTrigger](https://developer.android.com/reference/android/os/ProfilingTrigger)
+* [Perfetto](https://perfetto.dev/)

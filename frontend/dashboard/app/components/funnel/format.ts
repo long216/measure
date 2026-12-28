@@ -1,3 +1,4 @@
+import { translate, type Translate } from "@/app/i18n/translate";
 import { DateTime } from "luxon";
 import type { Funnel, FunnelTrendPeriod } from "../../api/api_calls";
 
@@ -20,9 +21,12 @@ export function splitConversionWindow(seconds: number): {
   return { amount: Math.round(seconds / unit.seconds), unit };
 }
 
-export function formatConversionWindow(seconds: number): string {
+export function formatConversionWindow(
+  seconds: number,
+  tr: Translate = translate.en,
+): string {
   const { amount, unit } = splitConversionWindow(seconds);
-  return `${amount} ${amount === 1 ? unit.singular : unit.label}`;
+  return `${amount} ${tr(amount === 1 ? unit.singular : unit.label)}`;
 }
 
 export function formatShare(part: number, whole: number): string {

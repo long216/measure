@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import { Globe } from "lucide-react";
 import type { FunnelStepNetworkResponse } from "../../api/api_calls";
 import type { RootSpanMetricsQuantile } from "../../query/hooks";
@@ -42,6 +43,8 @@ export default function FunnelStepNetwork({
   demo?: boolean;
   onOpenItem?: () => void;
 }) {
+  const tr = useTranslate();
+
   const dateRangeParams = useDateRangeParams();
 
   const hrefOf = (endpoint: StepEndpoint) => {
@@ -63,22 +66,30 @@ export default function FunnelStepNetwork({
       error={error}
       isFetching={isFetching}
       offset={offset}
-      noun="network requests"
+      noun={tr("network requests")}
       tableClassName="max-lg:min-w-205"
       icon={Globe}
       columns={6}
       header={
         <>
-          <TableHead className="w-[38%]">Endpoint</TableHead>
-          <TableHead className="w-[10%] text-center">Requests</TableHead>
-          <TableHead className="w-[13%] text-center">
-            Conversion Latency ({quantile})
+          <TableHead className="w-[38%]">{tr("Endpoint")}</TableHead>
+          <TableHead className="w-[10%] text-center">
+            {tr("Requests")}
           </TableHead>
           <TableHead className="w-[13%] text-center">
-            Drop-off Latency ({quantile})
+            {tr("Conversion Latency (")}
+            {quantile})
           </TableHead>
-          <TableHead className="w-[13%] text-center">Conversions</TableHead>
-          <TableHead className="w-[13%] text-right">Drop-offs</TableHead>
+          <TableHead className="w-[13%] text-center">
+            {tr("Drop-off Latency (")}
+            {quantile})
+          </TableHead>
+          <TableHead className="w-[13%] text-center">
+            {tr("Conversions")}
+          </TableHead>
+          <TableHead className="w-[13%] text-right">
+            {tr("Drop-offs")}
+          </TableHead>
         </>
       }
     >

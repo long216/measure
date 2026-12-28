@@ -1,0 +1,75 @@
+---
+title: "`v0.4.x` 迁移指南"
+seoTitle: "自部署 Measure v0.4.x 迁移指南"
+description: "自部署 Measure v0.4.x 迁移指南。可选择删除旧数据，必须执行数据回填。"
+---
+
+本指南仅适用于当前版本低于 `v0.4.0` 且准备升级到 `v0.4.x` 的实例。
+
+<Callout type="warn">
+
+执行本文中的步骤会导致服务中断。
+
+</Callout>
+
+## 升级并按需删除旧数据 [#upgrade-while-optionally-dropping-old-data]
+
+如需删除全部历史会话，请在**升级前**按以下步骤操作。
+
+升级到 `0.4.x` 时，请按以下步骤操作。升级期间会有一段停机时间，SDK 发送会话数据时会收到 `503 Service Unavailable` 响应。升级完成后，数据接收应恢复正常，SDK 会自动重试发送尚未送达的会话数据。
+
+### 1. 通过 SSH 登录部署了 Measure 的虚拟机 [#1-ssh-into-the-vm-where-measure-is-hosted]
+
+### 2. 停止服务 [#2-bring-down-services]
+
+<Callout type="error">
+
+如果**不想删除旧数据**，请跳到第 4 步。
+
+</Callout>
+
+```sh
+cd measure/self-host
+sudo docker compose down api cleanup
+```
+
+### 3. 运行以下命令删除全部历史会话数据 [#3-run-the-following-commands-to-drop-all-older-sessions-data]
+
+<Callout type="error">
+
+如果**不想删除旧数据**，请跳到第 4 步。
+
+</Callout>
+
+```sh
+sudo docker compose exec clickhouse clickhouse-client --progress -q "truncate table events;"
+
+sudo docker compose exec postgres psql -U postgres -c "truncate table unhandled_exception_groups, anr_groups, event_reqs;"
+```
+
+### 4. 执行升级 [#4-perform-the-upgrade]
+
+在[版本发布页](https://github.com/measure-sh/measure/releases)查找符合 `[MAJOR].[MINOR].[PATCH]` 格式的最新标签。
+
+```sh
+cd ~/measure
+git fetch --tags
+git checkout <git-tag>
+cd self-host
+sudo docker compose -f compose.yml -f compose.prod.yml \
+  --profile init \
+  --profile migrate \
+  down
+sudo docker compose pull
+sudo ./install.sh
+```
+
+### 5. 回填数据 [#5-run-data-backfills]
+
+无论是否选择删除旧数据，都必须执行此步骤。否则 Measure 控制台无法显示筛选器、指标和部分图表等内容。
+
+此操作可能需要一些时间。请保持 SSH 连接，直到操作完成。
+
+```sh
+sudo ./migrations/v0.4.x-data-backfills.sh
+```

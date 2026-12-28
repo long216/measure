@@ -121,7 +121,7 @@ afterEach(() => {
 afterAll(() => server.close());
 
 // --- Store/component imports ---
-import DashboardLayout from "@/app/[teamId]/layout";
+import DashboardLayout from "@/app/[teamId]/dashboard_layout";
 import { createFiltersStore } from "@/app/stores/filters_store";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import React from "react";

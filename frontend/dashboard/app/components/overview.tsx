@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import { defaultAppThresholdPrefs, emptyMetrics } from "@/app/api/api_calls";
 import { filterExprIssuesIn } from "@/app/api/api_error";
 import AppHealthPlot, { demoPlot } from "@/app/components/app_health_plot";
@@ -16,10 +17,12 @@ import {
 } from "@/app/query/hooks";
 
 export function OverviewDemo({ hideTitle = false }: { hideTitle?: boolean }) {
+  const tr = useTranslate();
+
   return (
     <div className="flex flex-col items-start">
       <p className="font-display text-4xl max-w-6xl text-center">
-        {hideTitle ? "" : "App Health"}
+        {hideTitle ? "" : tr("App Health")}
       </p>
       {!hideTitle && <div className="py-4" />}
       <div className="py-8" />
@@ -37,6 +40,8 @@ export function OverviewDemo({ hideTitle = false }: { hideTitle?: boolean }) {
 }
 
 export default function Overview({ params }: { params: { teamId: string } }) {
+  const tr = useTranslate();
+
   const { teamId } = params;
   const {
     value,
@@ -70,7 +75,7 @@ export default function Overview({ params }: { params: { teamId: string } }) {
       <FilterBar
         entity="app_health"
         teamId={teamId}
-        placeholder="Filter by app version…"
+        placeholder={tr("Filter by app version…")}
         value={value}
         apps={apps}
         keys={keys}

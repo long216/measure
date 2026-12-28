@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import { type useErrorsDetailsPlotQuery } from "@/app/query/hooks";
 import { ChartLine } from "lucide-react";
 import { DateTime } from "luxon";
@@ -100,6 +101,8 @@ const ErrorsDetailsPlot: React.FC<ErrorsDetailsPlotProps> = ({
   query,
   demo = false,
 }) => {
+  const tr = useTranslate();
+
   const plotTimeGroup = getPlotTimeGroupForRange(startDate, endDate);
   const effectiveStatus = demo ? "success" : (query?.status ?? "pending");
   const plot = demo ? demoPlot : query?.data;
@@ -112,8 +115,9 @@ const ErrorsDetailsPlot: React.FC<ErrorsDetailsPlotProps> = ({
       {effectiveStatus === "pending" && <SkeletonPlot />}
       {effectiveStatus === "error" && (
         <p className="text-lg font-display text-center p-4">
-          Error fetching plot, please change filters or refresh page to try
-          again
+          {tr(
+            "Error fetching plot, please change filters or refresh page to try again",
+          )}
         </p>
       )}
       {effectiveStatus === "success" && plot === null && (
@@ -123,8 +127,8 @@ const ErrorsDetailsPlot: React.FC<ErrorsDetailsPlotProps> = ({
         >
           <EmptyState
             icon={ChartLine}
-            title="No errors found"
-            description="Try a wider time range or different filters"
+            title={tr("No errors found")}
+            description={tr("Try a wider time range or different filters")}
             className="h-full"
           />
         </div>
@@ -144,7 +148,7 @@ const ErrorsDetailsPlot: React.FC<ErrorsDetailsPlotProps> = ({
             xTickRotation={60}
             showAllSeriesInTooltip
             formatTooltip={(seriesId, datum) =>
-              `${seriesId} - ${formatCount(Number(datum.y), "error", "errors")}`
+              `${seriesId} - ${formatCount(Number(datum.y), tr("error"), tr("errors"))}`
             }
           />
         </div>

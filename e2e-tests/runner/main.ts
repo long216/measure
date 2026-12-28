@@ -19,6 +19,7 @@ import {
 } from "./frank.ts";
 import { formatDuration, log } from "./log.ts";
 import { createAccount } from "./account.ts";
+import { dashboardStorageState } from "./dashboard-storage-state.ts";
 import {
   addWebResult,
   parseReport,
@@ -242,24 +243,7 @@ function writePlaywrightStorageState(
   auth: { accessToken: string; refreshToken: string },
 ): string {
   const storageStatePath = `${repoRoot}/e2e-tests/playwright/.storage-state.json`;
-  const cookieBase = {
-    domain: "localhost",
-    path: "/",
-    expires: -1,
-    httpOnly: false,
-    secure: false,
-    sameSite: "Lax" as const,
-  };
-  writeFileSync(
-    storageStatePath,
-    JSON.stringify({
-      cookies: [
-        { name: "access_token", value: auth.accessToken, ...cookieBase },
-        { name: "refresh_token", value: auth.refreshToken, ...cookieBase },
-      ],
-      origins: [],
-    }),
-  );
+  writeFileSync(storageStatePath, JSON.stringify(dashboardStorageState(auth)));
   return storageStatePath;
 }
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate, useLocale } from "@/app/i18n/provider";
 import type {
   Dashboard,
   DashboardTile,
@@ -93,6 +94,8 @@ function Tile({
   onEdit: (tile: DashboardTile) => void;
   onRemoved: (tile: DashboardTile) => void;
 }) {
+  const tr = useTranslate();
+
   const deleteTile = useDeleteDashboardTileMutation();
   const [removeOpen, setRemoveOpen] = useState(false);
   const dataQuery = useDashboardTileDataQuery(
@@ -113,10 +116,13 @@ function Tile({
         tileId: tile.id,
       });
       onRemoved(tile);
-      toastPositive(`Tile ${tile.name} has been removed`);
+      toastPositive(tr("Tile {0} has been removed", tile.name));
     } catch (error) {
       toastNegative(
-        `Error removing tile: ${error instanceof Error ? error.message : "Unknown error"}`,
+        tr(
+          "Error removing tile: {0}",
+          error instanceof Error ? error.message : tr("Unknown error"),
+        ),
       );
     }
   };
@@ -137,22 +143,22 @@ function Tile({
           )}
         </div>
         <div className="no-drag flex shrink-0 cursor-default">
-          <SimpleTooltip content="Edit tile" align="end">
+          <SimpleTooltip content={tr("Edit tile")} align="end">
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label="Edit tile"
+              aria-label={tr("Edit tile")}
               disabled={!canChange}
               onClick={() => onEdit(tile)}
             >
               <Pencil />
             </Button>
           </SimpleTooltip>
-          <SimpleTooltip content="Remove tile" align="end">
+          <SimpleTooltip content={tr("Remove tile")} align="end">
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label="Remove tile"
+              aria-label={tr("Remove tile")}
               disabled={!canChange}
               loading={deleteTile.isPending}
               onClick={() => setRemoveOpen(true)}
@@ -179,7 +185,7 @@ function Tile({
       <div className="flex min-h-0 w-full flex-1 items-center justify-center [container-type:size]">
         {dataQuery.status === "pending" && <SkeletonPlot className="p-0" />}
         {dataQuery.status === "error" && (
-          <TileError message={tileQueryErrorMessage(dataQuery.error)} />
+          <TileError message={tileQueryErrorMessage(dataQuery.error, tr)} />
         )}
         {dataQuery.status === "success" && (
           <div className="size-full">
@@ -195,14 +201,14 @@ function Tile({
       <DangerConfirmationDialog
         body={
           <p className="font-body">
-            Remove tile{" "}
-            <span className="font-display font-bold">{tile.name}</span> from
-            this dashboard? This cannot be undone.
+            {tr("Remove tile")}{" "}
+            <span className="font-display font-bold">{tile.name}</span>{" "}
+            {tr("from this dashboard? This cannot be undone.")}
           </p>
         }
         open={removeOpen}
-        affirmativeText="Remove tile"
-        cancelText="Cancel"
+        affirmativeText={tr("Remove tile")}
+        cancelText={tr("Cancel")}
         onAffirmativeAction={handleRemove}
         onCancelAction={() => setRemoveOpen(false)}
       />
@@ -211,14 +217,16 @@ function Tile({
 }
 
 function AddTileCard({ onAddTile }: { onAddTile: () => void }) {
+  const tr = useTranslate();
+
   return (
     <EmptyState
       className="h-full"
       icon={LayoutDashboard}
-      title="Add a tile"
+      title={tr("Add a tile")}
       action={
         <Button variant="outline" onClick={onAddTile}>
-          <Plus /> Add Tile
+          <Plus /> {tr("Add Tile")}
         </Button>
       }
     />
@@ -440,6 +448,9 @@ function DashboardHeader({
     onDelete: () => void;
   };
 }) {
+  const tr = useTranslate();
+  const locale = useLocale();
+
   if (dashboard === undefined) {
     return (
       <div className="flex flex-col gap-3 w-full">
@@ -459,22 +470,22 @@ function DashboardHeader({
           {dashboard.name}
         </p>
         <div className="flex flex-row gap-2 shrink-0">
-          <SimpleTooltip content="Edit dashboard" align="end">
+          <SimpleTooltip content={tr("Edit dashboard")} align="end">
             <Button
               variant="outline"
               size="icon"
-              aria-label="Edit dashboard"
+              aria-label={tr("Edit dashboard")}
               disabled={!actions.canChange}
               onClick={actions.onEdit}
             >
               <Pencil />
             </Button>
           </SimpleTooltip>
-          <SimpleTooltip content="Delete dashboard" align="end">
+          <SimpleTooltip content={tr("Delete dashboard")} align="end">
             <Button
               variant="outline"
               size="icon"
-              aria-label="Delete dashboard"
+              aria-label={tr("Delete dashboard")}
               disabled={!actions.canChange}
               loading={actions.deleting}
               onClick={actions.onDelete}
@@ -493,10 +504,16 @@ function DashboardHeader({
       )}
       <div className="flex flex-wrap gap-2 items-center">
         <Pill tooltip>
-          {`Created by: ${dashboard.created_by_email ?? "Deleted user"}`}
+          {tr(
+            "Created by: {0}",
+            dashboard.created_by_email ?? tr("Deleted user"),
+          )}
         </Pill>
         <Pill tooltip>
-          {`Updated: ${formatDateToHumanReadableDateTime(dashboard.updated_at)}`}
+          {tr(
+            "Updated: {0}",
+            formatDateToHumanReadableDateTime(dashboard.updated_at, locale),
+          )}
         </Pill>
       </div>
     </div>
@@ -512,6 +529,8 @@ export default function DashboardDetails({
   appId: string;
   dashboardId: string;
 }) {
+  const tr = useTranslate();
+
   const router = useRouter();
   const searchParams = useSearchParams();
   const dashboardQuery = useDashboardQuery(appId, dashboardId);
@@ -644,11 +663,14 @@ export default function DashboardDetails({
     try {
       await deleteDashboard.mutateAsync({ appId, dashboardId });
       trackDashboardEvent("dashboard_deleted");
-      toastPositive(`Dashboard ${dashboard?.name} has been deleted`);
+      toastPositive(tr("Dashboard {0} has been deleted", dashboard?.name));
       router.push(`/${teamId}/dashboards`);
     } catch (error) {
       toastNegative(
-        `Error deleting dashboard: ${error instanceof Error ? error.message : "Unknown error"}`,
+        tr(
+          "Error deleting dashboard: {0}",
+          error instanceof Error ? error.message : tr("Unknown error"),
+        ),
       );
     }
   };
@@ -658,7 +680,7 @@ export default function DashboardDetails({
       <div className="flex flex-col items-start w-full">
         <div className="py-4" />
         <p className="font-body text-sm">
-          Error fetching dashboard, please refresh page to try again
+          {tr("Error fetching dashboard, please refresh page to try again")}
         </p>
       </div>
     );
@@ -692,7 +714,7 @@ export default function DashboardDetails({
               onCheckedChange={handleSyncChange}
             />
             <label htmlFor="dashboard-sync-controls" className="text-sm">
-              Sync shared controls across tiles
+              {tr("Sync shared controls across tiles")}
             </label>
           </div>
           <div className="py-4" />
@@ -703,14 +725,14 @@ export default function DashboardDetails({
         <EmptyState
           className="h-144"
           icon={LayoutDashboard}
-          title="No tiles yet"
+          title={tr("No tiles yet")}
           action={
             <Button
               variant="outline"
               disabled={!canChange}
               onClick={() => setEditingTile("new")}
             >
-              <Plus /> Add Tile
+              <Plus /> {tr("Add Tile")}
             </Button>
           }
         />
@@ -776,14 +798,14 @@ export default function DashboardDetails({
           <DangerConfirmationDialog
             body={
               <p className="font-body">
-                Delete dashboard{" "}
+                {tr("Delete dashboard")}{" "}
                 <span className="font-display font-bold">{dashboard.name}</span>{" "}
-                and its tiles? This cannot be undone.
+                {tr("and its tiles? This cannot be undone.")}
               </p>
             }
             open={deleteOpen}
-            affirmativeText="Delete dashboard"
-            cancelText="Cancel"
+            affirmativeText={tr("Delete dashboard")}
+            cancelText={tr("Cancel")}
             onAffirmativeAction={handleDelete}
             onCancelAction={() => setDeleteOpen(false)}
           />

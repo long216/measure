@@ -1,0 +1,36 @@
+---
+title: "Measure Agent"
+seoTitle: "用于排查移动应用崩溃和错误的 AI 智能体"
+description: "在 Slack 或编程智能体中，结合崩溃、错误、会话和追踪的完整上下文调试应用。"
+---
+
+Measure Agent 可以回答有关应用的问题，帮助你更快地调试。你可以请它检查应用的健康状况、崩溃、错误和性能等情况。
+
+## 智能体的能力 [#what-the-agent-can-do]
+
+Measure Agent 可以访问应用的全部遥测数据（崩溃、错误、会话、追踪和指标）并据此协助调试。你可以用自然语言提问，让它统计、对比数据，按版本或时间范围筛选，并在同一段对话中追问。
+
+## 通过编程智能体调试（MCP） [#debug-from-a-coding-agent-mcp]
+
+Measure 的 [MCP 服务器](/docs/mcp)通过 `ask_question` 工具提供 Measure Agent。按照[配置说明](/docs/mcp#setup)将编程智能体（Claude Code、OpenAI Codex、Google Antigravity、Cursor 等）连接到 Measure，即可用自然语言查询遥测数据。编程智能体会调用 `ask_question` 获取答案，并据此帮助你排查问题、改善性能或循环执行智能体任务。
+
+## 在 Slack 中调试 [#debug-from-slack]
+
+如果工作区已[连接到 Slack](/docs/integrations#slack)，就可以直接在 Slack 中使用 Measure Agent 调试。
+
+* 在频道中，邀请 Measure 机器人，然后 @ 提及它并提出问题，例如“@Measure 今天发生了多少次崩溃？”。机器人会在消息串中回复。你可以继续在同一消息串中提问，保留完整的对话上下文。
+* 在私信中，可以直接向 Measure 机器人提问。从推荐问题或自己的问题开始，然后在同一段对话中追问。
+
+Measure 根据你的 Slack 个人资料邮箱匹配团队账号，因此 Measure 和 Slack 账号的邮箱必须一致。如果团队拥有多个应用，可以在问题中点明应用名称，否则智能体会追问你要查询的是哪个应用。
+
+## 问题示例 [#example-questions]
+
+* “生产环境的应用今天崩溃情况怎么样？”
+* “本周最常见的 5 个错误是什么？”
+* “列出 4.2 版本中最慢的网络端点。”
+* “过去 24 小时内，有多少个会话的冷启动较慢？”
+* “发生 NullPointerException 崩溃之前，用户正在哪个页面？”
+
+<Callout type="info">
+如果使用自部署实例，请先[配置智能体](/docs/hosting/agent)。
+</Callout>

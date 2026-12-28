@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import { ChevronDown, ChevronUp, Search, X } from "lucide-react";
 import React from "react";
 import { Input } from "../input";
@@ -32,6 +33,8 @@ const TraceToolbar: React.FC<TraceToolbarProps> = ({
   setHighlightErrors,
   sessionReplayNode,
 }) => {
+  const tr = useTranslate();
+
   const hasSearch = searchQuery.length > 0;
   const hasErrors = errorCount > 0;
 
@@ -41,18 +44,18 @@ const TraceToolbar: React.FC<TraceToolbarProps> = ({
         <Search className="absolute left-2 h-3.5 w-3.5 text-muted-foreground pointer-events-none" />
         <Input
           type="text"
-          placeholder="Search spans, attributes, checkpoints..."
+          placeholder={tr("Search spans, attributes, checkpoints...")}
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           className="h-8 text-xs pl-7 pr-2 w-80"
           disabled={searchDisabled}
-          aria-label="Search spans, attributes, checkpoints..."
+          aria-label={tr("Search spans, attributes, checkpoints...")}
         />
         {hasSearch && (
           <div className="flex flex-row items-center ml-2 gap-1 text-xs select-none">
             <span className="text-muted-foreground">
               {matchCount === 0
-                ? "0 matches"
+                ? tr("0 matches")
                 : `${matchIndex + 1} / ${matchCount}`}
             </span>
             <button
@@ -60,7 +63,7 @@ const TraceToolbar: React.FC<TraceToolbarProps> = ({
               onClick={onSearchPrev}
               disabled={matchCount === 0}
               className="p-1 rounded-sm hover:bg-accent disabled:opacity-40 disabled:hover:bg-transparent"
-              aria-label="Previous match"
+              aria-label={tr("Previous match")}
             >
               <ChevronUp className="h-3.5 w-3.5" />
             </button>
@@ -69,7 +72,7 @@ const TraceToolbar: React.FC<TraceToolbarProps> = ({
               onClick={onSearchNext}
               disabled={matchCount === 0}
               className="p-1 rounded-sm hover:bg-accent disabled:opacity-40 disabled:hover:bg-transparent"
-              aria-label="Next match"
+              aria-label={tr("Next match")}
             >
               <ChevronDown className="h-3.5 w-3.5" />
             </button>
@@ -77,7 +80,7 @@ const TraceToolbar: React.FC<TraceToolbarProps> = ({
               type="button"
               onClick={() => setSearchQuery("")}
               className="p-1 rounded-sm hover:bg-accent"
-              aria-label="Clear search"
+              aria-label={tr("Clear search")}
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -89,12 +92,13 @@ const TraceToolbar: React.FC<TraceToolbarProps> = ({
         {sessionReplayNode}
         <label className="flex flex-row items-center gap-2 cursor-pointer select-none">
           <span className="text-xs font-display">
-            Show errors{hasErrors ? ` (${errorCount})` : ""}
+            {tr("Show errors")}
+            {hasErrors ? ` (${errorCount})` : ""}
           </span>
           <Switch
             checked={highlightErrors}
             onCheckedChange={setHighlightErrors}
-            aria-label="Show errors"
+            aria-label={tr("Show errors")}
           />
         </label>
       </div>

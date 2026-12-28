@@ -1,5 +1,7 @@
 "use client";
 
+import { pinErrorReason } from "@/app/i18n/pin_error";
+import { useTranslate, useLocale } from "@/app/i18n/provider";
 import type { Funnel } from "@/app/api/api_calls";
 import { ApiError } from "@/app/api/api_error";
 import FilterBar from "@/app/components/filter_bar/filter_bar";
@@ -58,6 +60,9 @@ import { toastNegative } from "../toast";
 const searchUrlKey = "q";
 
 export default function FunnelsOverview({ teamId }: { teamId: string }) {
+  const tr = useTranslate();
+  const locale = useLocale();
+
   const router = useRouter();
   const searchParams = useSearchParams();
   const search = searchParams.get(searchUrlKey) ?? "";
@@ -144,7 +149,11 @@ export default function FunnelsOverview({ teamId }: { teamId: string }) {
       );
     } catch (error) {
       toastNegative(
-        `Error ${funnel.pinned ? "unpinning" : "pinning"} funnel: ${error instanceof Error ? error.message : "Unknown error"}`,
+        tr(
+          "Error {0} funnel: {1}",
+          tr(funnel.pinned ? "unpinning" : "pinning"),
+          pinErrorReason(error, tr),
+        ),
       );
     }
   };
@@ -175,12 +184,15 @@ export default function FunnelsOverview({ teamId }: { teamId: string }) {
     } catch (error) {
       if (error instanceof ApiError && error.status === 409) {
         toastNegative(
-          "Pinned funnels changed before your reorder, please try again",
+          tr("Pinned funnels changed before your reorder, please try again"),
         );
         return;
       }
       toastNegative(
-        `Error reordering pinned funnels: ${error instanceof Error ? error.message : "Unknown error"}`,
+        tr(
+          "Error reordering pinned funnels: {0}",
+          error instanceof Error ? error.message : tr("Unknown error"),
+        ),
       );
     }
   };
@@ -212,7 +224,7 @@ export default function FunnelsOverview({ teamId }: { teamId: string }) {
             disabled={!canChangeFunnels}
             onClick={() => setEditorOpen(true)}
           >
-            <Plus /> Create Funnel
+            <Plus /> {tr("Create Funnel")}
           </Button>
         )}
       </div>
@@ -226,26 +238,30 @@ export default function FunnelsOverview({ teamId }: { teamId: string }) {
         <>
           <div className="flex w-full items-center justify-between gap-4">
             <div className="flex items-center gap-2">
-              <p className="font-display text-xl">Pinned Funnels</p>
-              <InfoTooltip content="Sampling rate on each card is the percentage of users included in the analysis. For large amounts of data, a sample of users is analyzed and used to estimate results for all users. Click a funnel to see full details." />
+              <p className="font-display text-xl">{tr("Pinned Funnels")}</p>
+              <InfoTooltip
+                content={tr(
+                  "Sampling rate on each card is the percentage of users included in the analysis. For large amounts of data, a sample of users is analyzed and used to estimate results for all users. Click a funnel to see full details.",
+                )}
+              />
             </div>
             {reorderFunnels !== null ? (
               <div className="flex gap-2">
-                <SimpleTooltip content="Cancel reorder" align="end">
+                <SimpleTooltip content={tr("Cancel reorder")} align="end">
                   <Button
                     variant="outline"
                     size="icon"
-                    aria-label="Cancel reorder"
+                    aria-label={tr("Cancel reorder")}
                     onClick={() => setReorderDraft(null)}
                   >
                     <X />
                   </Button>
                 </SimpleTooltip>
-                <SimpleTooltip content="Save order" align="end">
+                <SimpleTooltip content={tr("Save order")} align="end">
                   <Button
                     variant="outline"
                     size="icon"
-                    aria-label="Save order"
+                    aria-label={tr("Save order")}
                     onClick={saveOrder}
                   >
                     <Check />
@@ -254,11 +270,14 @@ export default function FunnelsOverview({ teamId }: { teamId: string }) {
               </div>
             ) : (
               (pinnedQuery.data?.results.length ?? 0) > 1 && (
-                <SimpleTooltip content="Reorder pinned funnels" align="end">
+                <SimpleTooltip
+                  content={tr("Reorder pinned funnels")}
+                  align="end"
+                >
                   <Button
                     variant="outline"
                     size="icon"
-                    aria-label="Reorder pinned funnels"
+                    aria-label={tr("Reorder pinned funnels")}
                     disabled={!canChangeFunnels || pinnedQuery.isFetching}
                     onClick={() =>
                       setReorderDraft({
@@ -277,12 +296,14 @@ export default function FunnelsOverview({ teamId }: { teamId: string }) {
           {pinnedQuery.isPending && <Skeleton className="w-full h-40" />}
           {pinnedQuery.isError && (
             <p className="text-lg font-display">
-              Error fetching pinned funnels, please refresh page to try again
+              {tr(
+                "Error fetching pinned funnels, please refresh page to try again",
+              )}
             </p>
           )}
           {pinned?.length === 0 && (
             <p className="w-full rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground font-body">
-              Pin a funnel to see it here
+              {tr("Pin a funnel to see it here")}
             </p>
           )}
           {pinned && pinned.length > 0 && (
@@ -306,7 +327,7 @@ export default function FunnelsOverview({ teamId }: { teamId: string }) {
           )}
           <div className="py-6" />
 
-          <p className="font-display text-xl">All Funnels</p>
+          <p className="font-display text-xl">{tr("All Funnels")}</p>
           <div className="py-2" />
           <div className="flex w-full items-center justify-between gap-4">
             <div className="relative w-64">
@@ -314,7 +335,7 @@ export default function FunnelsOverview({ teamId }: { teamId: string }) {
               <DebounceTextInput
                 className="pl-8"
                 id="funnel-search"
-                placeholder="Search funnels..."
+                placeholder={tr("Search funnels...")}
                 initialValue={search}
                 onChange={handleSearch}
               />
@@ -348,8 +369,9 @@ export default function FunnelsOverview({ teamId }: { teamId: string }) {
 
       {readyValue !== null && funnelsQuery.isError && (
         <p className="text-lg font-display">
-          Error fetching list of funnels, please change filters, refresh page or
-          select a different app to try again
+          {tr(
+            "Error fetching list of funnels, please change filters, refresh page or select a different app to try again",
+          )}
         </p>
       )}
 
@@ -357,8 +379,8 @@ export default function FunnelsOverview({ teamId }: { teamId: string }) {
         <EmptyState
           className="h-144"
           icon={Search}
-          title="No funnels match your search"
-          description="Try a different name."
+          title={tr("No funnels match your search")}
+          description={tr("Try a different name.")}
         />
       )}
 
@@ -366,15 +388,17 @@ export default function FunnelsOverview({ teamId }: { teamId: string }) {
         <EmptyState
           className="h-144"
           icon={FunnelIcon}
-          title="No funnels yet"
-          description="Create a funnel to see how many users go through a sequence of events. Analytics sampling requires Measure Android SDK 0.23.0+ or iOS SDK 0.15.0+, older versions only send custom events as part of a session replay."
+          title={tr("No funnels yet")}
+          description={tr(
+            "Create a funnel to see how many users go through a sequence of events. Analytics sampling requires Measure Android SDK 0.23.0+ or iOS SDK 0.15.0+, older versions only send custom events as part of a session replay.",
+          )}
           action={
             <Button
               variant="outline"
               disabled={!canChangeFunnels}
               onClick={() => setEditorOpen(true)}
             >
-              <Plus /> Create Funnel
+              <Plus /> {tr("Create Funnel")}
             </Button>
           }
         />
@@ -384,14 +408,16 @@ export default function FunnelsOverview({ teamId }: { teamId: string }) {
         <Table className="table-auto font-display select-none overflow-hidden max-lg:min-w-180">
           <TableHeader>
             <TableRow>
-              <TableHead className="w-[25%]">Funnel</TableHead>
-              <TableHead className="w-[50%]">Steps</TableHead>
+              <TableHead className="w-[25%]">{tr("Funnel")}</TableHead>
+              <TableHead className="w-[50%]">{tr("Steps")}</TableHead>
               <TableHead className="w-px whitespace-nowrap text-center">
-                Window
+                {tr("Window")}
               </TableHead>
-              <TableHead className="w-[25%] text-center">Created by</TableHead>
+              <TableHead className="w-[25%] text-center">
+                {tr("Created by")}
+              </TableHead>
               <TableHead className="w-px whitespace-nowrap text-center">
-                Updated
+                {tr("Updated")}
               </TableHead>
               <TableHead className="w-12" />
             </TableRow>
@@ -438,18 +464,23 @@ export default function FunnelsOverview({ teamId }: { teamId: string }) {
                     href={href}
                     className="text-center whitespace-nowrap"
                   >
-                    {formatConversionWindow(funnel.conversion_window_seconds)}
+                    {formatConversionWindow(
+                      funnel.conversion_window_seconds,
+                      tr,
+                    )}
                   </RowLinkCell>
                   <RowLinkCell href={href} className="text-center max-w-0">
                     <p className="truncate">
-                      {funnel.created_by_email ?? "Deleted user"}
+                      {funnel.created_by_email ?? tr("Deleted user")}
                     </p>
                   </RowLinkCell>
                   <RowLinkCell
                     href={href}
                     className="text-center whitespace-nowrap"
                   >
-                    {DateTime.fromISO(funnel.updated_at).toRelative()}
+                    {DateTime.fromISO(funnel.updated_at)
+                      .setLocale(locale)
+                      .toRelative()}
                   </RowLinkCell>
                   <TableCell className="w-12 text-center py-0">
                     {/* Pinning or unpinning is disallowed during reorder. */}

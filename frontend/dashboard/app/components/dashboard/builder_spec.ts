@@ -1,3 +1,4 @@
+import { translate, type Translate } from "@/app/i18n/translate";
 import {
   tileCollections,
   type TileCalculation,
@@ -78,7 +79,10 @@ function shownValueCount(spec: TileSpec): number {
 // shapeProblem says what to change when the chart type cannot show the spec’s
 // values and breakdowns. A spec with no calculations is still being built, so
 // it has no shape problem yet.
-export function shapeProblem(spec: TileSpec): string | null {
+export function shapeProblem(
+  spec: TileSpec,
+  tr: Translate = translate.en,
+): string | null {
   if (spec.calculations.length === 0) {
     return null;
   }
@@ -88,17 +92,26 @@ export function shapeProblem(spec: TileSpec): string | null {
     spec.chart_type === "stat_sparkline" ||
     spec.chart_type === "pie_categorical";
   if (oneValue && shownValueCount(spec) !== 1) {
-    return `${label} shows one value. Use one calculation or one formula`;
+    return tr(
+      "{0} shows one value. Use one calculation or one formula",
+      tr(label ?? ""),
+    );
   }
   if (
     spec.chart_type === "pie_categorical" &&
     (spec.breakdowns ?? []).length === 0
   ) {
-    return "Pie charts need a breakdown, with each group as a slice";
+    return tr("Pie charts need a breakdown, with each group as a slice");
   }
   const groups = groupLimit(spec);
   if (groups !== null && groups.max === 0) {
-    return `${label} can draw up to ${groups.total} ${groups.unit}. Use at most ${groups.total} calculations or formulas`;
+    return tr(
+      "{0} can draw up to {1} {2}. Use at most {3} calculations or formulas",
+      tr(label ?? ""),
+      groups.total,
+      tr(groups.unit),
+      groups.total,
+    );
   }
   return null;
 }
@@ -138,7 +151,10 @@ function groupLimit(
   }
 }
 
-export function limitProblem(spec: TileSpec): string | null {
+export function limitProblem(
+  spec: TileSpec,
+  tr: Translate = translate.en,
+): string | null {
   const groups = groupLimit(spec);
   if (spec.limit === undefined || groups === null || groups.max === 0) {
     return null;
@@ -152,8 +168,15 @@ export function limitProblem(spec: TileSpec): string | null {
   }
   const label = CHART_TYPES.find((c) => c.value === spec.chart_type)?.label;
   const values = shownValueCount(spec);
-  const each = groups.max === groups.total ? "" : `, ${values} per group`;
-  return `Enter a limit from 1 to ${groups.max}. ${label} can draw up to ${groups.total} ${groups.unit}${each}`;
+  const each = groups.max === groups.total ? "" : tr(", {0} per group", values);
+  return tr(
+    "Enter a limit from 1 to {0}. {1} can draw up to {2} {3}{4}",
+    groups.max,
+    tr(label ?? ""),
+    groups.total,
+    tr(groups.unit),
+    each,
+  );
 }
 
 export function filterText(tree: ExprTree | undefined): string | null {
@@ -221,12 +244,18 @@ const NAME_PATTERN = new RegExp(`^[a-z][a-z0-9_]{0,${MAX_NAME_LENGTH - 1}}$`);
 // The maximum label length for a calculation or formula.
 export const MAX_LABEL_LENGTH = 64;
 
-export function nameProblem(name: string, taken: string[]): string | null {
+export function nameProblem(
+  name: string,
+  taken: string[],
+  tr: Translate = translate.en,
+): string | null {
   if (!NAME_PATTERN.test(name)) {
-    return "Start with a lowercase letter, then use lowercase letters, digits, and _";
+    return tr(
+      "Start with a lowercase letter, then use lowercase letters, digits, and _",
+    );
   }
   if (taken.includes(name)) {
-    return "Another calculation, formula, or breakdown has this name";
+    return tr("Another calculation, formula, or breakdown has this name");
   }
   return null;
 }
@@ -243,9 +272,10 @@ const MAX_FORMULA_DEPTH = 32;
 //	factor     = "-" factor | "(" expression ")" | number | "$" name
 export function formulaReferences(
   text: string,
+  tr: Translate = translate.en,
 ): { references: string[] } | { error: string } {
   if (text.length > MAX_FORMULA_LENGTH) {
-    return { error: `Use at most ${MAX_FORMULA_LENGTH} characters` };
+    return { error: tr("Use at most {0} characters", MAX_FORMULA_LENGTH) };
   }
   let pos = 0;
   const references: string[] = [];
@@ -254,7 +284,8 @@ export function formulaReferences(
       pos++;
     }
   };
-  const unexpected = () => `Unexpected ${text[pos]} at character ${pos + 1}`;
+  const unexpected = () =>
+    tr("Unexpected {0} at character {1}", text[pos], pos + 1);
   // Each function returns an error message, or null if it read its part.
   const expression = (depth: number, operators: string): string | null => {
     const read =
@@ -277,11 +308,14 @@ export function formulaReferences(
   };
   const factor = (depth: number): string | null => {
     if (depth > MAX_FORMULA_DEPTH) {
-      return `Use at most ${MAX_FORMULA_DEPTH} levels of parentheses and minus signs`;
+      return tr(
+        "Use at most {0} levels of parentheses and minus signs",
+        MAX_FORMULA_DEPTH,
+      );
     }
     skipSpace();
     if (pos >= text.length) {
-      return "Finish with a number, a $name or (";
+      return tr("Finish with a number, a $name or (");
     }
     const char = text[pos];
     if (char === "-") {
@@ -297,7 +331,7 @@ export function formulaReferences(
       }
       skipSpace();
       if (text[pos] !== ")") {
-        return `Close ( at character ${open + 1} with )`;
+        return tr("Close ( at character {0} with )", open + 1);
       }
       pos++;
       return null;
@@ -309,7 +343,7 @@ export function formulaReferences(
         pos++;
       }
       if (pos === start) {
-        return `Add a calculation name after $ at character ${start}`;
+        return tr("Add a calculation name after $ at character {0}", start);
       }
       references.push(text.slice(start, pos));
       return null;
@@ -322,14 +356,14 @@ export function formulaReferences(
       const number = text.slice(start, pos);
       return /^(\d+\.?\d*|\.\d+)$/.test(number)
         ? null
-        : `${number} is not a valid number`;
+        : tr("{0} is not a valid number", number);
     }
     return unexpected();
   };
   skipSpace();
   if (pos >= text.length) {
     return {
-      error: "Write an expression, for example $crashes / $sessions * 100",
+      error: tr("Write an expression, for example $crashes / $sessions * 100"),
     };
   }
   const error = expression(0, "+-");
@@ -343,15 +377,18 @@ export function formulaReferences(
 export function formulaProblem(
   expression: string,
   calculations: string[],
+  tr: Translate = translate.en,
 ): string | null {
-  const parsed = formulaReferences(expression);
+  const parsed = formulaReferences(expression, tr);
   if ("error" in parsed) {
     return parsed.error;
   }
   const unknown = parsed.references.find(
     (name) => !calculations.includes(name),
   );
-  return unknown === undefined ? null : `$${unknown} is not a calculation`;
+  return unknown === undefined
+    ? null
+    : tr("${0} is not a calculation", unknown);
 }
 
 function nameFrom(text: string): string {
@@ -532,36 +569,45 @@ export function usableFor(op: string): (field: TileField) => boolean {
 export function fieldProblem(
   calc: TileCalculation,
   fields: FieldList,
+  tr: Translate = translate.en,
 ): string | null {
   if (calc.op === "count") {
     return null;
   }
   if (calc.field === undefined) {
-    return "Pick a field";
+    return tr("Pick a field");
   }
   if (unusableNames(fields, [calc.field], usableFor(calc.op)).length === 0) {
     return null;
   }
   return (
     nameError(fields, calc.field) ??
-    "This operation cannot use this field. Pick another field"
+    tr("This operation cannot use this field. Pick another field")
   );
 }
 
 // names is the list of names that an order can use; the function reports a
 // problem when by is not in names.
-export function orderProblem(by: string, names: string[]): string | null {
+export function orderProblem(
+  by: string,
+  names: string[],
+  tr: Translate = translate.en,
+): string | null {
   return names.includes(by)
     ? null
-    : `${by} isn’t a calculation, formula, or breakdown. Choose another`;
+    : tr("{0} isn’t a calculation, formula, or breakdown. Choose another", by);
 }
 
 // names is the list of names that a having can use; the function reports a
 // problem when by is not in names.
-export function havingProblem(by: string, names: string[]): string | null {
+export function havingProblem(
+  by: string,
+  names: string[],
+  tr: Translate = translate.en,
+): string | null {
   return names.includes(by)
     ? null
-    : `${by} isn’t a calculation or formula. Choose another`;
+    : tr("{0} isn’t a calculation or formula. Choose another", by);
 }
 
 // Returns the first filter issue, such as a field missing from one or more
@@ -582,9 +628,13 @@ function filterProblem(
 
 // Returns why the spec cannot run, or null if it can. The builder shows each
 // problem beside the relevant part of the spec.
-export function specProblem(spec: TileSpec, fields: SpecFields): string | null {
+export function specProblem(
+  spec: TileSpec,
+  fields: SpecFields,
+  tr: Translate = translate.en,
+): string | null {
   if (spec.calculations.length === 0) {
-    return "Add a calculation";
+    return tr("Add a calculation");
   }
   const taken = (name: string) => takenNames(spec, name);
   const calculations = spec.calculations.map((calc) => calc.name);
@@ -615,6 +665,6 @@ export function specProblem(spec: TileSpec, fields: SpecFields): string | null {
     ),
   ];
   return problems.some((problem) => problem !== null)
-    ? "Fix the problems in the spec"
+    ? tr("Fix the problems in the spec")
     : null;
 }

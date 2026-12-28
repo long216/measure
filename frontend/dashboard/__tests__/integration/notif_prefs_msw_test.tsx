@@ -21,6 +21,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 
@@ -60,10 +61,15 @@ jest.spyOn(console, "log").mockImplementation(() => {});
 jest.spyOn(console, "error").mockImplementation(() => {});
 
 beforeAll(() => server.listen({ onUnhandledFrame: "warn" }));
-afterEach(() => server.resetHandlers());
+afterEach(() => {
+  document.cookie = `${localeCookie}=; Max-Age=0; Path=/`;
+  server.resetHandlers();
+});
 afterAll(() => server.close());
 
 // --- Store/component imports ---
+import { localeCookie, type Locale } from "@/app/i18n/locale";
+import { LocaleProvider } from "@/app/i18n/provider";
 import Notifications from "@/app/[teamId]/notif_prefs/page";
 import { promiseParams } from "@/__tests__/helpers/promise_params";
 import { queryClient } from "@/app/query/query_client";
@@ -113,19 +119,27 @@ describe("Notification Preferences (MSW integration)", () => {
 // MUTATIONS
 // ====================================================================
 describe("Notification Preferences — mutations", () => {
-  async function renderAndWaitForData() {
+  async function renderAndWaitForData(locale: Locale = "en") {
+    document.cookie = `${localeCookie}=${locale}; Path=/`;
     renderWithProviders(
-      <Notifications params={promiseParams({ teamId: "team-001" })} />,
+      <LocaleProvider initialLocale={locale}>
+        <Notifications params={promiseParams({ teamId: "team-001" })} />
+      </LocaleProvider>,
     );
     await waitFor(
       () => {
-        expect(screen.getByText("Crash Spike email")).toBeTruthy();
+        expect(
+          screen.getByText(
+            locale === "zh-CN" ? "崩溃突增邮件" : "Crash Spike email",
+          ),
+        ).toBeTruthy();
       },
       { timeout: 5000 },
     );
   }
 
-  it("toggling a preference enables Save, and saving calls PATCH /prefs/notifPrefs", async () => {
+  const locales: Locale[] = ["en", "zh-CN"];
+  it.each(locales)("PATCH /prefs/notifPrefs (%s)", async (locale) => {
     let capturedBody: any = null;
     let prefsSaved = false;
     server.use(
@@ -143,21 +157,23 @@ describe("Notification Preferences — mutations", () => {
       }),
     );
 
-    await renderAndWaitForData();
+    await renderAndWaitForData(locale);
 
-    // Fixture: bug_report is false. Find the Bug Reports checkbox and toggle it.
-    // The Checkbox renders as a button with role="checkbox"
-    const checkboxes = document.querySelectorAll('[data-slot="checkbox"]');
-    // The order matches: Crash Spike (0), ANR spike (1), Bug Reports (2), Daily Summary (3)
-    const bugReportCheckbox = checkboxes[2] as HTMLButtonElement;
-    expect(bugReportCheckbox).toBeTruthy();
+    const label = screen.getByText(
+      locale === "zh-CN" ? "问题报告" : "Bug Reports",
+    );
+    const bugReportCheckbox = within(label.parentElement!).getByRole(
+      "checkbox",
+    );
 
     await act(async () => {
       fireEvent.click(bugReportCheckbox);
     });
 
     // Save button should now be enabled
-    const saveBtn = screen.getByText("Save").closest("button")!;
+    const saveBtn = screen
+      .getByText(locale === "zh-CN" ? "保存" : "Save")
+      .closest("button")!;
     await waitFor(() => {
       expect(saveBtn.disabled).toBe(false);
     });

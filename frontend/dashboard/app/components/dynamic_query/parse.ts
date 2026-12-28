@@ -1,3 +1,4 @@
+import { translate, type Translate } from "@/app/i18n/translate";
 import type {
   ExprTree,
   ExprTreeCondition,
@@ -79,19 +80,20 @@ type ParseOptions = {
 export function parseFilterExpr(
   text: string,
   options: ParseOptions = {},
+  tr: Translate = translate.en,
 ): ParseOutcome {
   if (new TextEncoder().encode(text).length > MAX_FILTER_BYTES) {
     return {
       ok: false,
       error: {
-        message: `Filter is longer than ${MAX_FILTER_BYTES} bytes`,
+        message: tr("Filter is longer than {0} bytes", MAX_FILTER_BYTES),
         position: 0,
       },
       tokens: [],
     };
   }
 
-  const parser = new Parser(text, options.draft ?? false);
+  const parser = new Parser(text, options.draft ?? false, tr);
   try {
     return { ok: true, tree: parser.parseFilter(), tokens: parser.tokens };
   } catch (thrown) {
@@ -155,7 +157,11 @@ class Parser {
 
   readonly tokens: ExprToken[] = [];
 
-  constructor(text: string, draft: boolean) {
+  constructor(
+    text: string,
+    draft: boolean,
+    private readonly tr: Translate,
+  ) {
     this.runes = Array.from(text);
     this.draft = draft;
   }
@@ -163,14 +169,14 @@ class Parser {
   parseFilter(): ExprTree {
     this.skipSpace();
     if (this.done()) {
-      throw this.failAt("Filter is empty", 0);
+      throw this.failAt(this.tr("Filter is empty"), 0);
     }
 
     const operand = this.parseOr();
 
     this.skipSpace();
     if (!this.done()) {
-      throw this.fail(`Unexpected ${quote(this.peek())}`);
+      throw this.fail(this.tr("Unexpected {0}", quote(this.peek())));
     }
 
     // The filter bar draws the top level as its own group, so a draft consisting
@@ -217,7 +223,7 @@ class Parser {
   private parseOperand(): Operand {
     this.skipSpace();
     if (this.done()) {
-      throw this.fail("Filter ends where a condition was expected");
+      throw this.fail(this.tr("Filter ends where a condition was expected"));
     }
 
     if (this.peek() !== "(") {
@@ -241,7 +247,7 @@ class Parser {
 
     this.skipSpace();
     if (this.done() || this.peek() !== ")") {
-      throw this.fail("Group is not closed");
+      throw this.fail(this.tr("Group is not closed"));
     }
     this.takeCharacter("paren");
 
@@ -269,7 +275,11 @@ class Parser {
 
     if (this.done() || this.peek() !== ":") {
       throw this.fail(
-        `Key ${quote(key.text)} needs an operator, written ${formatValue(key.text)}:operator`,
+        this.tr(
+          "Key {0} needs an operator, written {1}:operator",
+          quote(key.text),
+          formatValue(key.text),
+        ),
       );
     }
     this.takeCharacter("punctuation");
@@ -320,7 +330,7 @@ class Parser {
 
       this.skipSpace();
       if (this.done()) {
-        throw this.fail("List of values is not closed");
+        throw this.fail(this.tr("List of values is not closed"));
       }
 
       if (this.peek() === ",") {
@@ -331,13 +341,15 @@ class Parser {
         this.takeCharacter("punctuation");
         return values;
       }
-      throw this.fail(`Unexpected ${quote(this.peek())} in a list of values`);
+      throw this.fail(
+        this.tr("Unexpected {0} in a list of values", quote(this.peek())),
+      );
     }
   }
 
   private parseValue(): FilterValue {
     if (this.done()) {
-      throw this.fail("Expected a value");
+      throw this.fail(this.tr("Expected a value"));
     }
 
     const start = this.at;
@@ -352,7 +364,7 @@ class Parser {
       this.at++;
     }
     if (this.at === start) {
-      throw this.fail("Expected a value");
+      throw this.fail(this.tr("Expected a value"));
     }
 
     this.pushToken("value", start, this.at);
@@ -386,7 +398,10 @@ class Parser {
       this.at++;
     }
 
-    throw this.failAt(`Quoted ${what} is not closed`, opened);
+    throw this.failAt(
+      this.tr("Quoted {0} is not closed", this.tr(what)),
+      opened,
+    );
   }
 
   private parseKey(): { text: string; start: number } {
@@ -406,7 +421,7 @@ class Parser {
       this.at++;
     }
     if (this.at === start) {
-      throw this.fail(`Expected a ${what}`);
+      throw this.fail(this.tr("Expected a {0}", this.tr(what)));
     }
 
     return { text: this.slice(start, this.at), start };

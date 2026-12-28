@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import Pill from "./pill";
 
 const SAMPLE_TOOLTIP =
@@ -31,9 +32,11 @@ export function SamplePercent({
   percent: number | null | undefined;
   className?: string;
 }) {
+  const tr = useTranslate();
+
   return (
-    <Pill tooltip={SAMPLE_TOOLTIP} className={className}>
-      {`Sampled at: ${formatSamplePercent(percent)}`}
+    <Pill tooltip={tr(SAMPLE_TOOLTIP)} className={className}>
+      {tr("Sampled at: {0}", formatSamplePercent(percent))}
     </Pill>
   );
 }

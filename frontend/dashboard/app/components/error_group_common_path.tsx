@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import { Route, SlidersHorizontal } from "lucide-react";
 import React, { useMemo, useState } from "react";
 import {
@@ -76,6 +77,8 @@ const ErrorGroupCommonPath: React.FC<ErrorGroupCommonPathProps> = ({
   groupId,
   demo = false,
 }) => {
+  const tr = useTranslate();
+
   // Query common path only on user request
   const [requested, setRequested] = useState<boolean>(demo);
   const { data: queryCommonPath, status: queryStatus } =
@@ -110,19 +113,21 @@ const ErrorGroupCommonPath: React.FC<ErrorGroupCommonPathProps> = ({
       className="flex flex-col font-body w-full"
     >
       <p className="text-3xl">
-        Common Path <BetaBadge />
+        {tr("Common Path")} <BetaBadge />
       </p>
       {commonPathStatus === "idle" && (
         <div className="mt-4 flex flex-col md:flex-row md:items-center gap-4 w-full border border-dashed border-border rounded-sm p-6">
           <Route className="size-6 shrink-0 text-muted-foreground" />
           <div className="flex flex-col gap-1">
             <p className="text-sm">
-              Analyze the sequence of events that most sessions share before
-              this error occurs.
+              {tr(
+                "Analyze the sequence of events that most sessions share before this error occurs.",
+              )}
             </p>
             <p className="text-xs text-muted-foreground">
-              Searches through the latest sessions with this error, which can
-              take a few seconds.
+              {tr(
+                "Searches through the latest sessions with this error, which can take a few seconds.",
+              )}
             </p>
           </div>
           <div className="grow" />
@@ -131,7 +136,7 @@ const ErrorGroupCommonPath: React.FC<ErrorGroupCommonPathProps> = ({
             className="w-fit"
             onClick={() => setRequested(true)}
           >
-            Analyze Common Path
+            {tr("Analyze Common Path")}
           </Button>
         </div>
       )}
@@ -143,14 +148,16 @@ const ErrorGroupCommonPath: React.FC<ErrorGroupCommonPathProps> = ({
       )}
       {commonPathStatus === "error" && (
         <p className="font-display py-4">
-          Error fetching common path, please refresh page to try again
+          {tr("Error fetching common path, please refresh page to try again")}
         </p>
       )}
       {commonPathStatus === "success" && noCommonPath && (
         <EmptyState
           icon={Route}
-          title="No common path found"
-          description="No sessions with this error have enough events to analyze"
+          title={tr("No common path found")}
+          description={tr(
+            "No sessions with this error have enough events to analyze",
+          )}
           className="mt-4 h-48"
         />
       )}
@@ -161,14 +168,17 @@ const ErrorGroupCommonPath: React.FC<ErrorGroupCommonPathProps> = ({
           <div className="flex flex-col gap-6">
             <div className="flex items-center text-muted-foreground justify-between">
               <label className="text-sm">
-                Showing events that are common in at least:{" "}
-                <span className="font-semibold">{confidenceThreshold}%</span> of
-                analyzed sessions
+                {tr("Showing events that are common in at least:")}{" "}
+                <span className="font-semibold">{confidenceThreshold}%</span>{" "}
+                {tr("of analyzed sessions")}
               </label>
               <span className="text-xs">
-                Analyzed from latest {errorGroupCommonPath?.sessions_analyzed}{" "}
-                sessions | {filteredSteps.length} of{" "}
-                {errorGroupCommonPath?.steps.length} steps
+                {tr(
+                  "Analyzed from latest {0} sessions | {1} of {2} steps",
+                  errorGroupCommonPath?.sessions_analyzed,
+                  filteredSteps.length,
+                  errorGroupCommonPath?.steps.length,
+                )}
               </span>
             </div>
             <Slider
@@ -185,8 +195,11 @@ const ErrorGroupCommonPath: React.FC<ErrorGroupCommonPathProps> = ({
           {filteredSteps.length === 0 ? (
             <EmptyState
               icon={SlidersHorizontal}
-              title={`No events are common in at least ${confidenceThreshold}% of analyzed sessions`}
-              description="Lower the threshold to see less common events"
+              title={tr(
+                "No events are common in at least {0}% of analyzed sessions",
+                confidenceThreshold,
+              )}
+              description={tr("Lower the threshold to see less common events")}
               className="h-96"
             />
           ) : (
@@ -201,8 +214,11 @@ const ErrorGroupCommonPath: React.FC<ErrorGroupCommonPathProps> = ({
                     />
                     {/* pl-2 lines the caption up with the code's px-2 inset. */}
                     <p className="text-xs pl-2 text-muted-foreground">
-                      Thread: {stepInfo.thread_name} | Occurs in{" "}
-                      {stepInfo.confidence_pct}% of analyzed sessions
+                      {tr(
+                        "Thread: {0} | Occurs in {1}% of analyzed sessions",
+                        stepInfo.thread_name,
+                        stepInfo.confidence_pct,
+                      )}
                     </p>
                   </li>
                 ))}

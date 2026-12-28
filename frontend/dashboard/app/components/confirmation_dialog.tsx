@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import { isValidElement, ReactNode } from "react";
 import { Button } from "./button";
 import {
@@ -28,6 +29,8 @@ const ConfirmationDialog: React.FC<ConfirmationDialogProps> = ({
   onAffirmativeAction,
   onCancelAction,
 }) => {
+  const tr = useTranslate();
+
   return (
     <Dialog
       open={open}
@@ -38,7 +41,9 @@ const ConfirmationDialog: React.FC<ConfirmationDialogProps> = ({
     >
       <DialogContent className="bg-background text-foreground">
         <DialogHeader>
-          <DialogTitle className="font-display">Are you sure?</DialogTitle>
+          <DialogTitle className="font-display">
+            {tr("Are you sure?")}
+          </DialogTitle>
         </DialogHeader>
         {/* The body supplies the description element, allowing block content
             such as div, ul or p without nesting it inside a p element. */}

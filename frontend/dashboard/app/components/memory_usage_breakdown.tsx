@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import type { useMemoryUsageBreakdownQuery } from "@/app/query/hooks";
 import { MemoryStick } from "lucide-react";
 import { formatMemoryKilobytes, numberToKMB } from "../utils/number_utils";
@@ -19,27 +20,29 @@ export default function MemoryUsageBreakdown({
 }: {
   query: ReturnType<typeof useMemoryUsageBreakdownQuery>;
 }) {
+  const tr = useTranslate();
+
   const { data, status } = query;
 
   return (
     <section data-testid="memory-breakdown" className="w-full font-body">
-      <p className="font-display text-xl">Memory by Device</p>
+      <p className="font-display text-xl">{tr("Memory by Device")}</p>
       <div className="py-2" />
       {status === "pending" && (
-        <div role="status" aria-label="Loading memory breakdown">
+        <div role="status" aria-label={tr("Loading memory breakdown")}>
           <SkeletonTable rows={4} columns={5} />
         </div>
       )}
       {status === "error" && (
         <p className="text-sm text-muted-foreground">
-          Unable to load memory breakdown.
+          {tr("Unable to load memory breakdown.")}
         </p>
       )}
       {status === "success" && !data?.length && (
         <EmptyState
           icon={MemoryStick}
-          title="No memory samples found"
-          description="Try a wider time range or different filters"
+          title={tr("No memory samples found")}
+          description={tr("Try a wider time range or different filters")}
           className="h-48"
         />
       )}
@@ -47,11 +50,11 @@ export default function MemoryUsageBreakdown({
         <Table className="font-display max-lg:min-w-140">
           <TableHeader>
             <TableRow>
-              <TableHead>Device total memory</TableHead>
+              <TableHead>{tr("Device total memory")}</TableHead>
               <TableHead className="text-center">p50</TableHead>
               <TableHead className="text-center">p90</TableHead>
               <TableHead className="text-center">p95</TableHead>
-              <TableHead className="text-right">Sessions</TableHead>
+              <TableHead className="text-right">{tr("Sessions")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody className="font-body tabular-nums">

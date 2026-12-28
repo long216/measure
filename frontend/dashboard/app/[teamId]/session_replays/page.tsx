@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale, useTranslate } from "@/app/i18n/provider";
 import { emptySessionReplayOverviewResponse } from "@/app/api/api_calls";
 import { filterExprIssuesIn } from "@/app/api/api_error";
 import FilterBar from "@/app/components/filter_bar/filter_bar";
@@ -34,6 +35,9 @@ const PAGINATION_LIMIT = 5;
 export default function SessionReplayOverview(props: {
   params: Promise<{ teamId: string }>;
 }) {
+  const locale = useLocale();
+  const tr = useTranslate();
+
   const params = use(props.params);
   const router = useRouter();
 
@@ -84,7 +88,7 @@ export default function SessionReplayOverview(props: {
       <FilterBar
         entity="sessions"
         teamId={params.teamId}
-        placeholder="Filter sessions…"
+        placeholder={tr("Filter sessions…")}
         value={value}
         apps={apps}
         keys={keys}
@@ -107,8 +111,9 @@ export default function SessionReplayOverview(props: {
         status === "error" &&
         filterExprIssues === null && (
           <p className="text-lg font-display">
-            Error fetching list of sessions, please change filters, refresh page
-            or select a different app to try again
+            {tr(
+              "Error fetching list of sessions, please change filters, refresh page or select a different app to try again",
+            )}
           </p>
         )}
 
@@ -145,12 +150,14 @@ export default function SessionReplayOverview(props: {
                 <Table className="font-display select-none max-lg:min-w-140">
                   <TableHeader>
                     <TableRow>
-                      <TableHead className="w-[60%]">Session Replay</TableHead>
+                      <TableHead className="w-[60%]">
+                        {tr("Session Replay")}
+                      </TableHead>
                       <TableHead className="w-[20%] text-center">
-                        Start Time
+                        {tr("Start Time")}
                       </TableHead>
                       <TableHead className="w-[20%] text-right">
-                        Duration
+                        {tr("Duration")}
                       </TableHead>
                     </TableRow>
                   </TableHeader>
@@ -184,12 +191,12 @@ export default function SessionReplayOverview(props: {
                                 href={sessionHref}
                                 className="absolute inset-0 z-10 cursor-pointer"
                                 tabIndex={-1}
-                                aria-label={`Session ID: ${session_id}`}
+                                aria-label={tr("Session ID: {0}", session_id)}
                                 style={{ display: "block" }}
                               />
                               <div className="pointer-events-none p-4">
                                 <p className="truncate select-none">
-                                  Session ID: {session_id}
+                                  {tr("Session ID:")} {session_id}
                                 </p>
                                 <div className="py-1" />
                                 <p className="text-xs truncate text-muted-foreground select-none">
@@ -198,7 +205,7 @@ export default function SessionReplayOverview(props: {
                                     attribute.app_build +
                                     "), " +
                                     (attribute.os_name === "android"
-                                      ? "Android API Level"
+                                      ? tr("Android API Level")
                                       : attribute.os_name === "ios"
                                         ? "iOS"
                                         : attribute.os_name === "ipados"
@@ -225,12 +232,14 @@ export default function SessionReplayOverview(props: {
                                 <p className="truncate select-none">
                                   {formatDateToHumanReadableDate(
                                     first_event_time,
+                                    locale,
                                   )}
                                 </p>
                                 <div className="py-1" />
                                 <p className="text-xs truncate select-none">
                                   {formatDateToHumanReadableTime(
                                     first_event_time,
+                                    locale,
                                   )}
                                 </p>
                               </div>
@@ -245,7 +254,7 @@ export default function SessionReplayOverview(props: {
                               />
                               <div className="pointer-events-none p-4">
                                 {(duration as unknown as number) === 0
-                                  ? "N/A"
+                                  ? tr("N/A")
                                   : formatMillisToHumanReadable(
                                       duration as unknown as number,
                                     )}

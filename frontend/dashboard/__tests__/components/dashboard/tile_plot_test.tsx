@@ -1,4 +1,6 @@
 import { PlotTooltipArea } from "@/app/components/plot_tooltip";
+import { LocaleProvider } from "@/app/i18n/provider";
+import { translate } from "@/app/i18n/translate";
 import TilePlot, {
   formatTileValue,
   timeSeries,
@@ -103,30 +105,30 @@ describe("timeSeries", () => {
         ["2026-11-13T01:00:00", "1.1", 3, 2],
       ],
     });
-    expect(series.map(({ id, data }) => ({ id, data }))).toEqual([
+    expect(series.map(({ name, data }) => ({ name, data }))).toEqual([
       {
-        id: "1.0 · crashes",
+        name: "1.0 · crashes",
         data: [
           { x: "2026-11-13T00:00:00", y: 2 },
           { x: "2026-11-13T01:00:00", y: null },
         ],
       },
       {
-        id: "1.0 · users",
+        name: "1.0 · users",
         data: [
           { x: "2026-11-13T00:00:00", y: 1 },
           { x: "2026-11-13T01:00:00", y: null },
         ],
       },
       {
-        id: "1.1 · crashes",
+        name: "1.1 · crashes",
         data: [
           { x: "2026-11-13T00:00:00", y: null },
           { x: "2026-11-13T01:00:00", y: 3 },
         ],
       },
       {
-        id: "1.1 · users",
+        name: "1.1 · users",
         data: [
           { x: "2026-11-13T00:00:00", y: null },
           { x: "2026-11-13T01:00:00", y: 2 },
@@ -148,7 +150,7 @@ describe("timeSeries", () => {
         ["2026-11-13T00:00:00", "ios", "", 2],
       ],
     });
-    expect(series.map(({ id }) => id)).toEqual([
+    expect(series.map(({ name }) => name)).toEqual([
       "android, (not set)",
       "ios, (empty)",
     ]);
@@ -167,11 +169,39 @@ describe("timeSeries", () => {
       ],
     });
     expect(
-      series.map(({ id, data }) => ({ id, y: data.map((d) => d.y) })),
+      series.map(({ name, data }) => ({ name, y: data.map((d) => d.y) })),
     ).toEqual([
-      { id: "crashes", y: [1, null] },
-      { id: "users", y: [null, 2] },
+      { name: "crashes", y: [1, null] },
+      { name: "users", y: [null, 2] },
     ]);
+  });
+
+  it("keeps raw groups and value columns distinct across languages even when labels match", () => {
+    const result: TileResult = {
+      columns: [timeCol, deviceCol, sessionsCol, sessionsCol],
+      rows: [
+        [range.startDate, null, 12, 13],
+        [range.startDate, "（未设置）", 7, 8],
+        [range.startDate, "", 22, 23],
+        [range.startDate, "（空）", 9, 10],
+        [range.startDate, "(not set)", 15, 16],
+        [range.startDate, "(empty)", 17, 18],
+        [range.endDate, null, 1, 2],
+      ],
+    };
+    const english = timeSeries(result, translate.en);
+    const chinese = timeSeries(result, translate["zh-CN"]);
+    expect(new Set(chinese.map((s) => s.id)).size).toBe(12);
+    expect(chinese.map(({ id, data }) => ({ id, data }))).toEqual(
+      english.map(({ id, data }) => ({ id, data })),
+    );
+    expect(chinese.map((s) => s.data[0].y)).toEqual([
+      12, 13, 7, 8, 22, 23, 9, 10, 15, 16, 17, 18,
+    ]);
+    expect(chinese[0].data[1].y).toBe(1);
+    expect(chinese[2].data[1].y).toBeNull();
+    expect(chinese[0].name).toBe("（未设置） · sessions");
+    expect(english[0].name).toBe("(not set) · sessions");
   });
 
   it("returns no series without a time column", () => {
@@ -225,8 +255,11 @@ describe("TilePlot line chart", () => {
   it("plots one line per group without the empty points, widens the x axis to buckets that start before the range, and formats the value axis and tooltip with the column unit", () => {
     renderTile("line_time", result);
     expect(mockProps.line.data).toEqual([
-      { id: "pixel", data: [{ x: "2026-11-12T22:00:00Z", y: 1500 }] },
-      { id: "galaxy", data: [{ x: "2026-11-13T02:00:00Z", y: 800 }] },
+      {
+        id: expect.any(String),
+        data: [{ x: "2026-11-12T22:00:00Z", y: 1500 }],
+      },
+      { id: expect.any(String), data: [{ x: "2026-11-13T02:00:00Z", y: 800 }] },
     ]);
     expect(new Date(mockProps.line.startDate).toISOString()).toBe(
       "2026-11-12T22:00:00.000Z",
@@ -237,9 +270,32 @@ describe("TilePlot line chart", () => {
     expect(mockProps.line.formatTick(1500)).toBe("1.5s");
     expect(mockProps.line.tickLabelWidth).toBe(38);
     expect(mockProps.line.showAllSeriesInTooltip).toBe(true);
-    expect(mockProps.line.formatTooltip("pixel", { y: 1500 })).toBe(
-      "pixel: 1.5s",
+    expect(
+      mockProps.line.formatTooltip(mockProps.line.data[0].id, { y: 1500 }),
+    ).toBe("pixel: 1.5s");
+  });
+
+  it("shows localized labels in line tooltips without merging matching values", () => {
+    render(
+      <LocaleProvider initialLocale="zh-CN">
+        <TilePlot
+          chartType="line_time"
+          result={{
+            columns: [timeCol, deviceCol, sessionsCol],
+            rows: [
+              [range.startDate, null, 12],
+              [range.startDate, "（未设置）", 7],
+            ],
+          }}
+          {...range}
+        />
+      </LocaleProvider>,
     );
+    const { data, formatTooltip } = mockProps.line;
+    expect(data).toHaveLength(2);
+    expect(data[0].id).not.toBe(data[1].id);
+    expect(formatTooltip(data[0].id, data[0].data[0])).toBe("（未设置）: 12");
+    expect(formatTooltip(data[1].id, data[1].data[0])).toBe("（未设置）: 7");
   });
 
   it.each([
@@ -296,6 +352,28 @@ describe("TilePlot bar charts", () => {
         {mockProps.bar.tooltip({ id, value: 1, color: "#000", indexValue })}
       </PlotTooltipArea>,
     );
+
+  it("keeps matching Chinese labels in separate time bars with readable tooltips", () => {
+    render(
+      <LocaleProvider initialLocale="zh-CN">
+        <TilePlot
+          chartType="bar_stacked_time"
+          result={{
+            ...timeResult,
+            rows: [
+              [range.startDate, "", 22],
+              [range.startDate, "（空）", 9],
+            ],
+          }}
+          {...range}
+        />
+      </LocaleProvider>,
+    );
+    expect(mockProps.bar.keys).toEqual(["v0", "v1"]);
+    expect(mockProps.bar.data[0]).toMatchObject({ v0: 22, v1: 9 });
+    barTooltip("v0", "0");
+    expect(screen.getByText(/ · （空）: 1$/)).toBeInTheDocument();
+  });
 
   it.each([
     ["bar_clustered_time", "grouped"],

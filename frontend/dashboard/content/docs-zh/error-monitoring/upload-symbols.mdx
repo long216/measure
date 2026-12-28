@@ -1,0 +1,108 @@
+---
+title: "上传符号文件"
+seoTitle: "为 Android、iOS、Flutter 和 React Native 上传符号文件"
+description: "上传 ProGuard/R8 映射文件、dSYM 文件、Dart 符号文件和 JavaScript 源码映射文件，对 Android、iOS、Flutter 和 React Native 应用的堆栈进行符号化。"
+---
+
+上报的错误堆栈常常经过混淆，或只显示内存地址。上传应用的映射文件或符号文件后，Measure 就能将堆栈还原成可读形式。所需的文件取决于平台。
+
+## Android [#android]
+
+如果使用 ProGuard 或 R8 混淆代码，Measure 需要映射文件对堆栈进行反混淆。按[快速入门](/docs/getting-started/android#3-add-the-gradle-plugin)添加 Measure Android Gradle 插件后，每次执行 `assemble` Gradle 任务时，插件都会自动上传映射文件，无需额外操作。
+
+### 原生库 [#native-libraries]
+
+只有在应用 `build.gradle.kts` 文件的 `measure` 代码块中开启原生崩溃上报后，Measure 才会上报原生崩溃。
+
+```kotlin
+measure {
+  enableNativeCrashReporting = true
+}
+```
+
+每次构建完成后，插件会上传所有仍包含符号的原生库（`.so` 文件），跳过已移除符号的库，包括大多数第三方库。Flutter 的 `libflutter.so` 和 `libapp.so` 始终不会上传，因为 Dart 符号来自 `--split-debug-info` 生成的文件。
+
+此功能默认关闭，因为保留符号的库可能使每次构建多出数百 MB 的数据。
+
+## iOS [#ios]
+
+在 iOS 上，崩溃报告只显示内存地址，需要用 dSYM 文件进行解析。根据你的构建流程，可以使用 shell 脚本上传 dSYM，也可以直接从 XCArchive 中上传。
+
+### 使用 shell 脚本 [#using-a-shell-script]
+
+构建应用后，运行 [`upload_dsym_manual.sh`](https://github.com/measure-sh/measure/blob/main/ios/Scripts/upload_dsym_manual.sh) 脚本手动上传 dSYM 文件。
+
+```sh
+./upload_dsym_manual.sh <path_to_dsym_folder> <api_url> <api_key> <version_name> <version_code> <app_unique_id> <build_size> [custom_headers]
+```
+
+### 使用 XCArchive [#using-xcarchive]
+
+[`upload_dsym_xcarchive.sh`](https://github.com/measure-sh/measure/blob/main/ios/Scripts/upload_dsym_xcarchive.sh) 脚本会从 `.xcarchive` 中提取 dSYM 文件并自动上传。
+
+```sh
+./upload_dsym_xcarchive.sh <path_to_xcarchive> <api_url> <api_key> [custom_headers] [ipa_path]
+```
+
+## React Native [#react-native]
+
+React Native 的崩溃会显示为 JavaScript 堆栈，Measure 需要匹配的源码映射文件才能解析。Android 和 iOS 的上传方式略有不同。
+
+### Android [#android-1]
+
+在 Android 上，每次运行 `assembleRelease` 或 `bundleRelease` 时，Measure Android Gradle 插件都会自动获取并上传合并后的 JavaScript 源码映射文件，无需额外配置。有关添加插件或检查版本的方法，请参阅[快速入门](/docs/getting-started/android#3-add-the-gradle-plugin)。
+
+### iOS [#ios-1]
+
+在 Xcode 中将 `upload_build_phase.sh` 添加为 Run Script 构建阶段，以便在每次构建时一起上传 dSYM 文件和 JavaScript 源码映射文件。
+
+**第 1 步　启用源码映射文件生成**
+
+在 Xcode 中选择目标，依次打开 Build Phases → **Bundle React Native code and images**，并在脚本顶部添加以下一行。
+
+```sh
+export SOURCEMAP_FILE="$(pwd)/main.jsbundle.map"
+```
+
+**第 2 步　添加上传构建阶段**
+
+在 Xcode 的“Bundle React Native code and images”阶段**之后**新增一个 Run Script 构建阶段，并填入以下内容。
+
+```sh
+"${SRCROOT}/../node_modules/@measuresh/react-native/scripts/upload_build_phase.sh" \
+  "https://your-api-url.measure.sh" \
+  "your-api-key"
+```
+
+将 API 地址和 API 密钥替换为你在 Measure 控制台中获取的值。
+
+在同一阶段的 **Input Files** 下添加以下路径，确保脚本在 Xcode 生成应用的 dSYM 后运行。
+
+```
+$(DWARF_DSYM_FOLDER_PATH)/$(DWARF_DSYM_FILE_NAME)/Contents/Resources/DWARF/$(EXECUTABLE_NAME)
+```
+
+<Callout type="info">
+
+只要某个构建配置添加了该脚本，它就会在每次使用此配置构建时运行。如果只想在归档时运行，请用以下条件包裹脚本正文。
+```sh
+if [ "$ACTION" = "archive" ]; then
+  # script content here
+fi
+```
+
+</Callout>
+
+## Flutter [#flutter]
+
+使用 `--obfuscate` 和 `--split-debug-info` 混淆 Flutter 应用后，堆栈也会被混淆，Measure 需要生成的符号文件来解析堆栈。不同平台获取这些文件的方式如下。
+
+* **Android** 上，Measure Android Gradle 插件会自动上传所需的映射文件。
+* **iOS** 上，`flutter build ipa` 会在 `build/ios/archive/Runner.xcarchive` 生成 Xcode 归档。使用 [`upload_dsym_xcarchive.sh`](https://github.com/measure-sh/measure/blob/main/ios/Scripts/upload_dsym_xcarchive.sh) 脚本上传其中的 dSYM 文件。
+
+  ```sh
+  ./upload_dsym_xcarchive.sh \
+    build/ios/archive/Runner.xcarchive \
+    <api_url> \
+    <api_key>
+  ```

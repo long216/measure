@@ -1,0 +1,129 @@
+---
+title: "布局快照"
+seoTitle: "移动应用会话回放中的布局快照"
+description: "用户在应用内操作时，采集轻量的界面线框图，查看每个事件发生时的界面。"
+---
+
+用户在应用内操作时，Measure 会采集布局快照，即当前屏幕的线框图。快照能展示用户正在操作的元素，采集、存储和渲染成本都远低于截图。
+
+| 截图 | 布局快照 |
+|-------------------------------------------------------------|-------------------------------------------------------|
+| ![截图](/docs/assets/layout-snapshot-screenshot.webp) | ![布局快照](/docs/assets/layout-snapshot.webp) |
+
+<Callout type="info">
+
+快照采集频率限制为每 750 毫秒最多一次，避免连续点击带来额外开销。
+
+</Callout>
+
+若要关闭点击或页面浏览时的快照采集，请前往应用的
+[自适应采集](/docs/adaptive-capture#layout-snapshots)设置。
+
+## Android [#android]
+
+快照支持 Views、Jetpack Compose 以及二者混用的界面。以下情况都会触发快照采集。
+
+- 用户点击时，快照会标出被点击的元素。
+- Activity 恢复运行时。
+- 记录页面浏览时，包括自动追踪和通过 `Measure.trackScreenView` 手动追踪。
+- 应用进入后台时。
+
+点击触发的布局快照每 750 毫秒最多采集一次，其他三种情况共用另一组每 750 毫秒一次的限制。
+
+## iOS [#ios]
+
+无需配置即可采集屏幕上完整的视图层级。快照中的 SwiftUI 内容会显示底层系统视图的名称，而非你定义的 SwiftUI 视图名称。
+
+## Flutter [#flutter]
+
+以下情况会触发快照采集。
+
+- 用户点击或长按时，快照会标出目标组件。
+- 记录页面浏览时，包括通过 `MsrNavigatorObserver` 或 `Measure.instance.trackScreenViewEvent` 追踪的浏览事件。
+
+点击和页面浏览分别限频，每种事件每 750 毫秒最多采集一次快照。
+
+一个页面可能包含数千个组件，因此快照默认只记录以下常用组件类型，跳过其他类型。
+
+| 类别 | 组件 |
+|-----------------|--------------------------------------------------------------------------------------------------------------------------------------|
+| 按钮 | `FilledButton`、`OutlinedButton`、`TextButton`、`ElevatedButton`、`CupertinoButton`、`ButtonStyleButton`、`MaterialButton`、`IconButton`、`FloatingActionButton` |
+| 菜单和列表 | `ListTile`、`PopupMenuButton`、`PopupMenuItem`、`DropdownButton`、`DropdownMenuItem`、`ExpansionTile` |
+| 结构 | `Scaffold`、`CupertinoPageScaffold`、`MaterialApp`、`CupertinoApp`、`Container`、`Row`、`Column`、`Card` |
+| 滚动 | `ListView`、`PageView`、`SingleChildScrollView`、`ScrollView` |
+| 文本 | `Text`、`RichText` |
+
+### 纳入自定义组件 [#include-your-own-widgets]
+
+如果应用主要由自定义组件构成，默认列表很难反映真实界面。[measure_build](https://github.com/measure-sh/measure/blob/main/flutter/packages/measure_build/README.md) 包会扫描项目，为代码中声明或使用的每种组件生成映射，包括依赖包中的组件，让快照显示真实的组件名称。私有组件（名称以 `_` 开头）会被排除。
+
+1. 在 `pubspec.yaml` 中**添加开发依赖**。
+
+   ```yaml
+   dev_dependencies:
+     measure_build: ^0.1.0
+     build_runner: ^2.4.0
+   ```
+
+2. **生成组件映射表**。
+
+   ```bash
+   dart run build_runner build
+   ```
+
+   这条命令会写入 `lib/msr_widgets.g.dart`，其中包含名为 `widgetFilter` 的映射表。每次新增组件类型后请重新运行该命令，或者使用 `dart run build_runner watch` 在每次变更时自动重新生成。
+
+3. 初始化时**将映射表传给 SDK**。
+
+   ```dart
+   import 'package:measure_flutter/measure_flutter.dart';
+   import 'package:your_app/msr_widgets.g.dart';
+
+   Future<void> main() async {
+     await Measure.instance.init(
+       () => runApp(MeasureWidget(child: MyApp())),
+       config: const MeasureConfig(widgetFilter: widgetFilter),
+     );
+   }
+   ```
+
+### 配置 [#configuration]
+
+生成器无需配置即可使用。如需修改默认设置，请在应用的 `build.yaml` 中配置。
+
+```yaml
+targets:
+  $default:
+    builders:
+      measure_build|widget_analyzer:
+        options:
+          output_path: lib/src/msr_widgets.g.dart
+          scan_directories:
+            - lib
+            - custom_widgets
+          variable_name: msrWidgetFilter
+```
+
+- `output_path` 指定生成文件的写入位置，默认为 `lib/msr_widgets.g.dart`。
+- `scan_directories` 指定要扫描组件的目录列表，默认为 `lib`。如果组件代码位于其他目录，请将相应目录加入列表。
+- `variable_name` 指定生成的映射表名称，默认为 `widgetFilter`。
+
+## React Native [#react-native]
+
+快照由应用所在平台的原生 SDK 生成，行为与对应的 Android 或 iOS 平台一致。
+
+## 性能 [#performance]
+
+完整的基准测试环境和设置见[性能影响](/docs/performance-impact)。
+
+### Android [#android-1]
+
+每次点击时，检测并创建快照会额外耗时 0.6 至 1 毫秒。
+
+### iOS [#ios-1]
+
+在 iPhone 14 Plus 上测得采集布局层级的第 95 百分位耗时为 7.5 毫秒。
+
+### Flutter [#flutter-1]
+
+在深度为 50 层的组件树中，生成快照并查找被点击的组件约需 3 毫秒，耗时随树深度线性增长（见[基准测试](https://github.com/measure-sh/measure/blob/main/flutter/example/integration_test/layout_snapshot_performance_test.dart)）。

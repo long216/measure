@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import { type useBugReportsOverviewPlotQuery } from "@/app/query/hooks";
 import { Bug } from "lucide-react";
 import React from "react";
@@ -14,6 +15,8 @@ const BugReportsOverviewPlot: React.FC<{
   endDate: string;
   query: ReturnType<typeof useBugReportsOverviewPlotQuery>;
 }> = ({ startDate, endDate, query }) => {
+  const tr = useTranslate();
+
   const { data: plot, status } = query;
   const plotTimeGroup = getPlotTimeGroupForRange(startDate, endDate);
 
@@ -25,16 +28,17 @@ const BugReportsOverviewPlot: React.FC<{
       {status === "pending" && <SkeletonPlot />}
       {status === "error" && (
         <p className="text-lg font-display text-center p-4">
-          Error fetching plot, please change filters or refresh page to try
-          again
+          {tr(
+            "Error fetching plot, please change filters or refresh page to try again",
+          )}
         </p>
       )}
       {status === "success" && plot === null && (
         <div data-testid="bug-reports-plot-no-data" className="size-full">
           <EmptyState
             icon={Bug}
-            title="No bug reports found"
-            description="Try a wider time range or different filters"
+            title={tr("No bug reports found")}
+            description={tr("Try a wider time range or different filters")}
             className="h-full"
           />
         </div>
@@ -50,7 +54,7 @@ const BugReportsOverviewPlot: React.FC<{
             integerTicks
             showAllSeriesInTooltip
             formatTooltip={(seriesId, datum) =>
-              `${seriesId} - ${formatCount(Number(datum.y), "bug report", "bug reports")}`
+              `${seriesId} - ${formatCount(Number(datum.y), tr("bug report"), tr("bug reports"))}`
             }
           />
         </div>

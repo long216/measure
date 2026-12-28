@@ -1,36 +1,65 @@
-/**
- * Typed access to the content/docs collection: the fumadocs loader that
- * gives the compiled MDX pages their urls, page tree and static params.
- * Kept in app/utils rather than app/docs because surfaces outside the
- * docs routes read it too: the llms.txt/llms-full.txt handlers, the
- * /llms.docs per-page markdown route and the proxy-negotiated markdown
- * responses.
- */
+import { parseLocale, type Locale } from "@/app/i18n/locale";
 import { openapi } from "@/app/utils/openapi_source";
 import { loader } from "fumadocs-core/source";
 import { pageSchema } from "fumadocs-core/source/schema";
 import { defineDocs } from "fumadocs-mdx/macro";
 import { z } from "zod";
 
+// Both collections use relative paths and the same schema so the English
+// originals and generated OpenAPI pages can be used as fallbacks.
+const schema = pageSchema.extend({ seoTitle: z.string().optional() });
+// The MDX macro reads both options objects statically to expand its globs.
 const docs = defineDocs({
   dir: "content/docs",
-  docs: {
-    // Load pages eagerly so callers can access body, toc, and structuredData
-    // without awaiting page.data.load().
-    async: false,
-    schema: pageSchema.extend({
-      // Longer SEO title used in <title> and OG tags; the sidebar and the
-      // visible page heading use the plain title.
-      seoTitle: z.string().optional(),
-    }),
-  },
+  docs: { async: false, schema },
+});
+const zhDocs = defineDocs({
+  dir: "content/docs-zh",
+  docs: { async: false, schema },
 });
 
-// Fumadocs' setup guides name this module lib/source.ts; it sits in
-// app/utils because the repo keeps shared code there.
-export const source = loader({
-  baseUrl: "/docs",
-  source: docs.toFumadocsSource(),
-  // adds method badges to API reference entries in the page tree
-  plugins: [openapi.loaderPlugin()],
-});
+const originals = docs.toFumadocsSource();
+const translations = new Map(
+  zhDocs.toFumadocsSource().files.map((file) => [file.path, file]),
+);
+
+function loadDocs(files: typeof originals.files) {
+  return loader({
+    baseUrl: "/docs",
+    source: { files },
+    plugins: [openapi.loaderPlugin()],
+  });
+}
+
+// Keep the original source for llms.txt and other English-only consumers.
+// New upstream pages are accessible in Chinese mode even before translation.
+export const source = loadDocs(originals.files);
+export const zhSource = loadDocs(
+  originals.files.map((file) => translations.get(file.path) ?? file),
+);
+
+export function docsFor(locale: Locale) {
+  return locale === "en" ? source : zhSource;
+}
+
+// The proxy adds the locale to the static path internally. Links, metadata,
+// page tree entries and search result URLs always use the public /docs path.
+export function docsParams() {
+  return source
+    .generateParams()
+    .flatMap(({ slug }) => ["zh-CN", "en"].map((locale) => ({ locale, slug })));
+}
+
+export type DocsRouteParams = { locale: string; slug?: string[] };
+
+export function docsRoute({ locale: prefix, slug = [] }: DocsRouteParams) {
+  const locale = parseLocale(prefix);
+  const docs = docsFor(locale);
+  const page = docs.getPage(slug);
+  const fallback =
+    locale === "zh-CN" &&
+    page !== undefined &&
+    !translations.has(page.path) &&
+    !/^api\/(dashboard|sdk)\//.test(page.path);
+  return { locale, docs, page, fallback };
+}

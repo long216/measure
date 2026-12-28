@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import {
   Command,
   CommandEmpty,
@@ -56,6 +57,8 @@ export default function NetworkEndpointSearch({
   teamId,
   filterParams,
 }: NetworkEndpointSearchProps) {
+  const tr = useTranslate();
+
   const router = useRouter();
   const currentSearchParams = useSearchParams();
   const [query, setQuery] = useState("");
@@ -150,12 +153,12 @@ export default function NetworkEndpointSearch({
     isWildcardSearch && endpoints.length > 0 ? (
       <CommandItem
         key="explore-pattern"
-        value={`Explore pattern ${trimmed}`}
+        value={tr("Explore pattern {0}", trimmed)}
         data-testid="network-endpoint-explore-pattern"
         onSelect={() => apply(trimmed)}
         className="font-mono cursor-pointer"
       >
-        <span className="font-body">Explore pattern</span>
+        <span className="font-body">{tr("Explore pattern")}</span>
         <span className="min-w-0 flex-1 truncate">{trimmed}</span>
       </CommandItem>
     ) : null;
@@ -174,7 +177,7 @@ export default function NetworkEndpointSearch({
         <span className="min-w-0 flex-1 truncate">{endpoint}</span>
         <button
           type="button"
-          aria-label={`Remove ${endpoint} from recent searches`}
+          aria-label={tr("Remove {0} from recent searches", endpoint)}
           data-testid="network-recent-endpoint-remove"
           className="cursor-pointer p-1 text-muted-foreground hover:text-foreground"
           onMouseDown={(event) => {
@@ -231,7 +234,9 @@ export default function NetworkEndpointSearch({
         >
           <Input
             data-testid="network-endpoint-search"
-            placeholder="Search endpoints, e.g. /v1/products/*, /v1/**, api.example.com/v1/orders/**"
+            placeholder={tr(
+              "Search endpoints, e.g. /v1/products/*, /v1/**, api.example.com/v1/orders/**",
+            )}
             className="font-body"
           />
         </CommandPrimitive.Input>
@@ -244,7 +249,7 @@ export default function NetworkEndpointSearch({
           >
             {endpointsQuery.isError ? (
               <CommandEmpty data-testid="network-endpoint-error">
-                Unable to load endpoints. Try again.
+                {tr("Unable to load endpoints. Try again.")}
               </CommandEmpty>
             ) : (
               <>

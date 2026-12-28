@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import EmptyState from "@/app/components/empty_state";
 import InfoTooltip from "@/app/components/info_tooltip";
 import Link from "next/link";
@@ -163,6 +164,8 @@ export default function NetworkTrends({
   demo = false,
   active = true,
 }: NetworkTrendsProps) {
+  const tr = useTranslate();
+
   const router = useRouter();
   const currentSearchParams = useSearchParams();
   const trendsQuery = useNetworkTrendsQuery(filterParams, active);
@@ -196,7 +199,7 @@ export default function NetworkTrends({
     <div className="flex gap-1">
       {Object.values(TrendsTab).map((tab) => (
         <button
-          key={tab}
+          key={tr(tab)}
           type="button"
           className={`px-3 py-1.5 text-sm font-display rounded-md cursor-pointer transition-colors ${
             selectedTab === tab
@@ -205,7 +208,7 @@ export default function NetworkTrends({
           }`}
           onClick={() => setSelectedTab(tab)}
         >
-          {tab}
+          {tr(tab)}
         </button>
       ))}
     </div>
@@ -215,7 +218,7 @@ export default function NetworkTrends({
     <div className="flex flex-col w-full">
       <div className="flex items-start justify-between w-full">
         <div className="flex items-center gap-2">
-          <p className="font-display text-xl">Top Endpoints</p>
+          <p className="font-display text-xl">{tr("Top Endpoints")}</p>
           {!demo && (
             <InfoTooltip
               content={
@@ -224,9 +227,9 @@ export default function NetworkTrends({
                     href="/docs/network-monitoring/endpoint-patterns"
                     className={underlineLinkStyle}
                   >
-                    Learn more
+                    {tr("Learn more")}
                   </Link>{" "}
-                  about how endpoint patterns are generated
+                  {tr("about how endpoint patterns are generated")}
                 </>
               }
             />
@@ -248,11 +251,15 @@ export default function NetworkTrends({
           <Table className="font-display select-none max-lg:min-w-140">
             <TableHeader>
               <TableRow>
-                <TableHead style={{ width: "55%" }}>Endpoint</TableHead>
-                <TableHead style={{ width: "15%" }}>Latency (p95)</TableHead>
-                <TableHead style={{ width: "15%" }}>Error Rate %</TableHead>
+                <TableHead style={{ width: "55%" }}>{tr("Endpoint")}</TableHead>
+                <TableHead style={{ width: "15%" }}>
+                  {tr("Latency (p95)")}
+                </TableHead>
+                <TableHead style={{ width: "15%" }}>
+                  {tr("Error Rate %")}
+                </TableHead>
                 <TableHead className="text-right" style={{ width: "15%" }}>
-                  Frequency
+                  {tr("Frequency")}
                 </TableHead>
               </TableRow>
             </TableHeader>
@@ -319,15 +326,15 @@ export default function NetworkTrends({
         (effectiveStatus === "success" && activeTabData.length === 0)) && (
         <EmptyState
           icon={Globe}
-          title="No endpoints found"
-          description="Try a wider time range or different filters"
+          title={tr("No endpoints found")}
+          description={tr("Try a wider time range or different filters")}
           className="mt-4 h-48"
         />
       )}
 
       {effectiveStatus === "error" && (
         <p className="font-body text-sm">
-          Error fetching overview, please change filters & try again
+          {tr("Error fetching overview, please change filters & try again")}
         </p>
       )}
     </div>

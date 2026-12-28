@@ -1,4 +1,7 @@
 import type { Metadata, Viewport } from "next";
+import { cookies } from "next/headers";
+import { LocalizedDocument } from "./i18n/document";
+import { localeCookie, parseLocale } from "./i18n/locale";
 import { ClientProviders } from "./components/client_providers";
 import { ConsentManager } from "./components/consent_manager";
 import { ThemeProvider } from "./components/theme_provider";
@@ -15,13 +18,18 @@ export const viewport: Viewport = {
   minimumScale: 1,
 };
 
-export default function RootLayout({
+// Public pages are prerendered without cookies. The team and auth layouts
+// opt back into request rendering for the browser's language preference.
+export const dynamic = "force-static";
+
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const preference = parseLocale((await cookies()).get(localeCookie)?.value);
   return (
-    <html lang="en" suppressHydrationWarning>
+    <LocalizedDocument preference={preference}>
       <body
         className={`${josefin_sans.variable} ${work_sans.variable} ${fira_code.variable}`}
       >
@@ -39,6 +47,6 @@ export default function RootLayout({
           </ThemeProvider>
         </ClientProviders>
       </body>
-    </html>
+    </LocalizedDocument>
   );
 }

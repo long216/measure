@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
+import type { Translate } from "@/app/i18n/translate";
 import { useBillingInfoQuery } from "@/app/query/hooks";
 import { isBillingEnabled } from "@/app/utils/feature_flag_utils";
 import Link from "next/link";
@@ -13,6 +15,7 @@ type BannerState = { message: string; className: string } | null;
 // The banner fires above 75% on the free plan and on enterprise plans with a
 // finite limit. Pro self-manages overages, so it never gets one.
 function bannerState(
+  tr: Translate,
   billingInfo:
     | {
         plan?: string;
@@ -38,8 +41,9 @@ function bannerState(
     return null;
   }
 
-  const planLabel =
-    billingInfo.plan === "enterprise" ? "plan data limit" : "free plan";
+  const planLabel = tr(
+    billingInfo.plan === "enterprise" ? "plan data limit" : "free plan",
+  );
 
   if (billingInfo.ingestion_blocked) {
     return {
@@ -60,19 +64,19 @@ function bannerState(
   const pct = ((billingInfo.bytes_used ?? 0) / granted) * 100;
   if (pct >= 100) {
     return {
-      message: `100% of ${planLabel} used.`,
+      message: tr("100% of {0} used.", planLabel),
       className: "bg-red-300 text-primary-foreground",
     };
   }
   if (pct > 90) {
     return {
-      message: `Above 90% of ${planLabel} used.`,
+      message: tr("Above 90% of {0} used.", planLabel),
       className: "bg-orange-300 text-primary-foreground",
     };
   }
   if (pct > 75) {
     return {
-      message: `Above 75% of ${planLabel} used.`,
+      message: tr("Above 75% of {0} used.", planLabel),
       className: "bg-yellow-300 text-primary-foreground",
     };
   }
@@ -85,7 +89,8 @@ export default function UsageThresholdBanner({
   const { data: billingInfo } = useBillingInfoQuery(
     isBillingEnabled() ? teamId : undefined,
   );
-  const banner = bannerState(billingInfo);
+  const tr = useTranslate();
+  const banner = bannerState(tr, billingInfo);
 
   if (!banner) {
     return null;
@@ -101,12 +106,12 @@ export default function UsageThresholdBanner({
     <div
       className={`w-full px-4 py-2 font-body text-sm flex items-center justify-between mb-8 ${banner.className}`}
     >
-      <span>{banner.message}</span>
+      <span>{tr(banner.message)}</span>
       <Link
         href={linkHref}
         className="font-semibold underline ml-4 whitespace-nowrap"
       >
-        {linkText}
+        {tr(linkText)}
       </Link>
     </div>
   );

@@ -3,6 +3,7 @@
  * app and date controls, pagination and error responses. Row rendering is
  * covered by the unit tests.
  */
+import { LanguageSwitch, LocaleProvider } from "@/app/i18n/provider";
 import { mockRouter } from "@/__tests__/helpers/mock_router";
 import { promiseParams } from "@/__tests__/helpers/promise_params";
 import {
@@ -149,6 +150,81 @@ describe("Alerts Overview (MSW integration)", () => {
       timeout: 5000,
     });
   }
+
+  describe("localized alerts", () => {
+    let clock: jest.SpyInstance<number, []> | undefined;
+    afterEach(() => {
+      document.cookie = "measure_locale=; Max-Age=0; Path=/";
+      clock?.mockRestore();
+    });
+
+    function renderChinese() {
+      renderWithProviders(
+        <LocaleProvider initialLocale="zh-CN">
+          <LanguageSwitch />
+          <AlertsOverview params={promiseParams({ teamId: "test-team" })} />
+        </LocaleProvider>,
+      );
+    }
+
+    it("keeps the original time range, URL and alert payload when switching language", async () => {
+      const now = Date.parse("2026-04-11T15:30:00Z");
+      clock = jest.spyOn(Date, "now").mockReturnValue(now);
+      const sent = recordAlertsRequests();
+      mockRouter.setUrl("d=Last+24+Hours");
+      renderChinese();
+      await waitForAlerts();
+      expect(screen.getByText("过去 24 小时")).toBeTruthy();
+      const url = window.location.search;
+      const params = sent[0].searchParams;
+      expect(Date.parse(params.get("from")!)).toBe(now - 86400000);
+      expect(Date.parse(params.get("to")!)).toBe(now);
+      expect(params.get("timezone")).toBeTruthy();
+      await act(async () => {
+        fireEvent.click(
+          screen.getByRole("button", { name: "Switch to English" }),
+        );
+      });
+      expect(screen.getByText("Last 24 Hours")).toBeTruthy();
+      expect(screen.getByText(firstAlert)).toBeTruthy();
+      expect(window.location.search).toBe(url);
+      expect(sent).toHaveLength(1);
+    });
+
+    it.each([200, 500])(
+      "localizes empty and failed alert requests (%i)",
+      async (status) => {
+        server.use(
+          http.get("*/api/apps/:appId/alerts", () =>
+            status === 500
+              ? new HttpResponse(null, { status })
+              : HttpResponse.json(
+                  makeAlertsOverviewFixture({
+                    results: [],
+                    meta: { next: false, previous: false },
+                  }),
+                ),
+          ),
+        );
+        renderChinese();
+        expect(
+          await screen.findByText(
+            status === 500 ? /无法获取告警列表/ : "暂无告警",
+          ),
+        ).toBeTruthy();
+        fireEvent.click(
+          screen.getByRole("button", { name: "Switch to English" }),
+        );
+        expect(
+          await screen.findByText(
+            status === 500
+              ? /Error fetching list of alerts/
+              : "No alerts found",
+          ),
+        ).toBeTruthy();
+      },
+    );
+  });
 
   describe("opening the page", () => {
     it("lists the alerts the server sent", async () => {

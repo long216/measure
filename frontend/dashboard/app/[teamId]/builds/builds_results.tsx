@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale, useTranslate } from "@/app/i18n/provider";
 import {
   type Build,
   type BuildFile,
@@ -40,6 +41,8 @@ export default function BuildsResults({
   onPrevPage: () => void;
   downloadsDisabled?: boolean;
 }) {
+  const tr = useTranslate();
+
   const builds = query.data ?? emptyBuildsResponse;
   const listEmpty =
     (builds.results?.length ?? 0) === 0 && !builds.meta.previous;
@@ -55,16 +58,17 @@ export default function BuildsResults({
 
       {query.status === "error" && !filterExprHasIssues && (
         <p className="text-lg font-display">
-          Error fetching list of builds, please change filters, refresh page or
-          select a different app to try again
+          {tr(
+            "Error fetching list of builds, please change filters, refresh page or select a different app to try again",
+          )}
         </p>
       )}
 
       {query.status === "success" && listEmpty && (
         <EmptyState
           icon={Package}
-          title="No builds found"
-          description="Try a wider time range or different filters"
+          title={tr("No builds found")}
+          description={tr("Try a wider time range or different filters")}
           className="h-144"
         />
       )}
@@ -102,12 +106,14 @@ function BuildsTable({
   builds: Build[];
   downloadsDisabled: boolean;
 }) {
+  const tr = useTranslate();
+
   return (
     <Table className="font-display select-none">
       <TableHeader>
         <TableRow>
-          <TableHead className="w-[60%]">Build</TableHead>
-          <TableHead className="w-[40%] text-right">Files</TableHead>
+          <TableHead className="w-[60%]">{tr("Build")}</TableHead>
+          <TableHead className="w-[40%] text-right">{tr("Files")}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -160,6 +166,9 @@ function BuildRow({
 }
 
 function FileRow({ file, disabled }: { file: BuildFile; disabled: boolean }) {
+  const locale = useLocale();
+  const tr = useTranslate();
+
   const url = `/api${file.download_url}`;
 
   return (
@@ -169,15 +178,20 @@ function FileRow({ file, disabled }: { file: BuildFile; disabled: boolean }) {
           {file.mapping_type}
         </p>
         <p className="text-xs truncate text-muted-foreground select-none">
-          {formatDateToHumanReadableDateTime(file.last_updated)}
+          {formatDateToHumanReadableDateTime(file.last_updated, locale)}
         </p>
       </div>
       {disabled ? (
-        <Button variant="outline" size="icon" aria-label="Download" disabled>
+        <Button
+          variant="outline"
+          size="icon"
+          aria-label={tr("Download")}
+          disabled
+        >
           <Download />
         </Button>
       ) : (
-        <SimpleTooltip content="Download" align="end">
+        <SimpleTooltip content={tr("Download")} align="end">
           <Button
             variant="outline"
             size="icon"
@@ -185,7 +199,7 @@ function FileRow({ file, disabled }: { file: BuildFile; disabled: boolean }) {
               <a
                 href={url}
                 download
-                aria-label="Download"
+                aria-label={tr("Download")}
                 onClick={(e) => {
                   e.preventDefault();
                   downloadBuildFile(url);

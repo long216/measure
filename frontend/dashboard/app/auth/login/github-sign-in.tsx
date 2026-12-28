@@ -1,11 +1,14 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import { signInWithGitHub } from "@/app/auth/oauth";
 import { Button } from "@/app/components/button";
 import { navigateTo } from "@/app/utils/navigation";
 import Image from "next/image";
 
 export default function GitHubSignIn() {
+  const tr = useTranslate();
+
   const doGitHubLogin = async () => {
     const { origin } = new URL(window.location.href);
     const { url, error } = await signInWithGitHub({
@@ -38,16 +41,16 @@ export default function GitHubSignIn() {
         width={24}
         height={24}
         className="w-4 h-4 dark:hidden"
-        alt={"GitHub logo"}
+        alt={tr("GitHub logo")}
       />
       <Image
         src="/images/github_logo_white.svg"
         width={24}
         height={24}
         className="w-4 h-4 hidden dark:block"
-        alt={"GitHub logo"}
+        alt={tr("GitHub logo")}
       />
-      <span> Sign in with GitHub</span>
+      <span> {tr("Sign in with GitHub")}</span>
     </Button>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import { Check, ChevronsUpDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { FunnelConversion } from "../../api/api_calls";
@@ -62,12 +63,14 @@ function StepPair({
   conversion: FunnelConversion;
   step: number | null;
 }) {
+  const tr = useTranslate();
+
   const colorOf = useStepColor();
   if (step === null) {
     return (
       <span className="flex items-center gap-2 min-w-0">
         <span className="size-2 shrink-0 rounded-full bg-foreground" />
-        <span className="truncate">Overall</span>
+        <span className="truncate">{tr("Overall")}</span>
       </span>
     );
   }
@@ -98,6 +101,8 @@ export function StepPairSelect({
   selectedStep: number | null;
   onSelectStep: (step: number | null) => void;
 }) {
+  const tr = useTranslate();
+
   const [open, setOpen] = useState(false);
   const { steps } = conversion;
   const options = [null, ...steps.slice(1).map((_, i) => i + 1)];
@@ -142,7 +147,7 @@ export function StepPairSelect({
                   >
                     <StepPair conversion={conversion} step={step} />
                     <span className="ml-auto text-xs text-muted-foreground whitespace-nowrap">
-                      {numberToKMB(dropped)} dropped ·{" "}
+                      {numberToKMB(dropped)} {tr("dropped ·")}{" "}
                       {formatShare(dropped, reached)}
                     </span>
                     <Check
@@ -419,11 +424,17 @@ function FrictionLists({
 }
 
 export function FrictionHeading() {
+  const tr = useTranslate();
+
   return (
     <>
       <div className="flex items-center gap-2">
-        <p className="font-display text-xl">Friction</p>
-        <InfoTooltip content="Errors, traces and network requests between the selected steps that can cause users to drop off." />
+        <p className="font-display text-xl">{tr("Friction")}</p>
+        <InfoTooltip
+          content={tr(
+            "Errors, traces and network requests between the selected steps that can cause users to drop off.",
+          )}
+        />
       </div>
       <div className="py-2" />
     </>
@@ -441,13 +452,16 @@ export default function FunnelFriction({
   conversion: FunnelConversion | undefined;
   conversionFailed: boolean;
 }) {
+  const tr = useTranslate();
+
   return (
     <div className="w-full font-body">
       <FrictionHeading />
       {conversionFailed ? (
         <p className="text-sm">
-          Error fetching friction, please change filters or refresh page to try
-          again
+          {tr(
+            "Error fetching friction, please change filters or refresh page to try again",
+          )}
         </p>
       ) : params === null || conversion === undefined ? (
         <>

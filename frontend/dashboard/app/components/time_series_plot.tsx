@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale, useTranslate } from "@/app/i18n/provider";
 import { type LineCustomCanvasLayer, ResponsiveLineCanvas } from "@nivo/line";
 import React, { useCallback, useMemo } from "react";
 import {
@@ -138,6 +139,9 @@ export default function TimeSeriesPlot<Series extends TimeSeries>({
   formatTooltip,
   tooltipTotal,
 }: TimeSeriesPlotProps<Series>) {
+  const locale = useLocale();
+  const tr = useTranslate();
+
   const chartColors = useChartColors();
   const canvasTheme = useChartCanvasTheme();
   const gridOpacity = useChartGridOpacity();
@@ -321,7 +325,7 @@ export default function TimeSeriesPlot<Series extends TimeSeries>({
           tickSize: CHART_TICK_SIZE,
           tickPadding: CHART_TICK_PADDING,
           tickRotation: xTickRotation,
-          format: (value) => formatTimeTick(value, plotTimeGroup),
+          format: (value) => formatTimeTick(value, plotTimeGroup, locale),
           tickValues: xTickCount,
           legend: xAxisTitle,
           legendOffset: bottomMargin - CHART_TEXT_SIZE / 2,
@@ -369,12 +373,16 @@ export default function TimeSeriesPlot<Series extends TimeSeries>({
               <div className="px-4 py-3">
                 {tooltipTotal && (
                   <p className="pb-2">
-                    Total: {numberToKMB(tooltipTotal(point.data))}
+                    {tr("Total:")} {numberToKMB(tooltipTotal(point.data))}
                   </p>
                 )}
                 <p>
-                  Date:{" "}
-                  {formatPlotTooltipDate(point.data.xFormatted, plotTimeGroup)}
+                  {tr("Date:")}{" "}
+                  {formatPlotTooltipDate(
+                    point.data.xFormatted,
+                    plotTimeGroup,
+                    locale,
+                  )}
                 </p>
               </div>
             </PlotTooltip>

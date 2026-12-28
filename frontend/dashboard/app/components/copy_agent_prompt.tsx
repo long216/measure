@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import { ChevronDown, Copy } from "lucide-react";
 import { DateTime } from "luxon";
 import React, { useState } from "react";
@@ -111,6 +112,8 @@ const CopyAgentPrompt: React.FC<CopyAgentPromptProps> = ({
   appName,
   errorEvent,
 }) => {
+  const tr = useTranslate();
+
   const [preferences, setPreferences] = useState(readCopyPromptPreferences);
   const [loading, setLoading] = useState(false);
   const [open, setOpen] = useState(false);
@@ -137,7 +140,10 @@ const CopyAgentPrompt: React.FC<CopyAgentPromptProps> = ({
       setCountText(String(MAX_REPLAY_EVENT_COUNT));
       updatePreferences({ replayEventCount: MAX_REPLAY_EVENT_COUNT });
       toastPositive(
-        `Replay event count set to the maximum of ${MAX_REPLAY_EVENT_COUNT}`,
+        tr(
+          "Replay event count set to the maximum of {0}",
+          MAX_REPLAY_EVENT_COUNT,
+        ),
       );
       return;
     }
@@ -145,7 +151,10 @@ const CopyAgentPrompt: React.FC<CopyAgentPromptProps> = ({
       setCountText(String(MIN_REPLAY_EVENT_COUNT));
       updatePreferences({ replayEventCount: MIN_REPLAY_EVENT_COUNT });
       toastPositive(
-        `Replay event count set to the minimum of ${MIN_REPLAY_EVENT_COUNT}`,
+        tr(
+          "Replay event count set to the minimum of {0}",
+          MIN_REPLAY_EVENT_COUNT,
+        ),
       );
       return;
     }
@@ -321,22 +330,26 @@ const CopyAgentPrompt: React.FC<CopyAgentPromptProps> = ({
       }
       await navigator.clipboard.writeText(buildMarkdown(replayEvents));
       if (replayFetchFailed) {
-        toastPositive("AI context copied without replay events");
+        toastPositive(tr("AI context copied without replay events"));
       } else {
-        toastPositive("AI context copied to clipboard");
+        toastPositive(tr("AI context copied to clipboard"));
       }
     } catch {
       setLoading(false);
-      toastNegative("Failed to copy AI context");
+      toastNegative(tr("Failed to copy AI context"));
     }
   };
 
-  const buttonLabel = "Copy Agent Prompt";
+  const buttonLabel = tr("Copy Agent Prompt");
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <div className="flex flex-row items-center">
-        <SimpleTooltip content="Copy prompt + context, with optional session replay events, for your coding agent to help you debug this error">
+        <SimpleTooltip
+          content={tr(
+            "Copy prompt + context, with optional session replay events, for your coding agent to help you debug this error",
+          )}
+        >
           <Button
             variant="outline"
             className="rounded-r-none"
@@ -354,7 +367,7 @@ const CopyAgentPrompt: React.FC<CopyAgentPromptProps> = ({
               size="icon"
               className="rounded-l-none border-l-0"
               disabled={loading}
-              aria-label="Copy prompt options"
+              aria-label={tr("Copy prompt options")}
             />
           }
         >
@@ -367,7 +380,7 @@ const CopyAgentPrompt: React.FC<CopyAgentPromptProps> = ({
             htmlFor={countInputId}
             className="flex flex-row items-center gap-1.5 text-sm text-muted-foreground"
           >
-            Include{" "}
+            {tr("Include")}{" "}
             <Input
               id={countInputId}
               type="number"
@@ -379,7 +392,7 @@ const CopyAgentPrompt: React.FC<CopyAgentPromptProps> = ({
                 onCountChange(event.target.value, event.target.valueAsNumber)
               }
             />{" "}
-            latest available replay events
+            {tr("latest available replay events")}
           </label>
           <Switch
             checked={preferences.includeReplay}

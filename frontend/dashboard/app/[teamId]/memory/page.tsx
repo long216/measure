@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import { filterExprIssuesIn } from "@/app/api/api_error";
 import FilterBar from "@/app/components/filter_bar/filter_bar";
 import { useFilterPage } from "@/app/components/filter_bar/use_filter_page";
@@ -20,6 +21,8 @@ interface PageProps {
 }
 
 export default function MemoryPage({ params }: PageProps) {
+  const tr = useTranslate();
+
   const { teamId } = use(params);
   const filter = useFilterPage({
     teamId,
@@ -47,7 +50,7 @@ export default function MemoryPage({ params }: PageProps) {
         teamId={teamId}
         status={filter.status}
         entity="memory"
-        placeholder="Filter by device memory or app state…"
+        placeholder={tr("Filter by device memory or app state…")}
         value={filter.value}
         apps={filter.apps}
         keys={filter.keys}

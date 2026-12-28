@@ -1,0 +1,80 @@
+---
+title: "截图遮罩"
+seoTitle: "移动应用崩溃上报中的截图遮罩"
+description: "在上传前直接在设备端遮盖截图中的敏感内容，并使用 API 遮盖特定视图。"
+---
+
+每份崩溃报告和问题报告都可以附带截图。上传截图前，设备会先遮盖敏感内容，防止这些内容传到服务器。你可以在控制台配置[截图遮罩级别](/docs/adaptive-capture#screenshot-mask-level)，确定隐藏范围。
+
+不同平台能自动检测的内容有所不同。
+
+## Android [#android]
+
+无需额外配置。SDK 会自动检查 Views 和 Jetpack Compose 的视图层级，并根据所选遮罩级别隐藏内容。
+
+## iOS [#ios]
+
+UIKit 无需额外配置。每个可见元素都是 `UIView`，SDK 会遍历视图层级，按所选级别遮盖 `UILabel`、`UITextField` 和 `UITextView` 等可能包含敏感信息的视图。
+
+SwiftUI 的工作方式不同。大多数 SwiftUI 视图没有各自独立的 `UIView` 实例，整棵视图树都在同一个宿主视图中渲染，无法逐个检查。为避免 SwiftUI 内容泄露，默认情况下，无论选择哪个级别，SDK 都会遮盖整个宿主视图。你可以用以下两个修饰符控制单个视图。
+
+### 遮盖 SwiftUI 视图 [#mask-a-swiftui-view]
+
+`.msrMask()` 将视图标为敏感。无论自动检测能否识别它，SDK 都会遮盖其所在区域。适用于独立的 `Text` 视图和包含用户数据的自定义视图。
+
+```swift
+Text(user.email)
+    .msrMask()
+```
+
+### 取消 SwiftUI 视图的遮罩 [#unmask-a-swiftui-view]
+
+`.msrUnmask()` 会从遮罩中排除指定视图的区域，从而显示导航标题、图标或静态标签等非敏感内容。
+
+```swift
+Text("Welcome back")
+    .msrUnmask()
+```
+
+当页面同时包含敏感和非敏感内容时，可以结合使用这两个修饰符。基于 UIKit 输入控件的字段（如 `TextField` 和 `SecureField`）会自动遮盖。
+
+```swift
+Form {
+    Section("Profile") {
+        Text("Username")
+            .msrUnmask()
+        TextField("Username", text: $username)
+    }
+    Section("Security") {
+        SecureField("Password", text: $password)
+        Text(recoveryHint)
+            .msrMask()
+    }
+}
+```
+
+## Flutter [#flutter]
+
+SDK 会遍历包裹应用的 `MeasureWidget` 下的组件树，并按所选遮罩级别遮盖识别到的组件。可自动检测的组件包括以下几类。
+
+- `Text` 和 `RichText`
+- `TextField` 和 `EditableText`
+- `Image`
+
+如果 `TextField` 设置了 `obscureText`，或使用密码、电子邮件或电话号码键盘，SDK 始终会遮盖该输入框，不受遮罩级别影响。按钮、`InkWell` 或已绑定事件处理程序的 `GestureDetector` 中的文本被视为可点击文本，选择“遮盖不可点击的文本”级别时，这些文本仍然可见。
+
+SDK 无法检测自绘内容。使用 `MsrMask` 包裹自绘内容，即可在所有遮罩级别下始终遮盖该区域。
+
+```dart
+MsrMask(
+  child: AccountBalance(amount: balance),
+)
+```
+
+## React Native [#react-native]
+
+无需额外配置。React Native 渲染的是原生视图，因此直接沿用 Android 和 iOS 的视图层级检查机制。
+
+## Kotlin Multiplatform [#kotlin-multiplatform]
+
+无需额外配置。Kotlin Multiplatform 运行的是各平台的原生 SDK，遮罩行为与 Android 和 iOS 一致。

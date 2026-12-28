@@ -1,0 +1,2028 @@
+---
+title: "SDK API 参考"
+seoTitle: "Android、iOS、Flutter、React Native 和 Kotlin Multiplatform 的 SDK API 参考"
+description: "Measure SDK 公共 API 参考，含 Android、iOS、Flutter、React Native 和 Kotlin Multiplatform 各平台的代码示例。"
+---
+
+## 初始化 SDK [#initialize-the-sdk]
+
+调用其他方法前，先通过 `init` 初始化 SDK。请在应用启动时尽早调用，以便从一开始就能捕获崩溃、错误和事件。
+
+<Tabs groupId="platform" items={["Android", "iOS", "Flutter", "React Native", "Kotlin Multiplatform"]} persist>
+<Tab value="Android">
+
+```kotlin
+import sh.measure.android.Measure
+import sh.measure.android.config.MeasureConfig
+
+Measure.init(this, MeasureConfig())
+```
+
+</Tab>
+<Tab value="iOS">
+
+```swift
+import Measure
+
+let clientInfo = ClientInfo(apiKey: "<apiKey>", apiUrl: "<apiUrl>")
+Measure.initialize(with: clientInfo, config: BaseMeasureConfig())
+```
+
+</Tab>
+<Tab value="Flutter">
+
+```dart
+import 'package:measure_flutter/measure_flutter.dart';
+
+await Measure.instance.init(
+  () => runApp(MeasureWidget(child: MyApp())),
+  config: const MeasureConfig(),
+);
+```
+
+</Tab>
+<Tab value="React Native">
+
+```typescript
+import { Measure, MeasureConfig } from '@measuresh/react-native';
+
+const config = new MeasureConfig({});
+await Measure.init({ config });
+```
+
+</Tab>
+<Tab value="Kotlin Multiplatform">
+
+Kotlin Multiplatform 没有共享的 `init` 方法。请参照 Android 和 iOS 选项卡中的示例，分别在各平台入口处初始化原生 SDK。
+
+</Tab>
+</Tabs>
+
+### SDK 配置选项 [#sdk-configuration-options]
+
+向 `init` 传入配置对象即可自定义 SDK。不同平台提供的选项有所不同。
+
+<Tabs groupId="platform" items={["Android", "iOS", "Flutter", "React Native", "Kotlin Multiplatform"]} persist>
+<Tab value="Android">
+
+| 选项 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `enableLogging` | `Boolean` | `false` | 开启 SDK 内部日志。 |
+| `autoStart` | `Boolean` | `true` | 初始化时自动开始追踪。设为 `false` 可推迟数据采集的开始时间。 |
+| `maxDiskUsageInMb` | `Int` | `50` | 限制缓存数据占用的磁盘空间。取值限定在 `20MB` 和 `1500MB` 之间。 |
+| `trackActivityIntentData` | `Boolean` | `false` | 采集用于启动 Activity 的 Intent 数据。 |
+| `requestHeadersProvider` | `MsrRequestHeadersProvider?` | `null` | 为 SDK 发往 Measure API 的请求添加自定义 HTTP 请求头，适合自部署环境。 |
+| `enableFullCollectionMode` | `Boolean` | `false` | 忽略所有采样设置，采集每个事件和每条追踪记录。此选项会增加费用，建议仅用于调试。 |
+| `enableDiagnosticMode` | `Boolean` | `false` | 将 SDK 的全部日志写入文件，方便报告 SDK 缺陷时作为附件提供。 |
+
+</Tab>
+<Tab value="iOS">
+
+| 选项 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `enableLogging` | `Bool` | `false` | 开启 SDK 内部日志。 |
+| `autoStart` | `Bool` | `true` | 初始化时自动开始追踪。设为 `false` 可推迟数据采集的开始时间。 |
+| `maxDiskUsageInMb` | `Int` | `50` | 限制缓存数据占用的磁盘空间。取值限定在 `20MB` 和 `1500MB` 之间。 |
+| `requestHeadersProvider` | `MsrRequestHeadersProvider?` | `nil` | 为 SDK 发往 Measure API 的请求添加自定义 HTTP 请求头，适合自部署环境。 |
+| `enableFullCollectionMode` | `Bool` | `false` | 忽略所有采样设置，采集每个事件和每条追踪记录。此选项会增加费用，建议仅用于调试。 |
+| `enableDiagnosticMode` | `Bool` | `false` | 将 SDK 的全部日志写入文件，方便报告 SDK 缺陷时作为附件提供。 |
+| `enableDiagnosticModeGesture` | `Bool` | `false` | 用双指轻点两次，调出系统分享面板导出 SDK 日志。需要开启 `enableDiagnosticMode`。 |
+| `enableCppThrowSiteCapture` | `Bool` | `false` | 在崩溃报告中显示 C++ 异常的抛出位置。参见 [C++ 异常](/docs/error-monitoring#c-exceptions)。 |
+
+</Tab>
+<Tab value="Flutter">
+
+| 选项 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `enableLogging` | `bool` | `false` | 开启 SDK 内部日志。 |
+| `autoStart` | `bool` | `true` | 初始化时自动开始追踪。设为 `false` 可推迟数据采集的开始时间。 |
+| `enableDiagnosticMode` | `bool` | `false` | 将 SDK 的全部日志写入文件，方便报告 SDK 缺陷时作为附件提供。 |
+| `widgetFilter` | `Map<Type, String>` | 内置集合 | 指定 Flutter 布局快照中包含的 Widget 类型。可用 `measure_build` 包生成更完整的列表。 |
+
+</Tab>
+<Tab value="React Native">
+
+| 选项 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `enableLogging` | `boolean` | `false` | 开启 SDK 内部日志。 |
+| `autoStart` | `boolean` | `true` | 初始化时自动开始追踪。设为 `false` 可推迟数据采集的开始时间。 |
+| `enableDiagnosticMode` | `boolean` | `false` | 将 SDK 的全部日志写入文件，方便报告 SDK 缺陷时作为附件提供。 |
+| `patchId` | `string?` | 无 | 当前空中更新（OTA）补丁的 UUID。Metro 插件会自动识别。如果 OTA 系统绕过 Metro（例如 CodePush），请手动设置。 |
+| `patchVersion` | `string?` | 无 | 便于阅读的 OTA 补丁标签，例如 `v1.0.3-hotfix`。 |
+
+</Tab>
+<Tab value="Kotlin Multiplatform">
+
+Kotlin Multiplatform 没有共享配置。请参照 Android 和 iOS 选项卡中的示例，分别配置各平台的原生 SDK。
+
+</Tab>
+</Tabs>
+
+## 开始追踪 [#start-tracking]
+
+SDK 会在 `init` 后自动开始采集数据。如果在配置中将 `autoStart` 设为 `false`，请在准备好追踪时调用 `start`。
+
+将 `autoStart` 设为 `false` 后，SDK 从初始化起就处于停止状态，行为与调用 `stop` 后相同。详情参见[停止追踪](#stop-tracking)。
+
+<Tabs groupId="platform" items={["Android", "iOS", "Flutter", "React Native", "Kotlin Multiplatform"]} persist>
+<Tab value="Android">
+
+```kotlin
+import sh.measure.android.Measure
+
+Measure.start()
+```
+
+</Tab>
+<Tab value="iOS">
+
+```swift
+import Measure
+
+Measure.start()
+```
+
+</Tab>
+<Tab value="Flutter">
+
+```dart
+import 'package:measure_flutter/measure_flutter.dart';
+
+await Measure.instance.start();
+```
+
+</Tab>
+<Tab value="React Native">
+
+```typescript
+import { Measure } from '@measuresh/react-native';
+
+await Measure.start();
+```
+
+</Tab>
+<Tab value="Kotlin Multiplatform">
+
+```kotlin
+import sh.measure.kmp.Measure
+
+Measure.start()
+```
+
+</Tab>
+</Tabs>
+
+## 停止追踪 [#stop-tracking]
+
+调用 `stop` 暂停采集数据，调用 `start` 恢复采集。
+
+即使 SDK 处于停止状态，也会采集会话开始事件，以便将指标正确归入相应会话。此时不会采集其他事件或 Span。
+
+SDK 停止时，部分采集器仍在运行。它们只维护当前会话、已打开的页面等状态，不记录任何数据，以便再次调用 `start` 时能正常恢复采集。
+
+调用 `stop` 时，已经开始的事件仍有可能被采集。SDK 会尝试丢弃这些事件，但并非每次都能成功。
+
+<Tabs groupId="platform" items={["Android", "iOS", "Flutter", "React Native", "Kotlin Multiplatform"]} persist>
+<Tab value="Android">
+
+```kotlin
+import sh.measure.android.Measure
+
+Measure.stop()
+```
+
+</Tab>
+<Tab value="iOS">
+
+```swift
+import Measure
+
+Measure.stop()
+```
+
+</Tab>
+<Tab value="Flutter">
+
+```dart
+import 'package:measure_flutter/measure_flutter.dart';
+
+await Measure.instance.stop();
+```
+
+</Tab>
+<Tab value="React Native">
+
+```typescript
+import { Measure } from '@measuresh/react-native';
+
+await Measure.stop();
+```
+
+</Tab>
+<Tab value="Kotlin Multiplatform">
+
+```kotlin
+import sh.measure.kmp.Measure
+
+Measure.stop()
+```
+
+</Tab>
+</Tabs>
+
+## 追踪错误 [#track-errors]
+
+可以上报应用捕获并已从中恢复的错误。这些错误不会导致应用崩溃，但往往能揭示值得修复的问题。SDK 会自动捕获崩溃和应用无响应（ANR），无需手动追踪。
+
+### 追踪已处理的错误 [#track-a-handled-error]
+
+<Tabs groupId="platform" items={["Android", "iOS", "Flutter", "React Native", "Kotlin Multiplatform"]} persist>
+<Tab value="Android">
+
+```kotlin
+import sh.measure.android.Measure
+
+try {
+    methodThatThrows()
+} catch (e: Exception) {
+    Measure.trackError(e)
+}
+```
+
+</Tab>
+<Tab value="iOS">
+
+```swift
+import Measure
+
+// Track a Swift Error or an NSError with trackError
+do {
+    try someThrowingFunction()
+} catch {
+    Measure.trackError(error)
+}
+```
+
+</Tab>
+<Tab value="Flutter">
+
+```dart
+import 'package:measure_flutter/measure_flutter.dart';
+
+try {
+  methodThatThrows();
+} catch (e, stackTrace) {
+  Measure.instance.trackError(e, stackTrace);
+}
+```
+
+</Tab>
+<Tab value="React Native">
+
+```typescript
+import { Measure } from '@measuresh/react-native';
+
+try {
+  methodThatThrows();
+} catch (e) {
+  Measure.trackError({ error: e });
+}
+```
+
+</Tab>
+<Tab value="Kotlin Multiplatform">
+
+```kotlin
+import sh.measure.kmp.Measure
+
+try {
+    methodThatThrows()
+} catch (e: Exception) {
+    Measure.trackError(e)
+}
+```
+
+</Tab>
+</Tabs>
+
+### 添加自定义属性 [#add-custom-attributes]
+
+有关允许使用的键和值，请参见[自定义属性限制](#custom-attribute-limits)。
+
+<Tabs groupId="platform" items={["Android", "iOS", "Flutter", "React Native", "Kotlin Multiplatform"]} persist>
+<Tab value="Android">
+
+```kotlin
+import sh.measure.android.Measure
+import sh.measure.android.attributes.AttributesBuilder
+
+val attributes = AttributesBuilder().put("screen", "Login").build()
+Measure.trackError(e, attributes)
+```
+
+</Tab>
+<Tab value="iOS">
+
+```swift
+import Measure
+
+Measure.trackError(error, attributes: ["screen": .string("Login")])
+```
+
+</Tab>
+<Tab value="Flutter">
+
+```dart
+import 'package:measure_flutter/measure_flutter.dart';
+
+final attributes = AttributeBuilder().add("screen", "Login").build();
+Measure.instance.trackError(e, stackTrace, attributes: attributes);
+```
+
+</Tab>
+<Tab value="React Native">
+
+```typescript
+import { Measure } from '@measuresh/react-native';
+
+Measure.trackError({ error: e, attributes: { screen: "Login" } });
+```
+
+</Tab>
+<Tab value="Kotlin Multiplatform">
+
+```kotlin
+import sh.measure.kmp.Measure
+import sh.measure.kmp.attributes.AttributesBuilder
+
+val attributes = AttributesBuilder().put("screen", "Login").build()
+Measure.trackError(e, attributes)
+```
+
+</Tab>
+</Tabs>
+
+### 启用原生崩溃上报 [#enable-native-crash-reporting]
+
+Android 12 及以上版本支持上报原生崩溃。此功能默认关闭。要启用它，请在应用的 `build.gradle.kts` 文件中找到 `measure` 配置块，设置 `enableNativeCrashReporting`。
+
+```kotlin
+measure {
+  enableNativeCrashReporting = true
+}
+```
+
+## 追踪自定义事件 [#track-custom-events]
+
+使用 `trackEvent` 追踪应用特有的事件，例如用户操作或功能使用情况。
+
+- 事件名称最长为 64 个字符。
+- 事件名称只能包含字母、数字、连字符和下划线。
+
+### 追踪事件 [#track-an-event]
+
+<Tabs groupId="platform" items={["Android", "iOS", "Flutter", "React Native", "Kotlin Multiplatform"]} persist>
+<Tab value="Android">
+
+```kotlin
+import sh.measure.android.Measure
+
+Measure.trackEvent("event_name")
+```
+
+</Tab>
+<Tab value="iOS">
+
+```swift
+import Measure
+
+Measure.trackEvent(name: "event_name", attributes: [:])
+```
+
+</Tab>
+<Tab value="Flutter">
+
+```dart
+import 'package:measure_flutter/measure_flutter.dart';
+
+Measure.instance.trackEvent(name: "event_name");
+```
+
+</Tab>
+<Tab value="React Native">
+
+```typescript
+import { Measure } from '@measuresh/react-native';
+
+Measure.trackEvent({ name: "event_name" });
+```
+
+</Tab>
+<Tab value="Kotlin Multiplatform">
+
+```kotlin
+import sh.measure.kmp.Measure
+
+Measure.trackEvent(name = "event_name")
+```
+
+</Tab>
+</Tabs>
+
+### 设置自定义时间戳 [#set-a-custom-timestamp]
+
+记录指定时刻发生的事件，时间以自 Unix 纪元起的毫秒数表示。使用 `getCurrentTime` 可获得准确且单调递增的时间值。
+
+<Tabs groupId="platform" items={["Android", "iOS", "Flutter", "React Native", "Kotlin Multiplatform"]} persist>
+<Tab value="Android">
+
+```kotlin
+import sh.measure.android.Measure
+
+Measure.trackEvent("event_name", timestamp = Measure.getCurrentTime())
+```
+
+</Tab>
+<Tab value="iOS">
+
+```swift
+import Measure
+
+Measure.trackEvent(name: "event_name", attributes: [:], timestamp: Measure.getCurrentTime())
+```
+
+</Tab>
+<Tab value="Flutter">
+
+```dart
+import 'package:measure_flutter/measure_flutter.dart';
+
+Measure.instance.trackEvent(name: "event_name", timestamp: Measure.instance.getCurrentTime());
+```
+
+</Tab>
+<Tab value="React Native">
+
+```typescript
+import { Measure } from '@measuresh/react-native';
+
+Measure.trackEvent({ name: "event_name", timestamp: Measure.getCurrentTime() });
+```
+
+</Tab>
+<Tab value="Kotlin Multiplatform">
+
+```kotlin
+import sh.measure.kmp.Measure
+
+Measure.trackEvent(name = "event_name", timestamp = Measure.getCurrentTime())
+```
+
+</Tab>
+</Tabs>
+
+### 添加自定义属性 [#add-custom-attributes-1]
+
+有关允许使用的键和值，请参见[自定义属性限制](#custom-attribute-limits)。
+
+<Tabs groupId="platform" items={["Android", "iOS", "Flutter", "React Native", "Kotlin Multiplatform"]} persist>
+<Tab value="Android">
+
+```kotlin
+import sh.measure.android.Measure
+import sh.measure.android.attributes.AttributesBuilder
+
+val attributes = AttributesBuilder().put("is_premium_user", true).build()
+Measure.trackEvent("event_name", attributes = attributes)
+```
+
+</Tab>
+<Tab value="iOS">
+
+```swift
+import Measure
+
+Measure.trackEvent(name: "event_name", attributes: ["is_premium_user": .boolean(true)])
+```
+
+</Tab>
+<Tab value="Flutter">
+
+```dart
+import 'package:measure_flutter/measure_flutter.dart';
+
+final attributes = AttributeBuilder().add("is_premium_user", true).build();
+Measure.instance.trackEvent(name: "event_name", attributes: attributes);
+```
+
+</Tab>
+<Tab value="React Native">
+
+```typescript
+import { Measure } from '@measuresh/react-native';
+
+Measure.trackEvent({ name: "event_name", attributes: { is_premium_user: true } });
+```
+
+</Tab>
+<Tab value="Kotlin Multiplatform">
+
+```kotlin
+import sh.measure.kmp.Measure
+import sh.measure.kmp.attributes.AttributesBuilder
+
+val attributes = AttributesBuilder().put("is_premium_user", true).build()
+Measure.trackEvent(name = "event_name", attributes = attributes)
+```
+
+</Tab>
+</Tabs>
+
+## 追踪页面浏览 [#track-screen-views]
+
+SDK 通过各平台的导航系统[自动追踪页面浏览](/docs/navigation-tracking)。如果使用自定义导航方案，请通过 `trackScreenView` 记录页面浏览。
+
+### 记录一次页面浏览 [#track-a-screen-view]
+
+<Tabs groupId="platform" items={["Android", "iOS", "Flutter", "React Native", "Kotlin Multiplatform"]} persist>
+<Tab value="Android">
+
+```kotlin
+import sh.measure.android.Measure
+
+Measure.trackScreenView("Home")
+```
+
+</Tab>
+<Tab value="iOS">
+
+```swift
+import Measure
+
+Measure.trackScreenView("Home", attributes: nil)
+```
+
+</Tab>
+<Tab value="Flutter">
+
+```dart
+import 'package:measure_flutter/measure_flutter.dart';
+
+Measure.instance.trackScreenViewEvent(name: "Home");
+```
+
+</Tab>
+<Tab value="React Native">
+
+```typescript
+import { Measure } from '@measuresh/react-native';
+
+Measure.trackScreenView({ screenName: "Home" });
+```
+
+</Tab>
+<Tab value="Kotlin Multiplatform">
+
+```kotlin
+import sh.measure.kmp.Measure
+
+Measure.trackScreenView("Home")
+```
+
+</Tab>
+</Tabs>
+
+### 添加自定义属性 [#add-custom-attributes-2]
+
+有关允许使用的键和值，请参见[自定义属性限制](#custom-attribute-limits)。
+
+<Tabs groupId="platform" items={["Android", "iOS", "Flutter", "React Native", "Kotlin Multiplatform"]} persist>
+<Tab value="Android">
+
+```kotlin
+import sh.measure.android.Measure
+import sh.measure.android.attributes.AttributesBuilder
+
+val attributes = AttributesBuilder().put("source", "deep_link").build()
+Measure.trackScreenView("Home", attributes)
+```
+
+</Tab>
+<Tab value="iOS">
+
+```swift
+import Measure
+
+Measure.trackScreenView("Home", attributes: ["source": .string("deep_link")])
+```
+
+</Tab>
+<Tab value="Flutter">
+
+```dart
+import 'package:measure_flutter/measure_flutter.dart';
+
+final attributes = AttributeBuilder().add("source", "deep_link").build();
+Measure.instance.trackScreenViewEvent(name: "Home", attributes: attributes);
+```
+
+</Tab>
+<Tab value="React Native">
+
+```typescript
+import { Measure } from '@measuresh/react-native';
+
+Measure.trackScreenView({ screenName: "Home", attributes: { source: "deep_link" } });
+```
+
+</Tab>
+<Tab value="Kotlin Multiplatform">
+
+```kotlin
+import sh.measure.kmp.Measure
+import sh.measure.kmp.attributes.AttributesBuilder
+
+val attributes = AttributesBuilder().put("source", "deep_link").build()
+Measure.trackScreenView("Home", attributes)
+```
+
+</Tab>
+</Tabs>
+
+### Flutter 布局快照 [#layout-snapshots-on-flutter]
+
+Flutter 中追踪的页面浏览事件会附带 Widget 树的[布局快照](/docs/session-replay/layout-snapshots)。
+使用 `trackScreenViewEvent` 手动追踪页面浏览事件时，可根据需要通过 `captureLayoutSnapshot` 禁用布局快照。
+
+```dart
+import 'package:measure_flutter/measure_flutter.dart';
+
+Measure.instance.trackScreenViewEvent(name: "Home", captureLayoutSnapshot: false);
+```
+
+### Flutter 自动追踪 [#automatic-tracking-on-flutter]
+
+将 `MsrNavigatorObserver` 添加到应用的 `navigatorObservers` 中，即可自动追踪页面浏览。搭配命名路由使用时效果最佳。观察器会在路由转场完成后记录页面，并在事件中保留导航发生的时间。
+
+```dart
+import 'package:flutter/material.dart';
+import 'package:measure_flutter/measure_flutter.dart';
+
+MaterialApp(
+  navigatorObservers: [MsrNavigatorObserver()],
+  home: HomeScreen(),
+);
+```
+
+## 性能追踪 [#track-performance-traces]
+
+使用 Span 测量任意操作的耗时。每个 Span 代表一个工作单元。设置父 Span 可以追踪包含多个步骤的流程。
+
+- Span 名称最长为 64 个字符。
+- Span 名称不能为空。
+
+### 启动 Span [#start-a-span]
+
+使用 `startSpan` 立即启动 Span。
+
+<Tabs groupId="platform" items={["Android", "iOS", "Flutter", "React Native", "Kotlin Multiplatform"]} persist>
+<Tab value="Android">
+
+```kotlin
+import sh.measure.android.Measure
+
+val span = Measure.startSpan("span-name")
+```
+
+</Tab>
+<Tab value="iOS">
+
+```swift
+import Measure
+
+let span = Measure.startSpan(name: "span-name")
+```
+
+</Tab>
+<Tab value="Flutter">
+
+```dart
+import 'package:measure_flutter/measure_flutter.dart';
+
+final span = Measure.instance.startSpan("span-name");
+```
+
+</Tab>
+<Tab value="React Native">
+
+```typescript
+import { Measure } from '@measuresh/react-native';
+
+const span = Measure.startSpan({ name: "span-name" });
+```
+
+</Tab>
+<Tab value="Kotlin Multiplatform">
+
+```kotlin
+import sh.measure.kmp.Measure
+
+val span = Measure.startSpan("span-name")
+```
+
+</Tab>
+</Tabs>
+
+### 指定开始时间戳 [#start-with-a-timestamp]
+
+对于已经开始的操作，传入 `getCurrentTime` 取得的开始时间即可追踪。该方法使用单调时钟返回自 Unix 纪元起的时间。
+
+<Tabs groupId="platform" items={["Android", "iOS", "Flutter", "React Native", "Kotlin Multiplatform"]} persist>
+<Tab value="Android">
+
+```kotlin
+import sh.measure.android.Measure
+
+val span = Measure.startSpan("span-name", timestamp = Measure.getCurrentTime())
+```
+
+</Tab>
+<Tab value="iOS">
+
+```swift
+import Measure
+
+let span = Measure.startSpan(name: "span-name", timestamp: Measure.getCurrentTime())
+```
+
+</Tab>
+<Tab value="Flutter">
+
+```dart
+import 'package:measure_flutter/measure_flutter.dart';
+
+final span = Measure.instance.startSpan("span-name", timestamp: Measure.instance.getCurrentTime());
+```
+
+</Tab>
+<Tab value="React Native">
+
+```typescript
+import { Measure } from '@measuresh/react-native';
+
+const span = Measure.startSpanWithTimestamp({ name: "span-name", timestampMs: Measure.getCurrentTime() });
+```
+
+</Tab>
+<Tab value="Kotlin Multiplatform">
+
+```kotlin
+import sh.measure.kmp.Measure
+
+val span = Measure.startSpan("span-name", timestamp = Measure.getCurrentTime())
+```
+
+</Tab>
+</Tabs>
+
+### 结束 Span [#end-a-span]
+
+使用 `end` 结束 Span。请在结束前设置状态。
+
+<Tabs groupId="platform" items={["Android", "iOS", "Flutter", "React Native", "Kotlin Multiplatform"]} persist>
+<Tab value="Android">
+
+```kotlin
+import sh.measure.android.Measure
+import sh.measure.android.tracing.SpanStatus
+
+val span = Measure.startSpan("span-name")
+span.setStatus(SpanStatus.Ok).end()
+```
+
+</Tab>
+<Tab value="iOS">
+
+```swift
+import Measure
+
+let span = Measure.startSpan(name: "span-name")
+span.setStatus(.ok).end()
+```
+
+</Tab>
+<Tab value="Flutter">
+
+```dart
+import 'package:measure_flutter/measure_flutter.dart';
+
+final span = Measure.instance.startSpan("span-name");
+span.setStatus(SpanStatus.ok).end();
+```
+
+</Tab>
+<Tab value="React Native">
+
+```typescript
+import { Measure, SpanStatus } from '@measuresh/react-native';
+
+const span = Measure.startSpan({ name: "span-name" });
+span.setStatus(SpanStatus.Ok).end();
+```
+
+</Tab>
+<Tab value="Kotlin Multiplatform">
+
+```kotlin
+import sh.measure.kmp.Measure
+import sh.measure.kmp.tracing.SpanStatus
+
+val span = Measure.startSpan("span-name")
+span.setStatus(SpanStatus.Ok).end()
+```
+
+</Tab>
+</Tabs>
+
+### 指定结束时间戳 [#end-with-a-timestamp]
+
+如果操作已经完成，可传入通过 `getCurrentTime` 取得的结束时间来结束 Span。
+
+<Tabs groupId="platform" items={["Android", "iOS", "Flutter", "React Native", "Kotlin Multiplatform"]} persist>
+<Tab value="Android">
+
+```kotlin
+import sh.measure.android.Measure
+import sh.measure.android.tracing.SpanStatus
+
+val span = Measure.startSpan("span-name")
+span.setStatus(SpanStatus.Ok).end(timestamp = Measure.getCurrentTime())
+```
+
+</Tab>
+<Tab value="iOS">
+
+```swift
+import Measure
+
+let span = Measure.startSpan(name: "span-name")
+span.setStatus(.ok).end(timestamp: Measure.getCurrentTime())
+```
+
+</Tab>
+<Tab value="Flutter">
+
+```dart
+import 'package:measure_flutter/measure_flutter.dart';
+
+final span = Measure.instance.startSpan("span-name");
+span.setStatus(SpanStatus.ok).end(timestamp: Measure.instance.getCurrentTime());
+```
+
+</Tab>
+<Tab value="React Native">
+
+```typescript
+import { Measure, SpanStatus } from '@measuresh/react-native';
+
+const span = Measure.startSpan({ name: "span-name" });
+span.setStatus(SpanStatus.Ok).end(Measure.getCurrentTime());
+```
+
+</Tab>
+<Tab value="Kotlin Multiplatform">
+
+```kotlin
+import sh.measure.kmp.Measure
+import sh.measure.kmp.tracing.SpanStatus
+
+val span = Measure.startSpan("span-name")
+span.setStatus(SpanStatus.Ok).end(timestamp = Measure.getCurrentTime())
+```
+
+</Tab>
+</Tabs>
+
+### 设置状态 [#set-the-status]
+
+使用 `setStatus` 设置操作结果。可选值为 `Ok`、`Error` 和 `Unset`（默认值）。
+
+<Tabs groupId="platform" items={["Android", "iOS", "Flutter", "React Native", "Kotlin Multiplatform"]} persist>
+<Tab value="Android">
+
+```kotlin
+import sh.measure.android.Measure
+import sh.measure.android.tracing.SpanStatus
+
+val span = Measure.startSpan("span-name")
+span.setStatus(SpanStatus.Ok)
+```
+
+</Tab>
+<Tab value="iOS">
+
+```swift
+import Measure
+
+let span = Measure.startSpan(name: "span-name")
+span.setStatus(.ok)
+```
+
+</Tab>
+<Tab value="Flutter">
+
+```dart
+import 'package:measure_flutter/measure_flutter.dart';
+
+final span = Measure.instance.startSpan("span-name");
+span.setStatus(SpanStatus.ok);
+```
+
+</Tab>
+<Tab value="React Native">
+
+```typescript
+import { Measure, SpanStatus } from '@measuresh/react-native';
+
+const span = Measure.startSpan({ name: "span-name" });
+span.setStatus(SpanStatus.Ok);
+```
+
+</Tab>
+<Tab value="Kotlin Multiplatform">
+
+```kotlin
+import sh.measure.kmp.Measure
+import sh.measure.kmp.tracing.SpanStatus
+
+val span = Measure.startSpan("span-name")
+span.setStatus(SpanStatus.Ok)
+```
+
+</Tab>
+</Tabs>
+
+### 设置父 Span [#set-a-parent]
+
+使用 `setParent` 指定父 Span，建立操作之间的层级关系。
+
+<Tabs groupId="platform" items={["Android", "iOS", "Flutter", "React Native", "Kotlin Multiplatform"]} persist>
+<Tab value="Android">
+
+```kotlin
+import sh.measure.android.Measure
+
+val parent = Measure.startSpan("parent-span")
+val child = Measure.startSpan("child-span").setParent(parent)
+```
+
+</Tab>
+<Tab value="iOS">
+
+```swift
+import Measure
+
+let parent = Measure.startSpan(name: "parent-span")
+let child = Measure.startSpan(name: "child-span").setParent(parent)
+```
+
+</Tab>
+<Tab value="Flutter">
+
+```dart
+import 'package:measure_flutter/measure_flutter.dart';
+
+final parent = Measure.instance.startSpan("parent-span");
+final child = Measure.instance.startSpan("child-span").setParent(parent);
+```
+
+</Tab>
+<Tab value="React Native">
+
+```typescript
+import { Measure } from '@measuresh/react-native';
+
+const parent = Measure.startSpan({ name: "parent-span" });
+const child = Measure.startSpan({ name: "child-span" }).setParent(parent);
+```
+
+</Tab>
+<Tab value="Kotlin Multiplatform">
+
+```kotlin
+import sh.measure.kmp.Measure
+
+val parent = Measure.startSpan("parent-span")
+val child = Measure.startSpan("child-span").setParent(parent)
+```
+
+</Tab>
+</Tabs>
+
+### 添加自定义属性 [#add-custom-attributes-3]
+
+通过键值对为 Span 附加上下文信息。可以逐个添加自定义属性，用 `setAttributes` 一次添加多个属性，或用 `removeAttribute` 移除一个属性。有关允许使用的键和值，请参见[自定义属性限制](#custom-attribute-limits)。
+
+<Tabs groupId="platform" items={["Android", "iOS", "Flutter", "React Native", "Kotlin Multiplatform"]} persist>
+<Tab value="Android">
+
+```kotlin
+import sh.measure.android.Measure
+import sh.measure.android.attributes.AttributesBuilder
+
+val span = Measure.startSpan("span-name")
+span.setAttribute("key", "value")
+span.setAttribute("count", 10)
+
+val attributes = AttributesBuilder().put("key", "value").put("count", 10).build()
+span.setAttributes(attributes)
+
+span.removeAttribute("key")
+```
+
+</Tab>
+<Tab value="iOS">
+
+```swift
+import Measure
+
+let span = Measure.startSpan(name: "span-name")
+span.setAttribute("key", value: "value")
+span.setAttribute("count", value: 10)
+
+let attributes: [String: AttributeValue] = ["key": .string("value"), "count": .int(10)]
+span.setAttributes(attributes)
+
+span.removeAttribute("key")
+```
+
+</Tab>
+<Tab value="Flutter">
+
+```dart
+import 'package:measure_flutter/measure_flutter.dart';
+
+final span = Measure.instance.startSpan("span-name");
+span.setAttributeString("key", "value");
+span.setAttributeInt("count", 10);
+span.setAttributeDouble("ratio", 10.5);
+span.setAttributeBool("enabled", true);
+
+final attributes = AttributeBuilder().add("key", "value").add("count", 10).build();
+span.setAttributes(attributes);
+
+span.removeAttribute("key");
+```
+
+</Tab>
+<Tab value="React Native">
+
+```typescript
+import { Measure } from '@measuresh/react-native';
+
+const span = Measure.startSpan({ name: "span-name" });
+span.setAttribute("key", "value");
+span.setAttribute("count", 10);
+
+span.setAttributes({ key: "value", count: 10, enabled: true });
+
+span.removeAttribute("key");
+```
+
+</Tab>
+<Tab value="Kotlin Multiplatform">
+
+```kotlin
+import sh.measure.kmp.Measure
+import sh.measure.kmp.attributes.AttributesBuilder
+
+val span = Measure.startSpan("span-name")
+span.setAttribute("key", "value")
+span.setAttribute("count", 10)
+
+val attributes = AttributesBuilder().put("key", "value").put("count", 10).build()
+span.setAttributes(attributes)
+
+span.removeAttribute("key")
+```
+
+</Tab>
+</Tabs>
+
+### 重命名 Span [#rename-a-span]
+
+Span 启动后，可通过 `setName` 更新名称。
+
+<Tabs groupId="platform" items={["Android", "iOS", "Flutter", "React Native", "Kotlin Multiplatform"]} persist>
+<Tab value="Android">
+
+```kotlin
+import sh.measure.android.Measure
+
+val span = Measure.startSpan("span-name")
+span.setName("updated-name")
+```
+
+</Tab>
+<Tab value="iOS">
+
+```swift
+import Measure
+
+let span = Measure.startSpan(name: "span-name")
+span.setName("updated-name")
+```
+
+</Tab>
+<Tab value="Flutter">
+
+```dart
+import 'package:measure_flutter/measure_flutter.dart';
+
+final span = Measure.instance.startSpan("span-name");
+span.setName("updated-name");
+```
+
+</Tab>
+<Tab value="React Native">
+
+```typescript
+import { Measure } from '@measuresh/react-native';
+
+const span = Measure.startSpan({ name: "span-name" });
+span.setName("updated-name");
+```
+
+</Tab>
+<Tab value="Kotlin Multiplatform">
+
+```kotlin
+import sh.measure.kmp.Measure
+
+val span = Measure.startSpan("span-name")
+span.setName("updated-name")
+```
+
+</Tab>
+</Tabs>
+
+### 添加检查点 [#add-a-checkpoint]
+
+使用 `setCheckpoint` 标记 Span 内的重要时刻。每个 Span 最多可包含 100 个检查点。
+
+<Tabs groupId="platform" items={["Android", "iOS", "Flutter", "React Native", "Kotlin Multiplatform"]} persist>
+<Tab value="Android">
+
+```kotlin
+import sh.measure.android.Measure
+
+val span = Measure.startSpan("span-name")
+span.setCheckpoint("checkpoint-name")
+```
+
+</Tab>
+<Tab value="iOS">
+
+```swift
+import Measure
+
+let span = Measure.startSpan(name: "span-name")
+span.setCheckpoint("checkpoint-name")
+```
+
+</Tab>
+<Tab value="Flutter">
+
+```dart
+import 'package:measure_flutter/measure_flutter.dart';
+
+final span = Measure.instance.startSpan("span-name");
+span.setCheckpoint("checkpoint-name");
+```
+
+</Tab>
+<Tab value="React Native">
+
+```typescript
+import { Measure } from '@measuresh/react-native';
+
+const span = Measure.startSpan({ name: "span-name" });
+span.setCheckpoint("checkpoint-name");
+```
+
+</Tab>
+<Tab value="Kotlin Multiplatform">
+
+```kotlin
+import sh.measure.kmp.Measure
+
+val span = Measure.startSpan("span-name")
+span.setCheckpoint("checkpoint-name")
+```
+
+</Tab>
+</Tabs>
+
+### 延迟启动 Span [#defer-a-span]
+
+先配置好 Span，稍后再使用 `createSpanBuilder` 启动。
+
+<Tabs groupId="platform" items={["Android", "iOS", "Flutter", "React Native", "Kotlin Multiplatform"]} persist>
+<Tab value="Android">
+
+```kotlin
+import sh.measure.android.Measure
+
+val builder = Measure.createSpanBuilder("span-name")
+val span = builder?.startSpan()
+```
+
+</Tab>
+<Tab value="iOS">
+
+```swift
+import Measure
+
+let builder = Measure.createSpanBuilder(name: "span-name")
+let span = builder?.startSpan()
+```
+
+</Tab>
+<Tab value="Flutter">
+
+```dart
+import 'package:measure_flutter/measure_flutter.dart';
+
+final builder = Measure.instance.createSpanBuilder("span-name");
+final span = builder?.startSpan();
+```
+
+</Tab>
+<Tab value="React Native">
+
+```typescript
+import { Measure } from '@measuresh/react-native';
+
+const builder = Measure.createSpanBuilder({ name: "span-name" });
+const span = builder?.startSpan();
+```
+
+</Tab>
+<Tab value="Kotlin Multiplatform">
+
+```kotlin
+import sh.measure.kmp.Measure
+
+val builder = Measure.createSpanBuilder("span-name")
+val span = builder?.startSpan()
+```
+
+</Tab>
+</Tabs>
+
+### 分布式追踪 [#distributed-tracing]
+
+在对外发送的请求中添加 W3C 标准的 `traceparent` 请求头，即可跨服务传递追踪信息。使用 `getTraceParentHeaderKey` 获取请求头名称，使用 `getTraceParentHeaderValue` 获取对应 Span 的请求头值。
+
+<Tabs groupId="platform" items={["Android", "iOS", "Flutter", "React Native", "Kotlin Multiplatform"]} persist>
+<Tab value="Android">
+
+```kotlin
+import sh.measure.android.Measure
+
+val span = Measure.startSpan("http")
+val key = Measure.getTraceParentHeaderKey()
+val value = Measure.getTraceParentHeaderValue(span)
+```
+
+</Tab>
+<Tab value="iOS">
+
+```swift
+import Measure
+
+let span = Measure.startSpan(name: "http")
+let key = Measure.getTraceParentHeaderKey()
+let value = Measure.getTraceParentHeaderValue(span: span)
+```
+
+</Tab>
+<Tab value="Flutter">
+
+```dart
+import 'package:measure_flutter/measure_flutter.dart';
+
+final span = Measure.instance.startSpan("http");
+final key = Measure.instance.getTraceParentHeaderKey();
+final value = Measure.instance.getTraceParentHeaderValue(span);
+```
+
+</Tab>
+<Tab value="React Native">
+
+```typescript
+import { Measure } from '@measuresh/react-native';
+
+const span = Measure.startSpan({ name: "http" });
+const key = Measure.getTraceParentHeaderKey();
+const value = Measure.getTraceParentHeaderValue({ span });
+```
+
+</Tab>
+<Tab value="Kotlin Multiplatform">
+
+```kotlin
+import sh.measure.kmp.Measure
+
+val span = Measure.startSpan("http")
+val key = Measure.getTraceParentHeaderKey()
+val value = Measure.getTraceParentHeaderValue(span)
+```
+
+</Tab>
+</Tabs>
+
+## 追踪 HTTP 事件 [#track-http-events]
+
+Measure 会自动追踪 Android 上的 OkHttp 请求。引入 `measure_dio` 包后，也能自动追踪 Flutter 上的 Dio 请求。其他 HTTP 客户端的请求可用 `trackHttpEvent` 记录。请使用 `getCurrentTime` 获取开始和结束时间，避免时钟偏差。
+
+<Tabs groupId="platform" items={["Android", "iOS", "Flutter", "React Native", "Kotlin Multiplatform"]} persist>
+<Tab value="Android">
+
+```kotlin
+import sh.measure.android.Measure
+
+val startTime = Measure.getCurrentTime()
+// make the request
+val endTime = Measure.getCurrentTime()
+
+Measure.trackHttpEvent(
+    url = "https://api.example.com/users",
+    method = "GET",
+    startTime = startTime,
+    endTime = endTime,
+    statusCode = 200,
+)
+```
+
+</Tab>
+<Tab value="iOS">
+
+```swift
+import Measure
+
+let startTime = UInt64(Measure.getCurrentTime())
+// make the request
+let endTime = UInt64(Measure.getCurrentTime())
+
+Measure.trackHttpEvent(
+    url: "https://api.example.com/users",
+    method: "GET",
+    startTime: startTime,
+    endTime: endTime,
+    statusCode: 200
+)
+```
+
+</Tab>
+<Tab value="Flutter">
+
+```dart
+import 'package:measure_flutter/measure_flutter.dart';
+
+final startTime = Measure.instance.getCurrentTime();
+// make the request
+final endTime = Measure.instance.getCurrentTime();
+
+Measure.instance.trackHttpEvent(
+  url: "https://api.example.com/users",
+  method: HttpMethod.get,
+  startTime: startTime,
+  endTime: endTime,
+  statusCode: 200,
+);
+```
+
+</Tab>
+<Tab value="React Native">
+
+```typescript
+import { Measure } from '@measuresh/react-native';
+
+const startTime = Measure.getCurrentTime();
+// make the request
+const endTime = Measure.getCurrentTime();
+
+Measure.trackHttpEvent({
+  url: "https://api.example.com/users",
+  method: "GET",
+  startTime,
+  endTime,
+  statusCode: 200,
+});
+```
+
+</Tab>
+<Tab value="Kotlin Multiplatform">
+
+```kotlin
+import sh.measure.kmp.Measure
+
+val startTime = Measure.getCurrentTime()
+// make the request
+val endTime = Measure.getCurrentTime()
+
+Measure.trackHttpEvent(
+    url = "https://api.example.com/users",
+    method = "GET",
+    startTime = startTime,
+    endTime = endTime,
+    statusCode = 200,
+)
+```
+
+</Tab>
+</Tabs>
+
+## 追踪问题报告 [#track-bug-reports]
+
+让用户在应用内反馈问题。只需调用一个方法即可打开问题报告界面，也可以在自定义界面中通过 `trackBugReport` 提交报告。描述最长为 4000 个字符，最多可添加 5 个附件。可以使用 `captureScreenshot` 附加截图，也可以通过摇动设备触发问题反馈。
+
+### 打开问题报告页面 [#open-bug-report-screen]
+
+<Tabs groupId="platform" items={["Android", "iOS", "Flutter", "React Native", "Kotlin Multiplatform"]} persist>
+<Tab value="Android">
+
+```kotlin
+import sh.measure.android.Measure
+
+Measure.launchBugReportActivity(takeScreenshot = true)
+```
+
+</Tab>
+<Tab value="iOS">
+
+```swift
+import Measure
+
+Measure.launchBugReport(takeScreenshot: true)
+```
+
+</Tab>
+<Tab value="Flutter">
+
+显示问题报告组件，通常将它作为新页面压入导航栈。
+
+```dart
+import 'package:flutter/material.dart';
+import 'package:measure_flutter/measure_flutter.dart';
+
+Navigator.of(context).push(
+  MaterialPageRoute<Widget>(
+    builder: (context) => Measure.instance.createBugReportWidget(),
+  ),
+);
+```
+
+</Tab>
+<Tab value="React Native">
+
+```typescript
+import { Measure } from '@measuresh/react-native';
+
+Measure.launchBugReport({ takeScreenshot: true });
+```
+
+</Tab>
+<Tab value="Kotlin Multiplatform">
+
+```kotlin
+import sh.measure.kmp.Measure
+
+Measure.launchBugReport(takeScreenshot = true)
+```
+
+</Tab>
+</Tabs>
+
+### 提交问题报告 [#track-a-bug-report]
+
+自定义问题报告流程，并通过 `trackBugReport` 提交。
+
+<Tabs groupId="platform" items={["Android", "iOS", "Flutter", "React Native", "Kotlin Multiplatform"]} persist>
+<Tab value="Android">
+
+```kotlin
+import sh.measure.android.Measure
+
+Measure.trackBugReport(description = "Cart items disappear after reopening the app")
+```
+
+</Tab>
+<Tab value="iOS">
+
+```swift
+import Measure
+
+Measure.trackBugReport(description: "Cart items disappear after reopening the app")
+```
+
+</Tab>
+<Tab value="Flutter">
+
+```dart
+import 'package:measure_flutter/measure_flutter.dart';
+
+Measure.instance.trackBugReport(
+  description: "Cart items disappear after reopening the app",
+  attachments: [],
+  attributes: {},
+);
+```
+
+</Tab>
+<Tab value="React Native">
+
+```typescript
+import { Measure } from '@measuresh/react-native';
+
+Measure.trackBugReport({ description: "Cart items disappear after reopening the app" });
+```
+
+</Tab>
+<Tab value="Kotlin Multiplatform">
+
+```kotlin
+import sh.measure.kmp.Measure
+
+Measure.trackBugReport(description = "Cart items disappear after reopening the app")
+```
+
+</Tab>
+</Tabs>
+
+### 添加自定义属性 [#add-custom-attributes-4]
+
+为报告附加元数据。打开问题报告界面或从自定义界面提交报告时，都可以传入自定义属性。有关允许使用的键和值，请参见[自定义属性限制](#custom-attribute-limits)。
+
+<Tabs groupId="platform" items={["Android", "iOS", "Flutter", "React Native", "Kotlin Multiplatform"]} persist>
+<Tab value="Android">
+
+```kotlin
+import sh.measure.android.Measure
+import sh.measure.android.attributes.AttributesBuilder
+
+val attributes = AttributesBuilder().put("screen", "Cart").build()
+
+Measure.launchBugReportActivity(takeScreenshot = true, attributes = attributes)
+Measure.trackBugReport(description = "...", attributes = attributes)
+```
+
+</Tab>
+<Tab value="iOS">
+
+```swift
+import Measure
+
+let attributes: [String: AttributeValue] = ["screen": .string("Cart")]
+
+Measure.launchBugReport(takeScreenshot: true, attributes: attributes)
+Measure.trackBugReport(description: "...", attributes: attributes)
+```
+
+</Tab>
+<Tab value="Flutter">
+
+```dart
+import 'package:measure_flutter/measure_flutter.dart';
+
+final attributes = AttributeBuilder().add("screen", "Cart").build();
+
+Measure.instance.createBugReportWidget(attributes: attributes);
+Measure.instance.trackBugReport(description: "...", attachments: [], attributes: attributes);
+```
+
+</Tab>
+<Tab value="React Native">
+
+```typescript
+import { Measure } from '@measuresh/react-native';
+
+Measure.launchBugReport({ takeScreenshot: true, attributes: { screen: "Cart" } });
+Measure.trackBugReport({ description: "...", attributes: { screen: "Cart" } });
+```
+
+</Tab>
+<Tab value="Kotlin Multiplatform">
+
+```kotlin
+import sh.measure.kmp.Measure
+import sh.measure.kmp.attributes.AttributesBuilder
+
+val attributes = AttributesBuilder().put("screen", "Cart").build()
+
+Measure.launchBugReport(takeScreenshot = true, attributes = attributes)
+Measure.trackBugReport(description = "...", attributes = attributes)
+```
+
+</Tab>
+</Tabs>
+
+### 摇一摇反馈 [#shake-to-report]
+
+注册摇动事件处理器，用户即可通过摇动设备打开问题报告界面。传入空处理器（null）即可禁用此功能。
+
+<Tabs groupId="platform" items={["Android", "iOS", "Flutter", "React Native", "Kotlin Multiplatform"]} persist>
+<Tab value="Android">
+
+```kotlin
+import sh.measure.android.Measure
+import sh.measure.android.bugreport.MsrShakeListener
+
+Measure.setShakeListener(object : MsrShakeListener {
+    override fun onShake() {
+        Measure.launchBugReportActivity()
+    }
+})
+```
+
+</Tab>
+<Tab value="iOS">
+
+```swift
+import Measure
+
+Measure.onShake {
+    Measure.launchBugReport()
+}
+```
+
+</Tab>
+<Tab value="Flutter">
+
+```dart
+import 'package:measure_flutter/measure_flutter.dart';
+
+Measure.instance.setShakeListener(() {
+  // open the bug report widget
+});
+```
+
+</Tab>
+<Tab value="React Native">
+
+```typescript
+import { Measure } from '@measuresh/react-native';
+
+Measure.onShake({ handler: () => {
+  Measure.launchBugReport();
+} });
+```
+
+</Tab>
+<Tab value="Kotlin Multiplatform">
+
+```kotlin
+import sh.measure.kmp.Measure
+
+Measure.setShakeListener {
+    Measure.launchBugReport()
+}
+```
+
+</Tab>
+</Tabs>
+
+## 追踪日志 [#track-logs]
+
+使用 `logDebug`、`logInfo`、`logWarning`、`logError` 或 `logFatal` 按五种严重级别之一记录日志。日志会显示在会话回放中，为调试提供上下文。正文超过 1000 个字符时会被截断。
+
+### 记录一条日志 [#track-a-log]
+
+<Tabs groupId="platform" items={["Android", "iOS", "Flutter", "React Native", "Kotlin Multiplatform"]} persist>
+<Tab value="Android">
+
+```kotlin
+import sh.measure.android.Measure
+
+Measure.logDebug("Cache miss for key user_42")
+Measure.logInfo("User signed in")
+Measure.logWarning("Payment failed, retrying")
+Measure.logError("Checkout request failed")
+Measure.logFatal("Unrecoverable database error")
+```
+
+</Tab>
+<Tab value="iOS">
+
+```swift
+import Measure
+
+Measure.logDebug("Cache miss for key user_42")
+Measure.logInfo("User signed in")
+Measure.logWarning("Payment failed, retrying")
+Measure.logError("Checkout request failed")
+Measure.logFatal("Unrecoverable database error")
+```
+
+</Tab>
+<Tab value="Flutter">
+
+```dart
+import 'package:measure_flutter/measure_flutter.dart';
+
+Measure.instance.logDebug("Cache miss for key user_42");
+Measure.instance.logInfo("User signed in");
+Measure.instance.logWarning("Payment failed, retrying");
+Measure.instance.logError("Checkout request failed");
+Measure.instance.logFatal("Unrecoverable database error");
+```
+
+</Tab>
+<Tab value="React Native">
+
+```typescript
+import { Measure } from '@measuresh/react-native';
+
+Measure.logDebug({ body: "Cache miss for key user_42" });
+Measure.logInfo({ body: "User signed in" });
+Measure.logWarning({ body: "Payment failed, retrying" });
+Measure.logError({ body: "Checkout request failed" });
+Measure.logFatal({ body: "Unrecoverable database error" });
+```
+
+</Tab>
+<Tab value="Kotlin Multiplatform">
+
+```kotlin
+import sh.measure.kmp.Measure
+
+Measure.logDebug("Cache miss for key user_42")
+Measure.logInfo("User signed in")
+Measure.logWarning("Payment failed, retrying")
+Measure.logError("Checkout request failed")
+Measure.logFatal("Unrecoverable database error")
+```
+
+</Tab>
+</Tabs>
+
+### 添加自定义属性 [#add-custom-attributes-5]
+
+有关允许使用的键和值，请参见[自定义属性限制](#custom-attribute-limits)。
+
+<Tabs groupId="platform" items={["Android", "iOS", "Flutter", "React Native", "Kotlin Multiplatform"]} persist>
+<Tab value="Android">
+
+```kotlin
+import sh.measure.android.Measure
+import sh.measure.android.attributes.AttributesBuilder
+
+val attributes = AttributesBuilder().put("screen", "Checkout").build()
+Measure.logWarning("Payment failed", attributes)
+```
+
+</Tab>
+<Tab value="iOS">
+
+```swift
+import Measure
+
+Measure.logWarning("Payment failed", attributes: ["screen": .string("Checkout")])
+```
+
+</Tab>
+<Tab value="Flutter">
+
+```dart
+import 'package:measure_flutter/measure_flutter.dart';
+
+final attributes = AttributeBuilder().add("screen", "Checkout").build();
+Measure.instance.logWarning("Payment failed", attributes: attributes);
+```
+
+</Tab>
+<Tab value="React Native">
+
+```typescript
+import { Measure } from '@measuresh/react-native';
+
+Measure.logWarning({ body: "Payment failed", attributes: { screen: "Checkout" } });
+```
+
+</Tab>
+<Tab value="Kotlin Multiplatform">
+
+```kotlin
+import sh.measure.kmp.Measure
+import sh.measure.kmp.attributes.AttributesBuilder
+
+val attributes = AttributesBuilder().put("screen", "Checkout").build()
+Measure.logWarning("Payment failed", attributes)
+```
+
+</Tab>
+</Tabs>
+
+## 标识用户 [#identify-users]
+
+设置用户 ID，以便调试时将会话与用户关联。应用重启后 ID 仍会保留。请在用户退出登录时清除。
+
+<Callout type="warn">
+
+用户 ID 应使用经过哈希或匿名化处理的值，避免包含邮箱、电话号码等个人身份信息（PII）。
+
+</Callout>
+
+<Tabs groupId="platform" items={["Android", "iOS", "Flutter", "React Native", "Kotlin Multiplatform"]} persist>
+<Tab value="Android">
+
+```kotlin
+import sh.measure.android.Measure
+
+Measure.setUserId("user-id")
+Measure.clearUserId()
+```
+
+</Tab>
+<Tab value="iOS">
+
+```swift
+import Measure
+
+Measure.setUserId("user-id")
+Measure.clearUserId()
+```
+
+</Tab>
+<Tab value="Flutter">
+
+```dart
+import 'package:measure_flutter/measure_flutter.dart';
+
+await Measure.instance.setUserId("user-id");
+await Measure.instance.clearUserId();
+```
+
+</Tab>
+<Tab value="React Native">
+
+```typescript
+import { Measure } from '@measuresh/react-native';
+
+Measure.setUserId({ userId: "user-id" });
+Measure.clearUserId();
+```
+
+</Tab>
+<Tab value="Kotlin Multiplatform">
+
+```kotlin
+import sh.measure.kmp.Measure
+
+Measure.setUserId("user-id")
+Measure.clearUserId()
+```
+
+</Tab>
+</Tabs>
+
+## 获取会话 ID [#get-session-id]
+
+读取当前会话 ID，将应用数据与 Measure 会话关联。如果 SDK 尚未初始化，则返回 `null`。
+
+<Tabs groupId="platform" items={["Android", "iOS", "Flutter", "React Native", "Kotlin Multiplatform"]} persist>
+<Tab value="Android">
+
+```kotlin
+import sh.measure.android.Measure
+
+val sessionId: String? = Measure.getSessionId()
+```
+
+</Tab>
+<Tab value="iOS">
+
+```swift
+import Measure
+
+let sessionId: String? = Measure.getSessionId()
+```
+
+</Tab>
+<Tab value="Flutter">
+
+```dart
+import 'package:measure_flutter/measure_flutter.dart';
+
+final String? sessionId = await Measure.instance.getSessionId();
+```
+
+</Tab>
+<Tab value="React Native">
+
+```typescript
+import { Measure } from '@measuresh/react-native';
+
+const sessionId: string | null = await Measure.getSessionId();
+```
+
+</Tab>
+<Tab value="Kotlin Multiplatform">
+
+```kotlin
+import sh.measure.kmp.Measure
+
+val sessionId: String? = Measure.getSessionId()
+```
+
+</Tab>
+</Tabs>
+
+## 获取当前时间 [#get-current-time]
+
+从单调时钟读取自 Unix 纪元起的毫秒数。将它用于事件、Span 和 HTTP 时间戳，可避免时钟偏差。
+
+<Tabs groupId="platform" items={["Android", "iOS", "Flutter", "React Native", "Kotlin Multiplatform"]} persist>
+<Tab value="Android">
+
+```kotlin
+import sh.measure.android.Measure
+
+val currentTime: Long = Measure.getCurrentTime()
+```
+
+</Tab>
+<Tab value="iOS">
+
+```swift
+import Measure
+
+let currentTime: Int64 = Measure.getCurrentTime()
+```
+
+</Tab>
+<Tab value="Flutter">
+
+```dart
+import 'package:measure_flutter/measure_flutter.dart';
+
+final int currentTime = Measure.instance.getCurrentTime();
+```
+
+</Tab>
+<Tab value="React Native">
+
+```typescript
+import { Measure } from '@measuresh/react-native';
+
+const currentTime: number = Measure.getCurrentTime();
+```
+
+</Tab>
+<Tab value="Kotlin Multiplatform">
+
+```kotlin
+import sh.measure.kmp.Measure
+
+val currentTime: Long = Measure.getCurrentTime()
+```
+
+</Tab>
+</Tabs>
+
+## 遮罩 SwiftUI 视图 [#mask-swiftui-views]
+
+由于无法逐个检查 SwiftUI 视图，无论[遮罩级别](/docs/adaptive-capture#screenshot-mask-level)如何，截图默认都会遮罩所有 SwiftUI 内容。可以使用 `.msrUnmask()` 显示不含敏感信息的视图。对自动检测遗漏的视图，例如 `List` 之外独立的 `Text`，可使用 `.msrMask()` 强制遮罩。
+
+```swift
+import Measure
+
+VStack {
+    Text("Order confirmed")
+        .msrUnmask()
+    Text(cardNumber)
+        .msrMask()
+}
+```
+
+## 遮罩 Flutter 组件 [#mask-flutter-widgets]
+
+截图会根据[遮罩级别](/docs/adaptive-capture#screenshot-mask-level)自动遮罩 Flutter 的文本、输入和图片组件。启用 `obscureText` 或使用密码、邮箱、电话键盘类型的 `TextField` 始终会被遮罩。对自动检测遗漏的内容，例如显示敏感数据的自绘组件，可用 `MsrMask` 包裹。这样无论遮罩级别如何，该区域都会被遮盖。
+
+```dart
+import 'package:measure_flutter/measure_flutter.dart';
+
+MsrMask(
+  child: AccountBalance(amount: balance),
+)
+```
+
+## 自定义属性限制 [#custom-attribute-limits]
+
+自定义属性是附加到事件、Span、日志、问题报告、页面浏览和错误上的键值对。所有场景均遵循以下规则。
+
+- 键为字符串，最长 256 个字符。
+- 键只能包含字母、数字、连字符和下划线。
+- 值可以是字符串、整数、长整数、双精度浮点数、单精度浮点数或布尔值。React Native 上的值可以是字符串、数字或布尔值。
+- 字符串值最长为 256 个字符。

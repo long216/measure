@@ -1,0 +1,312 @@
+---
+title: "问题报告"
+seoTitle: "在 Android、iOS、Flutter、React Native 和 Kotlin Multiplatform 应用内提交问题报告"
+description: "让用户在应用内提交带截图的问题报告。"
+---
+
+通过 Measure，用户可以直接在应用内提交问题报告，你也能第一时间了解用户遇到的问题。
+
+每份报告最多可包含 5 张截图，用户可输入最长 4,000 个字符的问题描述。截图沿用 Measure 的[截图遮罩级别](/docs/adaptive-capture#screenshot-mask-level)，避免泄露敏感内容。
+
+## 打开问题报告页面 [#launch-the-bug-report-screen]
+
+每个 SDK 都内置原生问题报告界面。打开时会自动截取当前屏幕，用户还可以在发送前添加更多截图。只需调用一次即可打开该界面。
+
+<Tabs groupId="platform" items={["Android", "iOS", "Flutter", "React Native", "Kotlin Multiplatform"]} persist>
+<Tab value="Android">
+
+```kotlin
+import sh.measure.android.Measure
+
+Measure.launchBugReportActivity(takeScreenshot = true)
+```
+
+</Tab>
+<Tab value="iOS">
+
+```swift
+import Measure
+
+Measure.launchBugReport(takeScreenshot: true)
+```
+
+</Tab>
+<Tab value="Flutter">
+
+在 Flutter 中，问题报告页面是一个组件，通常通过推入新路由来打开。
+
+```dart
+import 'package:flutter/material.dart';
+import 'package:measure_flutter/measure_flutter.dart';
+
+Navigator.of(context).push(
+  MaterialPageRoute<Widget>(
+    builder: (context) => Measure.instance.createBugReportWidget(),
+  ),
+);
+```
+
+</Tab>
+<Tab value="React Native">
+
+```typescript
+import { Measure } from '@measuresh/react-native';
+
+Measure.launchBugReport({ takeScreenshot: true });
+```
+
+</Tab>
+<Tab value="Kotlin Multiplatform">
+
+```kotlin
+import sh.measure.kmp.Measure
+
+Measure.launchBugReport(takeScreenshot = true)
+```
+
+</Tab>
+</Tabs>
+
+在 Android 和 iOS 上，你可以[自定义页面主题](/docs/bug-reports/theming)，使界面风格与应用一致。
+
+<Tabs groupId="platform" items={["Android", "iOS", "Flutter", "React Native", "Kotlin Multiplatform"]} persist>
+<Tab value="Android">
+
+| 深色模式 | 浅色模式 |
+|:---------------------------------------------------------------:|:----------------------------------------------------------------:|
+| <img src="/docs/assets/android-bug-report-dark.webp" width="312" alt="Android 深色模式下的问题报告页面" style={{ display: "block", margin: "0 auto" }} /> | <img src="/docs/assets/android-bug-report-light.webp" width="312" alt="Android 浅色模式下的问题报告页面" style={{ display: "block", margin: "0 auto" }} /> |
+
+</Tab>
+<Tab value="iOS">
+
+| 深色模式 | 浅色模式 |
+|:-----------------------------------------------------------:|:------------------------------------------------------------:|
+| <img src="/docs/assets/ios-bug-report-dark.webp" width="312" alt="iOS 深色模式下的问题报告页面" style={{ display: "block", margin: "0 auto" }} /> | <img src="/docs/assets/ios-bug-report-light.webp" width="312" alt="iOS 浅色模式下的问题报告页面" style={{ display: "block", margin: "0 auto" }} /> |
+
+</Tab>
+<Tab value="Flutter">
+
+| 深色模式 | 浅色模式 |
+|:----------------------------------------------------------------:|:------------------------------------------------------------------:|
+| <img src="/docs/assets/flutter-ios-bug-report-dark.webp" width="312" alt="Flutter 深色模式下的问题报告页面" style={{ display: "block", margin: "0 auto" }} /> | <img src="/docs/assets/flutter-ios-bug-report-light.webp" width="312" alt="Flutter 浅色模式下的问题报告页面" style={{ display: "block", margin: "0 auto" }} /> |
+
+</Tab>
+<Tab value="React Native">
+
+React Native 使用相同的原生 SDK，界面与 Android 和 iOS 选项卡中所示的一致。
+
+</Tab>
+<Tab value="Kotlin Multiplatform">
+
+Kotlin Multiplatform 使用相同的原生 SDK，界面与 Android 和 iOS 选项卡中所示的一致。
+
+</Tab>
+</Tabs>
+
+## 摇一摇反馈问题 [#shake-to-report]
+
+用户还可以在应用内的任意位置摇动设备，打开问题报告页面。注册摇动事件处理程序即可启用此功能。
+
+<Tabs groupId="platform" items={["Android", "iOS", "Flutter", "React Native", "Kotlin Multiplatform"]} persist>
+<Tab value="Android">
+
+```kotlin
+import sh.measure.android.Measure
+import sh.measure.android.bugreport.MsrShakeListener
+
+Measure.setShakeListener(object : MsrShakeListener {
+    override fun onShake() {
+        Measure.launchBugReportActivity()
+    }
+})
+```
+
+</Tab>
+<Tab value="iOS">
+
+```swift
+import Measure
+
+Measure.onShake {
+    Measure.launchBugReport()
+}
+```
+
+</Tab>
+<Tab value="Flutter">
+
+```dart
+import 'package:measure_flutter/measure_flutter.dart';
+
+Measure.instance.setShakeListener(() {
+  // open the bug report widget
+});
+```
+
+</Tab>
+<Tab value="React Native">
+
+```typescript
+import { Measure } from '@measuresh/react-native';
+
+Measure.onShake({ handler: () => {
+  Measure.launchBugReport();
+} });
+```
+
+</Tab>
+<Tab value="Kotlin Multiplatform">
+
+```kotlin
+import sh.measure.kmp.Measure
+
+Measure.setShakeListener {
+    Measure.launchBugReport()
+}
+```
+
+</Tab>
+</Tabs>
+
+将处理程序设为 null 即可关闭摇一摇反馈功能。
+
+## 会话回放 [#session-replay]
+
+每份问题报告都附带会话回放。回放按时间顺序列出提交报告前打开的页面、点击、网络请求、错误和日志，帮助你准确还原用户在反馈问题前的操作。
+
+默认回放范围为提交报告前的 5 分钟。你可以在控制台的[自适应采集](/docs/adaptive-capture#bug-reports)中调整回放时长。
+
+## 自定义属性 [#custom-attributes]
+
+为报告附加自定义属性，可以记录有助于问题分类和排查的上下文，例如用户套餐、订单 ID 或所在页面。随后，你可以在控制台按这些属性筛选和分组。无论使用内置问题报告界面，还是在自建界面中调用 `trackBugReport`，都可以附加属性。
+
+<Tabs groupId="platform" items={["Android", "iOS", "Flutter", "React Native", "Kotlin Multiplatform"]} persist>
+<Tab value="Android">
+
+```kotlin
+import sh.measure.android.Measure
+import sh.measure.android.attributes.AttributesBuilder
+
+val attributes = AttributesBuilder().put("screen", "Cart").build()
+
+Measure.launchBugReportActivity(takeScreenshot = true, attributes = attributes)
+Measure.trackBugReport(description = "...", attributes = attributes)
+```
+
+</Tab>
+<Tab value="iOS">
+
+```swift
+import Measure
+
+let attributes: [String: AttributeValue] = ["screen": .string("Cart")]
+
+Measure.launchBugReport(takeScreenshot: true, attributes: attributes)
+Measure.trackBugReport(description: "...", attributes: attributes)
+```
+
+</Tab>
+<Tab value="Flutter">
+
+```dart
+import 'package:measure_flutter/measure_flutter.dart';
+
+final attributes = AttributeBuilder().add("screen", "Cart").build();
+
+Measure.instance.createBugReportWidget(attributes: attributes);
+Measure.instance.trackBugReport(description: "...", attachments: [], attributes: attributes);
+```
+
+</Tab>
+<Tab value="React Native">
+
+```typescript
+import { Measure } from '@measuresh/react-native';
+
+Measure.launchBugReport({ takeScreenshot: true, attributes: { screen: "Cart" } });
+Measure.trackBugReport({ description: "...", attributes: { screen: "Cart" } });
+```
+
+</Tab>
+<Tab value="Kotlin Multiplatform">
+
+```kotlin
+import sh.measure.kmp.Measure
+import sh.measure.kmp.attributes.AttributesBuilder
+
+val attributes = AttributesBuilder().put("screen", "Cart").build()
+
+Measure.launchBugReport(takeScreenshot = true, attributes = attributes)
+Measure.trackBugReport(description = "...", attributes = attributes)
+```
+
+</Tab>
+</Tabs>
+
+允许使用的键和值见[自定义属性限制](/docs/api-reference#custom-attribute-limits)。
+
+## 构建自定义界面 [#build-your-own-ui]
+
+如果已有问题报告界面，或者想自行设计与应用风格一致的界面，可以通过 `trackBugReport` 提交报告。描述最长为 4,000 个字符，最多可添加 5 个附件。
+
+<Tabs groupId="platform" items={["Android", "iOS", "Flutter", "React Native", "Kotlin Multiplatform"]} persist>
+<Tab value="Android">
+
+```kotlin
+import sh.measure.android.Measure
+
+Measure.trackBugReport(description = "Cart items disappear after reopening the app")
+```
+
+</Tab>
+<Tab value="iOS">
+
+```swift
+import Measure
+
+Measure.trackBugReport(description: "Cart items disappear after reopening the app")
+```
+
+</Tab>
+<Tab value="Flutter">
+
+```dart
+import 'package:measure_flutter/measure_flutter.dart';
+
+Measure.instance.trackBugReport(
+  description: "Cart items disappear after reopening the app",
+  attachments: [],
+  attributes: {},
+);
+```
+
+</Tab>
+<Tab value="React Native">
+
+```typescript
+import { Measure } from '@measuresh/react-native';
+
+Measure.trackBugReport({ description: "Cart items disappear after reopening the app" });
+```
+
+</Tab>
+<Tab value="Kotlin Multiplatform">
+
+```kotlin
+import sh.measure.kmp.Measure
+
+Measure.trackBugReport(description = "Cart items disappear after reopening the app")
+```
+
+</Tab>
+</Tabs>
+
+## 配置 [#configuration]
+
+你可以通过[自适应采集](/docs/adaptive-capture)远程配置问题报告，无需发布新版本即可更改采集内容。
+
+| 选项 | 默认值 | 说明 |
+|---|---|---|
+| **会话回放时长** | 5 分钟 | 回放可追溯到报告提交前多久。 |
+
+设置详情见[问题报告](/docs/adaptive-capture#bug-reports)。

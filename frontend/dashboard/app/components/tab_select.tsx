@@ -1,3 +1,4 @@
+import { useTranslate } from "@/app/i18n/provider";
 import React from "react";
 
 export enum TabSize {
@@ -20,6 +21,7 @@ const TabSelect: React.FC<TabSelectProps> = ({
   onChangeSelected,
   className = "",
 }) => {
+  const tr = useTranslate();
   const selectItem = (item: string) => {
     onChangeSelected?.(item);
   };
@@ -48,7 +50,7 @@ const TabSelect: React.FC<TabSelectProps> = ({
           }
         `}
         >
-          {item}
+          {tr(item)}
         </button>
       ))}
     </div>

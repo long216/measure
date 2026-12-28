@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import React, {
   useCallback,
   useLayoutEffect,
@@ -79,6 +80,8 @@ const TraceWaterfall: React.FC<TraceWaterfallProps> = ({
   sessionReplayNode,
   demo = false,
 }) => {
+  const tr = useTranslate();
+
   const prepared = useMemo(() => prepareTrace(inputTrace), [inputTrace]);
   const traceDurationMs = Math.max(inputTrace.duration, 1);
 
@@ -391,7 +394,7 @@ const TraceWaterfall: React.FC<TraceWaterfallProps> = ({
 
             {visibleSpans.length === 0 && (
               <p className="px-4 py-6 text-xs text-muted-foreground">
-                No spans match the current filters.
+                {tr("No spans match the current filters.")}
               </p>
             )}
 

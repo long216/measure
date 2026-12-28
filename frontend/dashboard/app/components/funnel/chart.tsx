@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
+
 import { type FunnelCustomLayerProps, ResponsiveFunnel } from "@nivo/funnel";
 import { Fragment } from "react";
 import type { FunnelConversion } from "../../api/api_calls";
@@ -25,6 +27,7 @@ function StepTooltip({
   index: number;
   color: string;
 }) {
+  const tr = useTranslate();
   const { steps } = conversion;
   const step = steps[index];
   const previous = index === 0 ? null : steps[index - 1];
@@ -67,7 +70,7 @@ function StepTooltip({
       <div className="grid grid-cols-[auto_auto] gap-x-6 gap-y-1.5 px-4 py-3">
         {rows.map((row) => (
           <Fragment key={row.label}>
-            <span className="text-muted-foreground">{row.label}</span>
+            <span className="text-muted-foreground">{tr(row.label)}</span>
             <span className={`text-right tabular-nums ${row.className ?? ""}`}>
               {row.value}
             </span>

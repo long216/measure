@@ -1,5 +1,7 @@
 "use client";
 
+import { deviceLabel, networkLabel } from "@/app/i18n/telemetry";
+import { useLocale, useTranslate } from "@/app/i18n/provider";
 import { buttonVariants } from "@/app/components/button_variants";
 import { Skeleton } from "@/app/components/skeleton";
 import TraceWaterfall from "@/app/components/trace/waterfall";
@@ -29,6 +31,9 @@ export default function TraceDetails({
   demo = false,
   hideDemoTitle = false,
 }: TraceDetailsProps) {
+  const locale = useLocale();
+  const tr = useTranslate();
+
   const { data: trace, status: traceStatus } = useTraceQuery(
     demo ? "" : params.appId,
     demo ? "" : params.traceId,
@@ -40,7 +45,7 @@ export default function TraceDetails({
   return (
     <div className="flex flex-col items-start">
       <p className="font-display text-4xl">
-        {demo ? (hideDemoTitle ? "" : "Performance Traces") : ""}
+        {demo ? (hideDemoTitle ? "" : tr("Performance Traces")) : ""}
       </p>
       <div className="py-2" />
 
@@ -65,7 +70,7 @@ export default function TraceDetails({
 
       {displayStatus === "error" && (
         <p className="font-body text-sm">
-          Error fetching trace, please refresh page to try again
+          {tr("Error fetching trace, please refresh page to try again")}
         </p>
       )}
 
@@ -87,21 +92,49 @@ export default function TraceDetails({
                     : PillType.StatusUnset;
               return <Pill type={type} />;
             })()}
-            <Pill
-              tooltip
-            >{`User ID: ${displayTrace.user_id !== "" ? displayTrace.user_id : "N/A"}`}</Pill>
-            <Pill
-              tooltip
-            >{`Start Time: ${formatDateToHumanReadableDateTime(displayTrace.start_time)}`}</Pill>
-            <Pill
-              tooltip
-            >{`Duration: ${formatMillisToHumanReadable(displayTrace.duration)}`}</Pill>
-            <Pill tooltip>{`Spans: ${displayTrace.spans?.length ?? 0}`}</Pill>
-            <Pill
-              tooltip
-            >{`Device: ${displayTrace.device_manufacturer + displayTrace.device_model}`}</Pill>
-            <Pill tooltip>{`App version: ${displayTrace.app_version}`}</Pill>
-            <Pill tooltip>{`Network type: ${displayTrace.network_type}`}</Pill>
+            <Pill tooltip>
+              {tr(
+                "User ID: {0}",
+                displayTrace.user_id !== "" ? displayTrace.user_id : "N/A",
+              )}
+            </Pill>
+            <Pill tooltip>
+              {tr(
+                "Start Time: {0}",
+                formatDateToHumanReadableDateTime(
+                  displayTrace.start_time,
+                  locale,
+                ),
+              )}
+            </Pill>
+            <Pill tooltip>
+              {tr(
+                "Duration: {0}",
+                formatMillisToHumanReadable(displayTrace.duration),
+              )}
+            </Pill>
+            <Pill tooltip>
+              {tr("Spans: {0}", displayTrace.spans?.length ?? 0)}
+            </Pill>
+            <Pill tooltip>
+              {tr(
+                "Device: {0}",
+                deviceLabel(
+                  displayTrace.device_manufacturer,
+                  displayTrace.device_model,
+                  tr,
+                ),
+              )}
+            </Pill>
+            <Pill tooltip>
+              {tr("App version: {0}", displayTrace.app_version)}
+            </Pill>
+            <Pill tooltip>
+              {tr(
+                "Network type: {0}",
+                networkLabel(displayTrace.network_type, tr),
+              )}
+            </Pill>
           </div>
           <TraceWaterfall
             inputTrace={displayTrace}
@@ -114,7 +147,7 @@ export default function TraceDetails({
                     "font-display select-none",
                   )}
                 >
-                  View Session Replay
+                  {tr("View Session Replay")}
                 </div>
               ) : displayTrace.has_replay ? (
                 <Link
@@ -123,7 +156,7 @@ export default function TraceDetails({
                     buttonVariants({ variant: "outline", size: "sm" }),
                   )}
                 >
-                  View Session Replay
+                  {tr("View Session Replay")}
                 </Link>
               ) : null
             }

@@ -161,7 +161,7 @@ describe("isDynamic", () => {
   });
 
   it("returns true for optional catch-all segment", () => {
-    expect(isDynamic("/docs/[[...slug]]")).toBe(true);
+    expect(isDynamic("/docs/[locale]/[[...slug]]")).toBe(true);
   });
 
   it("returns false for static route", () => {

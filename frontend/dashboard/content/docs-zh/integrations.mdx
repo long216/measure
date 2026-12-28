@@ -1,0 +1,44 @@
+---
+title: "集成"
+seoTitle: "为告警配置邮件和 Slack 集成"
+description: "接入邮件和 Slack 以接收告警和日报。你可以选择接收消息的 Slack 频道，并直接在 Slack 中使用 Measure Agent 调试。"
+---
+
+集成功能负责发送[告警](/docs/alerts)和日报。团队的每位成员都可以直接收到邮件，无需个人配置。连接 Slack 后，你可以将告警发送到指定频道，还可以直接在 Slack 中向 [Measure Agent](/docs/agent) 询问应用的崩溃、错误和性能情况。
+
+## 邮件 [#email]
+
+团队所有成员都会收到团队应用的告警邮件和日报。每位成员都可以在控制台的“**通知**”页面单独开启或关闭各类告警。所有通知默认开启。
+
+## Slack [#slack]
+
+连接 Slack 后，可以在所选频道接收告警和日报，并直接在 Slack 中使用 Measure Agent 调试。
+
+### 连接工作区 [#connect-your-workspace]
+
+前往控制台的“**团队**”设置页面，点击“**添加到 Slack**”。系统将启动 OAuth 流程，为你的工作区授权 Measure Slack 应用。
+
+连接后，点击“**发送测试告警**”验证连接是否正常。这会向所有已订阅的频道发送一条测试消息。
+
+### 设置告警 [#set-up-alerts]
+
+使用 Measure 机器人管理接收告警和日报的频道。
+
+* **订阅频道**。将 Measure 机器人邀请到频道，然后在该频道运行 `/subscribe-alerts`。可订阅的频道数量不限。
+* **取消频道订阅**。在对应频道运行 `/stop-alerts`。
+* **查看已订阅的频道**。在任一已添加机器人的频道中运行 `/list-alert-channels`。
+
+如需一次性停止所有 Slack 告警，请在“**团队**”设置页面关闭 Slack 集成开关。频道订阅会保留，重新启用后将恢复推送。
+
+### 使用 Measure Agent 调试 [#debug-with-measure-agent]
+
+连接后，可以直接在 Slack 中向 [Measure Agent](/docs/agent) 询问应用相关问题。将 Measure 机器人邀请到频道，然后 @ 提及它并提问，例如“@Measure 今天发生了多少次崩溃？”，也可以直接私信机器人。它会根据应用的遥测数据（崩溃、错误、会话和追踪）回答，并在后续提问中保留对话上下文。
+
+详情见[在 Slack 中调试](/docs/agent#debug-from-slack)，其中也介绍了 Slack 账号与 Measure 账号的匹配方式。
+
+## 自部署配置 [#self-hosted-setup]
+
+对于自部署实例，这两种集成都需要先完成一次性配置。
+
+* [配置 SMTP 邮件](/docs/hosting/smtp-email)，以发送告警邮件和日报。
+* 在连接工作区之前，[配置 Slack 应用](/docs/hosting/slack)。

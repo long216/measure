@@ -1,0 +1,660 @@
+---
+title: "仪表盘"
+seoTitle: "移动应用自定义仪表盘"
+description: "构建自定义可视化图表，跟踪应用特有的业务数据。"
+---
+
+你可以在仪表盘上组合和排列图块，跟踪与应用场景相关的数据。每个图块可以显示图表、表格或数值。例如，你可以跟踪本周的订单量、收入随时间的增长趋势，或按应用版本查看某条追踪的 P95 耗时。
+
+## 创建仪表盘 [#create-a-dashboard]
+
+最快的方式是让智能体通过 [MCP 服务器](/docs/mcp) 创建仪表盘。也可以打开“仪表盘”手动创建，填写名称，按需补充描述。
+
+名称和描述各限 256 个字符。所有者、管理员和开发者可以创建、编辑、删除和置顶仪表盘。查看者可以浏览仪表盘。
+
+## 添加图块 [#add-a-tile]
+
+在仪表盘中点击“**添加图块**”。填写名称，按需添加描述，然后在构建器中设置查询。点击“**运行**”预览结果，确认后保存图块。
+
+构建器会生成图块的[配置](#tile-spec)，用 JSON 定义查询和图表。下文将逐项介绍这些配置。
+
+![图块构建器](/docs/assets/dashboards-tile-builder.webp)
+
+拖动图块名称可以移动图块，拖动边角可以调整大小。
+
+图块名称和可选描述各限 256 个字符。每个仪表盘最多可添加 10 个图块。
+
+## 控件 [#controls]
+
+每个图块都提供日期范围控件。还可以添加应用版本、国家等字段作为控件，方便查看者按选定值筛选数据。
+
+“**跨图块同步共享控件**”默认开启。修改控件的值时，所有包含该控件的图块都会更新。关闭后，可以单独设置每个图块的控件。
+
+![仪表盘](/docs/assets/dashboards-dashboard.webp)
+
+## 置顶仪表盘 [#pinned-dashboards]
+
+可以在“仪表盘”页面顶部置顶最多 10 个仪表盘。每个置顶仪表盘会展示第一个图块（最靠近左上角的图块）过去 6 小时的数据。点击即可打开相应仪表盘。
+
+你可以调整置顶仪表盘的顺序。整个团队共享同一组置顶仪表盘及其顺序。
+
+![置顶仪表盘](/docs/assets/dashboards-pinned.webp)
+
+## 图块配置 [#tile-spec]
+
+图块配置是一个 JSON 对象。以下示例从至少有 10 个会话的 Android 应用版本中，选出崩溃率最高的 5 个版本，展示各自的崩溃率。
+
+```json
+{
+  "chart_type": "line_time",
+  "calculations": [
+    {
+      "name": "crashes",
+      "collection": "errors",
+      "op": "count",
+      "where": {
+        "condition": {
+          "key_name": "error_type",
+          "operator": "in",
+          "values": [{ "text": "Crash" }]
+        }
+      }
+    },
+    {
+      "name": "sessions",
+      "collection": "events",
+      "op": "count_distinct",
+      "field": "session_id"
+    }
+  ],
+  "formulas": [
+    {
+      "name": "crash_rate",
+      "expression": "$crashes / $sessions * 100",
+      "label": { "text": "%", "position": "after" },
+      "decimals": 2
+    }
+  ],
+  "filters": {
+    "condition": {
+      "key_name": "os_name",
+      "operator": "in",
+      "values": [{ "text": "android" }]
+    }
+  },
+  "breakdowns": ["version_name"],
+  "orders": [{ "by": "crash_rate", "direction": "desc" }],
+  "limit": 5,
+  "havings": [{ "by": "sessions", "operator": "gte", "value": 10 }],
+  "controls": ["country", "device_manufacturer"]
+}
+```
+
+| 键 | 必填 | 说明 |
+| --- | --- | --- |
+| `chart_type` | 是 | 图块使用的图表。参见[图表类型](#chart-types)。 |
+| `calculations` | 是 | 待计算的值。参见[计算项](#calculations)。 |
+| `formulas` | 否 | 对计算结果进行算术运算。参见[公式](#formulas)。 |
+| `filters` | 否 | 应用于每个集合中各行的条件。参见[条件](#conditions)。 |
+| `breakdowns` | 否 | 用于对数据行分组的字段。参见[分组维度](#breakdowns)。 |
+| `granularity` | 否 | 每个时间段的长度，单位为秒。参见[时间粒度](#granularity)。 |
+| `orders` | 否 | 分组的排序方式。参见[排序、数量限制与分组筛选](#orders-limit-and-havings)。 |
+| `limit` | 否 | 最多展示多少个分组。 |
+| `havings` | 否 | 针对各组计算结果的筛选条件。 |
+| `controls` | 否 | 查看者用来筛选图块数据的字段。参见[控件](#controls)。 |
+
+### 命名规则 [#names]
+
+计算项和公式的名称必须以小写字母开头，后面最多可跟 63 个小写字母、数字或下划线。分组维度使用字段名。同一份配置中的计算项、公式和分组维度不能重名。
+
+### 计算项 [#calculations]
+
+每个计算项对一个[集合](#collections-and-fields)的数据行进行聚合，支持以下键。
+
+* `name` 指定计算项名称。
+* `collection` 指定要读取的集合，例如 `errors` 或 `http`。
+* `op` 指定聚合运算。
+* `field` 指定聚合字段。除 `count` 外，所有运算都需要指定字段。
+* `where` 可选，使用当前集合中的字段设置[条件](#conditions)，筛选参与本次计算的数据行。
+* `label` 和 `decimals` 均可选。参见[标签与小数位数](#labels-and-decimals)。
+
+| 运算 | 字段 |
+| --- | --- |
+| `count` | 无需字段。统计行数。 |
+| `count_distinct` | 可计数的字段，例如 `session_id`。统计不重复值的数量。 |
+| `sum`, `avg`, `min`, `max` | 数值字段，例如 `duration`。 |
+| `p50`, `p75`, `p90`, `p95`, `p99` | 数值字段。返回对应的百分位数。 |
+
+如果数值字段带有单位（例如毫秒），计算结果也会使用该单位。`count` 和 `count_distinct` 的结果没有单位。
+
+一份配置可以跨集合计算。系统先分别聚合各个集合，再按时间段和分组维度合并结果。如果某组在一个集合中没有数据行，`count`、`count_distinct` 和 `sum` 会为该组返回 0，其他运算则不返回值。
+
+### 公式 [#formulas]
+
+公式通过算术运算组合计算项，支持以下键。
+
+* `name` 指定公式名称。
+* `expression` 可以包含数字、以 `$name` 表示的计算项、`+`、`-`、`*`、`/` 和括号，例如 `$crashes / $sessions * 100`。最长为 1000 个字符。除数为零时没有结果，图表中会留空。
+* `unit` 可选，取值为 `milliseconds` 或 `kibibytes`。其他单位可使用标签表示。
+* `label` 和 `decimals` 均可选。参见[标签与小数位数](#labels-and-decimals)。
+
+配置中包含公式时，图表只展示公式结果。
+
+### 标签与小数位数 [#labels-and-decimals]
+
+标签是随数值显示的文本，例如 `%`。标签的 `text` 必须包含 1 到 64 个字符，`position` 必须是 `before` 或 `after`。`decimals` 设置要显示的小数位数，范围为 0 到 6。带有单位但没有标签的值使用相应的单位格式，例如 `1.235s` 或 `12.3 MB`，此时 `decimals` 不生效。设置标签后，标签会取代单位格式，数值按 `decimals` 指定的小数位数显示，标签则出现在数值之前或之后。既无单位也无标签的值同样使用 `decimals`。
+
+### 条件 [#conditions]
+
+`filters` 和计算项的 `where` 都是条件树。一棵条件树可以只包含一个条件。
+
+```json
+{
+  "condition": {
+    "key_name": "os_name",
+    "operator": "in",
+    "values": [{ "text": "android" }]
+  }
+}
+```
+
+也可以用 `and` 或 `or` 连接多棵条件树。
+
+```json
+{
+  "logical_operator": "and",
+  "children": [
+    { "condition": { "key_name": "os_name", "operator": "in", "values": [{ "text": "android" }] } },
+    { "condition": { "key_name": "duration", "operator": "gt", "values": [{ "text": "1000" }] } }
+  ]
+}
+```
+
+`key_name` 指定字段名。可用的运算符取决于字段。
+
+| 运算符 | 取值 |
+| --- | --- |
+| `in`, `not_in` | 一个或多个值。 |
+| `contains`, `not_contains`, `starts_with`, `ends_with` | 一个值。 |
+| `eq`, `neq`, `gt`, `gte`, `lt`, `lte` | 一个值。 |
+| `is_set`, `is_not_set` | 不需要值。 |
+
+构建器会显示每个字段支持的运算符。
+
+`filters` 作用于配置中的所有集合，因此只能使用这些集合共有的字段。`where` 仅作用于一个计算项，可以使用该计算项所在集合中的任意字段。
+
+### 分组维度 [#breakdowns]
+
+`breakdowns` 列出用来分组的字段，例如 `["version_name", "os_name"]`。图表会为每组显示一个数据系列、一根柱、一个扇区或一行数据。分组维度只能使用支持分组且为配置中所有集合共有的字段。
+
+### 时间粒度 [#granularity]
+
+展示时间趋势的图表会将数据行划分到各个时间段。`granularity` 设置每段的秒数，例如 `3600` 表示一小时。`granularity` 必须是 `60` 的倍数，即整数分钟。未设置时，系统根据日期范围选择粒度。
+
+* 不超过 1 天时，按 1 分钟划分
+* 超过 1 天且不超过 7 天时，按 1 小时划分
+* 超过 7 天且不超过 90 天时，按 1 天划分
+* 超过 90 天时，按 1 个月划分
+
+设置了 `granularity` 时，如果按指定粒度会生成超过 1000 个时间段，系统会自动调大粒度。未设置 `granularity` 时，使用上述默认粒度，时间段的数量可能超过 1000。由于各段按查看者所在时区的固定时刻开始，如果所选范围的起点介于两个固定时刻之间，即使范围较短也可能跨越两个时间段。
+
+### 排序、数量限制与分组筛选 [#orders-limit-and-havings]
+
+`orders` 控制分组顺序。每条排序规则的 `by` 指定计算项、公式或分组维度的名称，`direction` 指定升序 `asc` 或降序 `desc`。排序结果相同时，按分组维度排序。未指定排序规则时，也按分组维度排序。
+
+`limit` 限制最多显示的分组数。图块按顺序显示靠前的分组。要查看数值最高的分组，请按该值降序（`desc`）排列。各类图表的具体限制见[图表类型](#chart-types)。
+
+`havings` 会移除不满足条件的分组。每个条件用 `by` 指定计算项或公式名称，用 `operator` 指定 `eq`、`neq`、`gt`、`gte`、`lt` 或 `lte` 运算符，并通过 `value` 提供用于比较的数字。
+
+时间图表按整个日期范围内的计算项或公式结果选择分组，所有时间段共用同一组筛选结果。`limit` 保留或移除的是整个数据系列。分组筛选也使用整个日期范围内的值进行比较。对于 `count` 和 `sum`，比较的是总计值。对于 `avg`、`min`、`max` 和百分位数，比较的是对整个范围执行相应运算的结果。
+
+### 控件 [#controls-1]
+
+`controls` 列出查看者可以用来筛选图块数据的字段，例如 `["version_name", "country"]`。每个字段只能列出一次，且必须支持用作控件，并为配置中所有集合共有。查看者从列表中选择值后，图块只显示匹配的数据行。
+
+### 图表类型 [#chart-types]
+
+| 图表类型 | 构建器中的名称 | 分组依据 | 取值 | 分组维度 | `limit` |
+| --- | --- | --- | --- | --- | --- |
+| `line_time` | 时间折线图 | 时间和分组维度 | 至少 1 个 | 0 个或更多 | 共 50 个系列 |
+| `bar_clustered_time` | 时间分组柱状图 | 时间和分组维度 | 至少 1 个 | 0 个或更多 | 共 50 个系列 |
+| `bar_stacked_time` | 时间堆叠柱状图 | 时间和分组维度 | 至少 1 个 | 0 个或更多 | 共 50 个系列 |
+| `bar_clustered_categorical` | 分组柱状图 | 分组维度 | 至少 1 个 | 0 个或更多 | 共 25 根柱 |
+| `bar_stacked_categorical` | 堆叠柱状图 | 分组维度 | 至少 1 个 | 0 个或更多 | 共 25 根柱 |
+| `pie_categorical` | 饼图 | 分组维度 | 1 | 至少 1 个 | 1 到 25 个扇区 |
+| `table_categorical` | 表格 | 分组维度 | 至少 1 个 | 0 个或更多 | 1 到 1000 行，默认 100 行 |
+| `stat` | 数值 | 不分组 | 1 | 0 | 无限制 |
+| `stat_sparkline` | 带迷你趋势图的数值 | 时间 | 1 | 0 | 无限制 |
+
+若配置中包含公式，数值个数等于公式个数。否则，数值个数等于计算项个数。
+
+时间图表和柱状图为每个分组中的每个值绘制一个系列或一根柱。`limit` 的上限等于图表可显示的总数除以数值个数。例如，有 2 个值的 `line_time` 图块最多可展示 25 个分组。未设置 `limit` 时，这些图表会显示允许的最大分组数。
+
+`stat` 显示所选日期范围内的一个数值。`stat_sparkline` 还会展示每个时间段对应的值。
+
+## 集合与字段 [#collections-and-fields]
+
+集合是计算项读取的一组数据行，例如错误记录或 HTTP 请求。每个计算项都通过 `collection` 指定集合。
+
+字段是每行中的一个值，例如 `version_name` 或 `duration`。配置使用字段名，构建器显示对应的标签，例如“应用版本”。所有字段都能用于 `filters` 和 `where`。“用途”列列出了字段的其他用法。
+
+* **分组** 表示可用于 `breakdowns`。
+* **计算** 表示可作为 `sum`、`avg`、`min`、`max` 和百分位数运算的字段。
+* **去重计数** 表示可作为 `count_distinct` 的字段。
+* **控件** 表示可用于 `controls`。
+
+自定义字段是应用为事件、Span 和问题报告设置的自定义属性，命名格式为 `custom.<name>`，例如 `custom.plan`。除各自类型对应的运算符外，还支持 `is_set` 和 `is_not_set`。不同类型的用途如下。
+
+* string 和 boolean 支持分组、去重计数和控件。
+* int64 和 float64 支持分组、计算和去重计数。
+
+### `events` [#events]
+
+所有事件及每个事件的字段。
+
+| 字段 | 说明 | 用途 |
+| --- | --- | --- |
+| `session_id` | 会话 ID。 | 去重计数 |
+| `user_id` | 会话的用户 ID。 | 去重计数、控件 |
+| `installation_id` | 应用安装实例 ID。 | 去重计数 |
+| `version_name` | 应用版本。 | 分组、去重计数、控件 |
+| `version_code` | 构建号（Android 的 Version Code 或 iOS 的 Bundle Version）。 | 分组、去重计数、控件 |
+| `patch_version` | OTA 补丁的版本。 | 分组、去重计数、控件 |
+| `patch_id` | OTA 补丁的 ID。 | 分组、去重计数、控件 |
+| `os_name` | 操作系统名称。 | 分组、去重计数、控件 |
+| `os_version` | 操作系统版本。 | 分组、去重计数、控件 |
+| `device_manufacturer` | 设备制造商。 | 分组、去重计数、控件 |
+| `device_model` | 设备型号，例如 Pixel 8 或 iPhone 15。 | 分组、去重计数、控件 |
+| `device_name` | 设备名称。 | 分组、去重计数、控件 |
+| `locale` | 设备的语言和地区设置。 | 分组、去重计数、控件 |
+| `network_type` | 网络连接类型，例如 Wi-Fi 或蜂窝网络。 | 分组、去重计数、控件 |
+| `network_generation` | 蜂窝网络制式，例如 2G、3G、4G。 | 分组、去重计数、控件 |
+| `network_provider` | 网络服务提供商名称。 | 分组、去重计数、控件 |
+| `country` | 设备所在国家或地区的代码。 | 分组、去重计数、控件 |
+| `device_low_power_mode` | 设备是否处于低电量模式。 | 分组、去重计数、控件 |
+| `device_thermal_throttling` | 设备是否因过热而限制性能。 | 分组、去重计数、控件 |
+| `device_is_foldable` | 设备是否可折叠。 | 分组、去重计数、控件 |
+| `custom.<name>` | 应用设置的自定义属性。各类型的用途见上文。 | 取决于类型 |
+
+### `errors` [#errors]
+
+崩溃、应用无响应（ANR）、已处理和未处理的错误，以及应用卡死。
+
+| 字段 | 说明 | 用途 |
+| --- | --- | --- |
+| `error_type` | 崩溃、ANR、已处理的错误、未处理的错误或应用卡死。取值为 `Crash`、`ANR`、`Handled Error`、`Unhandled Error` 或 `App Hang`。 | 分组、去重计数、控件 |
+| `foreground` | 应用当时是否处于前台。 | 分组、去重计数、控件 |
+| `memory_error` | 是否为 GWP-ASan 或 MTE 检测到的 Android 原生内存错误。 | 分组、去重计数、控件 |
+| `app_hang_state` | 应用在卡死期间被终止还是恢复了响应。异常和 ANR 的此字段为空。取值为 `Killed` 或 `Recovered`。 | 分组、去重计数、控件 |
+| `app_hang_duration` | 应用卡死的持续时间，单位为毫秒。异常和 ANR 的此字段为 null。 | 计算、去重计数 |
+| `error_code` | SDK 或应用发送的错误码。ANR 和应用卡死的此字段为空。 | 分组、去重计数、控件 |
+| `session_id` | 会话 ID。 | 去重计数 |
+| `user_id` | 会话的用户 ID。 | 去重计数、控件 |
+| `installation_id` | 应用安装实例 ID。 | 去重计数 |
+| `version_name` | 应用版本。 | 分组、去重计数、控件 |
+| `version_code` | 构建号（Android 的 Version Code 或 iOS 的 Bundle Version）。 | 分组、去重计数、控件 |
+| `patch_version` | OTA 补丁的版本。 | 分组、去重计数、控件 |
+| `patch_id` | OTA 补丁的 ID。 | 分组、去重计数、控件 |
+| `os_name` | 操作系统名称。 | 分组、去重计数、控件 |
+| `os_version` | 操作系统版本。 | 分组、去重计数、控件 |
+| `device_manufacturer` | 设备制造商。 | 分组、去重计数、控件 |
+| `device_model` | 设备型号，例如 Pixel 8 或 iPhone 15。 | 分组、去重计数、控件 |
+| `device_name` | 设备名称。 | 分组、去重计数、控件 |
+| `locale` | 设备的语言和地区设置。 | 分组、去重计数、控件 |
+| `network_type` | 网络连接类型，例如 Wi-Fi 或蜂窝网络。 | 分组、去重计数、控件 |
+| `network_generation` | 蜂窝网络制式，例如 2G、3G、4G。 | 分组、去重计数、控件 |
+| `network_provider` | 网络服务提供商名称。 | 分组、去重计数、控件 |
+| `country` | 设备所在国家或地区的代码。 | 分组、去重计数、控件 |
+| `device_low_power_mode` | 设备是否处于低电量模式。 | 分组、去重计数、控件 |
+| `device_thermal_throttling` | 设备是否因过热而限制性能。 | 分组、去重计数、控件 |
+| `device_is_foldable` | 设备是否可折叠。 | 分组、去重计数、控件 |
+| `custom.<name>` | 应用设置的自定义属性。各类型的用途见上文。 | 取决于类型 |
+
+### `http` [#http]
+
+应用发出的 HTTP 请求。
+
+| 字段 | 说明 | 用途 |
+| --- | --- | --- |
+| `duration` | 从请求开始到响应结束的时长，单位为毫秒。 | 计算、去重计数 |
+| `status_code` | HTTP 状态码。请求失败且未收到响应时为 0。 | 分组、去重计数 |
+| `status_code_bucket` | 状态码类别，例如 4xx。取值为 `1xx`、`2xx`、`3xx`、`4xx`、`5xx` 或 `unknown`。 | 分组、去重计数、控件 |
+| `http_method` | 请求的 HTTP 方法。取值为 `get`、`post`、`put`、`patch` 或 `delete`。 | 分组、去重计数、控件 |
+| `domain` | URL 的域名。 | 分组、去重计数、控件 |
+| `path` | URL 的路径，保留其中的 ID。 | 分组、去重计数、控件 |
+| `protocol` | URL 的协议，例如 https。 | 分组、去重计数、控件 |
+| `port` | URL 的端口。 | 分组、去重计数 |
+| `request_body` | 请求体。 | 去重计数 |
+| `response_body` | 响应体。 | 去重计数 |
+| `request_header.<name>` | 请求头，例如 `request_header.X-Region`。名称匹配不区分大小写。 | 分组、去重计数 |
+| `response_header.<name>` | 响应头。名称匹配不区分大小写。 | 分组、去重计数 |
+| `session_id` | 会话 ID。 | 去重计数 |
+| `user_id` | 会话的用户 ID。 | 去重计数、控件 |
+| `installation_id` | 应用安装实例 ID。 | 去重计数 |
+| `version_name` | 应用版本。 | 分组、去重计数、控件 |
+| `version_code` | 构建号（Android 的 Version Code 或 iOS 的 Bundle Version）。 | 分组、去重计数、控件 |
+| `patch_version` | OTA 补丁的版本。 | 分组、去重计数、控件 |
+| `patch_id` | OTA 补丁的 ID。 | 分组、去重计数、控件 |
+| `os_name` | 操作系统名称。 | 分组、去重计数、控件 |
+| `os_version` | 操作系统版本。 | 分组、去重计数、控件 |
+| `device_manufacturer` | 设备制造商。 | 分组、去重计数、控件 |
+| `device_model` | 设备型号，例如 Pixel 8 或 iPhone 15。 | 分组、去重计数、控件 |
+| `device_name` | 设备名称。 | 分组、去重计数、控件 |
+| `locale` | 设备的语言和地区设置。 | 分组、去重计数、控件 |
+| `network_type` | 网络连接类型，例如 Wi-Fi 或蜂窝网络。 | 分组、去重计数、控件 |
+| `network_generation` | 蜂窝网络制式，例如 2G、3G、4G。 | 分组、去重计数、控件 |
+| `network_provider` | 网络服务提供商名称。 | 分组、去重计数、控件 |
+| `country` | 设备所在国家或地区的代码。 | 分组、去重计数、控件 |
+| `device_low_power_mode` | 设备是否处于低电量模式。 | 分组、去重计数、控件 |
+| `device_thermal_throttling` | 设备是否因过热而限制性能。 | 分组、去重计数、控件 |
+| `device_is_foldable` | 设备是否可折叠。 | 分组、去重计数、控件 |
+
+### `spans` [#spans]
+
+应用追踪的 Span。
+
+| 字段 | 说明 | 用途 |
+| --- | --- | --- |
+| `span_name` | Span 名称。 | 分组、去重计数、控件 |
+| `duration` | 从 Span 开始到结束的时长，单位为毫秒。 | 计算、去重计数 |
+| `span_status` | Span 的状态。取值为 `unset`、`ok` 或 `error`。 | 分组、去重计数、控件 |
+| `is_root` | 是否为一条追踪的根 Span。 | 分组、去重计数、控件 |
+| `trace_id` | 追踪 ID。 | 去重计数 |
+| `checkpoint.<name>` | 从 Span 开始到抵达检查点的时长，单位为毫秒。若 Span 没有该检查点，则无值。 | 计算、去重计数 |
+| `session_id` | 会话 ID。 | 去重计数 |
+| `user_id` | 会话的用户 ID。 | 去重计数、控件 |
+| `installation_id` | 应用安装实例 ID。 | 去重计数 |
+| `version_name` | 应用版本。 | 分组、去重计数、控件 |
+| `version_code` | 构建号（Android 的 Version Code 或 iOS 的 Bundle Version）。 | 分组、去重计数、控件 |
+| `patch_version` | OTA 补丁的版本。 | 分组、去重计数、控件 |
+| `patch_id` | OTA 补丁的 ID。 | 分组、去重计数、控件 |
+| `os_name` | 操作系统名称。 | 分组、去重计数、控件 |
+| `os_version` | 操作系统版本。 | 分组、去重计数、控件 |
+| `device_manufacturer` | 设备制造商。 | 分组、去重计数、控件 |
+| `device_model` | 设备型号，例如 Pixel 8 或 iPhone 15。 | 分组、去重计数、控件 |
+| `device_name` | 设备名称。 | 分组、去重计数、控件 |
+| `locale` | 设备的语言和地区设置。 | 分组、去重计数、控件 |
+| `network_type` | 网络连接类型，例如 Wi-Fi 或蜂窝网络。 | 分组、去重计数、控件 |
+| `network_generation` | 蜂窝网络制式，例如 2G、3G、4G。 | 分组、去重计数、控件 |
+| `network_provider` | 网络服务提供商名称。 | 分组、去重计数、控件 |
+| `country` | 设备所在国家或地区的代码。 | 分组、去重计数、控件 |
+| `device_low_power_mode` | 设备是否处于低电量模式。 | 分组、去重计数、控件 |
+| `device_thermal_throttling` | 设备是否因过热而限制性能。 | 分组、去重计数、控件 |
+| `custom.<name>` | 应用设置的自定义属性。各类型的用途见上文。 | 取决于类型 |
+
+### `custom_events` [#custom_events]
+
+应用跟踪的[自定义事件](/docs/custom-events)。
+
+| 字段 | 说明 | 用途 |
+| --- | --- | --- |
+| `event_name` | 自定义事件名称。 | 分组、去重计数、控件 |
+| `session_id` | 会话 ID。 | 去重计数 |
+| `user_id` | 会话的用户 ID。 | 去重计数、控件 |
+| `installation_id` | 应用安装实例 ID。 | 去重计数 |
+| `version_name` | 应用版本。 | 分组、去重计数、控件 |
+| `version_code` | 构建号（Android 的 Version Code 或 iOS 的 Bundle Version）。 | 分组、去重计数、控件 |
+| `patch_version` | OTA 补丁的版本。 | 分组、去重计数、控件 |
+| `patch_id` | OTA 补丁的 ID。 | 分组、去重计数、控件 |
+| `os_name` | 操作系统名称。 | 分组、去重计数、控件 |
+| `os_version` | 操作系统版本。 | 分组、去重计数、控件 |
+| `device_manufacturer` | 设备制造商。 | 分组、去重计数、控件 |
+| `device_model` | 设备型号，例如 Pixel 8 或 iPhone 15。 | 分组、去重计数、控件 |
+| `device_name` | 设备名称。 | 分组、去重计数、控件 |
+| `locale` | 设备的语言和地区设置。 | 分组、去重计数、控件 |
+| `network_type` | 网络连接类型，例如 Wi-Fi 或蜂窝网络。 | 分组、去重计数、控件 |
+| `network_generation` | 蜂窝网络制式，例如 2G、3G、4G。 | 分组、去重计数、控件 |
+| `network_provider` | 网络服务提供商名称。 | 分组、去重计数、控件 |
+| `country` | 设备所在国家或地区的代码。 | 分组、去重计数、控件 |
+| `device_low_power_mode` | 设备是否处于低电量模式。 | 分组、去重计数、控件 |
+| `device_thermal_throttling` | 设备是否因过热而限制性能。 | 分组、去重计数、控件 |
+| `device_is_foldable` | 设备是否可折叠。 | 分组、去重计数、控件 |
+| `custom.<name>` | 应用设置的自定义属性。各类型的用途见上文。 | 取决于类型 |
+
+### `screen_views` [#screen_views]
+
+应用跟踪的[页面浏览事件](/docs/api-reference#track-a-screen-view)。
+
+| 字段 | 说明 | 用途 |
+| --- | --- | --- |
+| `screen_name` | 页面名称。 | 分组、去重计数、控件 |
+| `session_id` | 会话 ID。 | 去重计数 |
+| `user_id` | 会话的用户 ID。 | 去重计数、控件 |
+| `installation_id` | 应用安装实例 ID。 | 去重计数 |
+| `version_name` | 应用版本。 | 分组、去重计数、控件 |
+| `version_code` | 构建号（Android 的 Version Code 或 iOS 的 Bundle Version）。 | 分组、去重计数、控件 |
+| `patch_version` | OTA 补丁的版本。 | 分组、去重计数、控件 |
+| `patch_id` | OTA 补丁的 ID。 | 分组、去重计数、控件 |
+| `os_name` | 操作系统名称。 | 分组、去重计数、控件 |
+| `os_version` | 操作系统版本。 | 分组、去重计数、控件 |
+| `device_manufacturer` | 设备制造商。 | 分组、去重计数、控件 |
+| `device_model` | 设备型号，例如 Pixel 8 或 iPhone 15。 | 分组、去重计数、控件 |
+| `device_name` | 设备名称。 | 分组、去重计数、控件 |
+| `locale` | 设备的语言和地区设置。 | 分组、去重计数、控件 |
+| `network_type` | 网络连接类型，例如 Wi-Fi 或蜂窝网络。 | 分组、去重计数、控件 |
+| `network_generation` | 蜂窝网络制式，例如 2G、3G、4G。 | 分组、去重计数、控件 |
+| `network_provider` | 网络服务提供商名称。 | 分组、去重计数、控件 |
+| `country` | 设备所在国家或地区的代码。 | 分组、去重计数、控件 |
+| `device_low_power_mode` | 设备是否处于低电量模式。 | 分组、去重计数、控件 |
+| `device_thermal_throttling` | 设备是否因过热而限制性能。 | 分组、去重计数、控件 |
+| `device_is_foldable` | 设备是否可折叠。 | 分组、去重计数、控件 |
+| `custom.<name>` | 应用设置的自定义属性。各类型的用途见上文。 | 取决于类型 |
+
+### `app_launches` [#app_launches]
+
+SDK 跟踪的应用冷启动、温启动和热启动。
+
+| 字段 | 说明 | 用途 |
+| --- | --- | --- |
+| `launch_type` | 冷启动、温启动或热启动。取值为 `cold`、`warm` 或 `hot`。 | 分组、去重计数、控件 |
+| `duration` | 启动耗时，单位为毫秒。超出概览页面采用的范围时为 null。 | 计算、去重计数 |
+| `launched_activity` | 启动时打开的 Android Activity。在 iOS 上为空。 | 分组、去重计数、控件 |
+| `has_saved_state` | Android 是否从已保存状态中恢复了 Activity。在 iOS 上为 false。 | 分组、去重计数、控件 |
+| `is_lukewarm` | Android 温启动时进程仍在运行，但应用没有任何 Activity。 | 分组、去重计数、控件 |
+| `session_id` | 会话 ID。 | 去重计数 |
+| `user_id` | 会话的用户 ID。 | 去重计数、控件 |
+| `installation_id` | 应用安装实例 ID。 | 去重计数 |
+| `version_name` | 应用版本。 | 分组、去重计数、控件 |
+| `version_code` | 构建号（Android 的 Version Code 或 iOS 的 Bundle Version）。 | 分组、去重计数、控件 |
+| `patch_version` | OTA 补丁的版本。 | 分组、去重计数、控件 |
+| `patch_id` | OTA 补丁的 ID。 | 分组、去重计数、控件 |
+| `os_name` | 操作系统名称。 | 分组、去重计数、控件 |
+| `os_version` | 操作系统版本。 | 分组、去重计数、控件 |
+| `device_manufacturer` | 设备制造商。 | 分组、去重计数、控件 |
+| `device_model` | 设备型号，例如 Pixel 8 或 iPhone 15。 | 分组、去重计数、控件 |
+| `device_name` | 设备名称。 | 分组、去重计数、控件 |
+| `locale` | 设备的语言和地区设置。 | 分组、去重计数、控件 |
+| `network_type` | 网络连接类型，例如 Wi-Fi 或蜂窝网络。 | 分组、去重计数、控件 |
+| `network_generation` | 蜂窝网络制式，例如 2G、3G、4G。 | 分组、去重计数、控件 |
+| `network_provider` | 网络服务提供商名称。 | 分组、去重计数、控件 |
+| `country` | 设备所在国家或地区的代码。 | 分组、去重计数、控件 |
+| `device_low_power_mode` | 设备是否处于低电量模式。 | 分组、去重计数、控件 |
+| `device_thermal_throttling` | 设备是否因过热而限制性能。 | 分组、去重计数、控件 |
+| `device_is_foldable` | 设备是否可折叠。 | 分组、去重计数、控件 |
+
+### `memory_usage` [#memory_usage]
+
+SDK 在应用运行期间采集的内存样本。
+
+| 字段 | 说明 | 用途 |
+| --- | --- | --- |
+| `usage` | 应用使用的内存，与内存页面一致，单位为 KiB。 | 计算、去重计数 |
+| `device_memory_tier` | 设备的内存档位，与内存页面一致。取值为 `0-4gb`、`5-6gb`、`7-8gb`、`9-12gb`、`13-16gb`、`17-32gb`、`33gb+` 或 `unknown`。 | 分组、去重计数、控件 |
+| `app_state` | 应用处于前台、运行用户可感知的服务，还是处于后台。仅适用于 Android，在 iOS 上忽略。取值为 `foreground`、`user_service` 或 `background`。 | 控件 |
+| `java_heap_used` | 应用使用的 Android Java 堆内存，单位为 KiB。在 iOS 上为 null。 | 计算、去重计数 |
+| `java_heap_max` | Android 进程的 Java 堆内存上限，单位为 KiB。在 iOS 上为 null。 | 计算、去重计数 |
+| `native_heap_used` | 应用使用的 Android 原生堆内存，单位为 KiB。在 iOS 上为 null。 | 计算、去重计数 |
+| `available_memory` | iOS 终止应用前，应用还可以使用的内存，单位为 KiB。在 Android 上为 null。 | 计算、去重计数 |
+| `session_id` | 会话 ID。 | 去重计数 |
+| `user_id` | 会话的用户 ID。 | 去重计数、控件 |
+| `installation_id` | 应用安装实例 ID。 | 去重计数 |
+| `version_name` | 应用版本。 | 分组、去重计数、控件 |
+| `version_code` | 构建号（Android 的 Version Code 或 iOS 的 Bundle Version）。 | 分组、去重计数、控件 |
+| `patch_version` | OTA 补丁的版本。 | 分组、去重计数、控件 |
+| `patch_id` | OTA 补丁的 ID。 | 分组、去重计数、控件 |
+| `os_name` | 操作系统名称。 | 分组、去重计数、控件 |
+| `os_version` | 操作系统版本。 | 分组、去重计数、控件 |
+| `device_manufacturer` | 设备制造商。 | 分组、去重计数、控件 |
+| `device_model` | 设备型号，例如 Pixel 8 或 iPhone 15。 | 分组、去重计数、控件 |
+| `device_name` | 设备名称。 | 分组、去重计数、控件 |
+| `locale` | 设备的语言和地区设置。 | 分组、去重计数、控件 |
+| `network_type` | 网络连接类型，例如 Wi-Fi 或蜂窝网络。 | 分组、去重计数、控件 |
+| `network_generation` | 蜂窝网络制式，例如 2G、3G、4G。 | 分组、去重计数、控件 |
+| `network_provider` | 网络服务提供商名称。 | 分组、去重计数、控件 |
+| `country` | 设备所在国家或地区的代码。 | 分组、去重计数、控件 |
+| `device_low_power_mode` | 设备是否处于低电量模式。 | 分组、去重计数、控件 |
+| `device_thermal_throttling` | 设备是否因过热而限制性能。 | 分组、去重计数、控件 |
+| `device_is_foldable` | 设备是否可折叠。 | 分组、去重计数、控件 |
+
+### `bug_reports` [#bug_reports]
+
+应用用户提交的问题报告。
+
+| 字段 | 说明 | 用途 |
+| --- | --- | --- |
+| `bug_report_status` | 问题报告是打开还是已关闭。取值为 `open` 或 `closed`。 | 分组、去重计数、控件 |
+| `bug_report_description` | 报告人填写的问题描述。 | 去重计数 |
+| `session_id` | 会话 ID。 | 去重计数 |
+| `user_id` | 会话的用户 ID。 | 去重计数、控件 |
+| `version_name` | 应用版本。 | 分组、去重计数、控件 |
+| `version_code` | 构建号（Android 的 Version Code 或 iOS 的 Bundle Version）。 | 分组、去重计数、控件 |
+| `patch_version` | OTA 补丁的版本。 | 分组、去重计数、控件 |
+| `patch_id` | OTA 补丁的 ID。 | 分组、去重计数、控件 |
+| `os_name` | 操作系统名称。 | 分组、去重计数、控件 |
+| `os_version` | 操作系统版本。 | 分组、去重计数、控件 |
+| `device_manufacturer` | 设备制造商。 | 分组、去重计数、控件 |
+| `device_model` | 设备型号，例如 Pixel 8 或 iPhone 15。 | 分组、去重计数、控件 |
+| `device_name` | 设备名称。 | 分组、去重计数、控件 |
+| `locale` | 设备的语言和地区设置。 | 分组、去重计数、控件 |
+| `network_type` | 网络连接类型，例如 Wi-Fi 或蜂窝网络。 | 分组、去重计数、控件 |
+| `network_generation` | 蜂窝网络制式，例如 2G、3G、4G。 | 分组、去重计数、控件 |
+| `network_provider` | 网络服务提供商名称。 | 分组、去重计数、控件 |
+| `country` | 设备所在国家或地区的代码。 | 分组、去重计数、控件 |
+| `device_low_power_mode` | 设备是否处于低电量模式。 | 分组、去重计数、控件 |
+| `device_thermal_throttling` | 设备是否因过热而限制性能。 | 分组、去重计数、控件 |
+| `custom.<name>` | 应用设置的自定义属性。各类型的用途见上文。 | 取决于类型 |
+
+### `cpu_usage` [#cpu_usage]
+
+SDK 在应用运行期间采集的 CPU 样本。
+
+| 字段 | 说明 | 用途 |
+| --- | --- | --- |
+| `usage` | 该时间段内应用的 CPU 使用率（百分比）。在 iOS 上可能超过 100。 | 计算、去重计数 |
+| `num_cores` | 设备的 CPU 核心数。 | 分组、去重计数 |
+| `session_id` | 会话 ID。 | 去重计数 |
+| `user_id` | 会话的用户 ID。 | 去重计数、控件 |
+| `installation_id` | 应用安装实例 ID。 | 去重计数 |
+| `version_name` | 应用版本。 | 分组、去重计数、控件 |
+| `version_code` | 构建号（Android 的 Version Code 或 iOS 的 Bundle Version）。 | 分组、去重计数、控件 |
+| `patch_version` | OTA 补丁的版本。 | 分组、去重计数、控件 |
+| `patch_id` | OTA 补丁的 ID。 | 分组、去重计数、控件 |
+| `os_name` | 操作系统名称。 | 分组、去重计数、控件 |
+| `os_version` | 操作系统版本。 | 分组、去重计数、控件 |
+| `device_manufacturer` | 设备制造商。 | 分组、去重计数、控件 |
+| `device_model` | 设备型号，例如 Pixel 8 或 iPhone 15。 | 分组、去重计数、控件 |
+| `device_name` | 设备名称。 | 分组、去重计数、控件 |
+| `locale` | 设备的语言和地区设置。 | 分组、去重计数、控件 |
+| `network_type` | 网络连接类型，例如 Wi-Fi 或蜂窝网络。 | 分组、去重计数、控件 |
+| `network_generation` | 蜂窝网络制式，例如 2G、3G、4G。 | 分组、去重计数、控件 |
+| `network_provider` | 网络服务提供商名称。 | 分组、去重计数、控件 |
+| `country` | 设备所在国家或地区的代码。 | 分组、去重计数、控件 |
+| `device_low_power_mode` | 设备是否处于低电量模式。 | 分组、去重计数、控件 |
+| `device_thermal_throttling` | 设备是否因过热而限制性能。 | 分组、去重计数、控件 |
+| `device_is_foldable` | 设备是否可折叠。 | 分组、去重计数、控件 |
+
+### `gestures` [#gestures]
+
+SDK 采集的点击、长按和滚动手势。
+
+| 字段 | 说明 | 用途 |
+| --- | --- | --- |
+| `gesture_type` | 点击、长按或滚动。取值为 `click`、`long_click` 或 `scroll`。 | 分组、去重计数、控件 |
+| `target` | 视图类名。 | 分组、去重计数、控件 |
+| `target_id` | 视图 ID。视图没有 ID 时为空。 | 分组、去重计数、控件 |
+| `label` | 视图文本。滚动时为空。 | 分组、去重计数、控件 |
+| `semantic_label` | 视图的无障碍标签。滚动时为空。 | 分组、去重计数、控件 |
+| `scroll_direction` | 滚动方向。点击和长按时为空。取值为 `up`、`down`、`left` 或 `right`。 | 分组、去重计数、控件 |
+| `session_id` | 会话 ID。 | 去重计数 |
+| `user_id` | 会话的用户 ID。 | 去重计数、控件 |
+| `installation_id` | 应用安装实例 ID。 | 去重计数 |
+| `version_name` | 应用版本。 | 分组、去重计数、控件 |
+| `version_code` | 构建号（Android 的 Version Code 或 iOS 的 Bundle Version）。 | 分组、去重计数、控件 |
+| `patch_version` | OTA 补丁的版本。 | 分组、去重计数、控件 |
+| `patch_id` | OTA 补丁的 ID。 | 分组、去重计数、控件 |
+| `os_name` | 操作系统名称。 | 分组、去重计数、控件 |
+| `os_version` | 操作系统版本。 | 分组、去重计数、控件 |
+| `device_manufacturer` | 设备制造商。 | 分组、去重计数、控件 |
+| `device_model` | 设备型号，例如 Pixel 8 或 iPhone 15。 | 分组、去重计数、控件 |
+| `device_name` | 设备名称。 | 分组、去重计数、控件 |
+| `locale` | 设备的语言和地区设置。 | 分组、去重计数、控件 |
+| `network_type` | 网络连接类型，例如 Wi-Fi 或蜂窝网络。 | 分组、去重计数、控件 |
+| `network_generation` | 蜂窝网络制式，例如 2G、3G、4G。 | 分组、去重计数、控件 |
+| `network_provider` | 网络服务提供商名称。 | 分组、去重计数、控件 |
+| `country` | 设备所在国家或地区的代码。 | 分组、去重计数、控件 |
+| `device_low_power_mode` | 设备是否处于低电量模式。 | 分组、去重计数、控件 |
+| `device_thermal_throttling` | 设备是否因过热而限制性能。 | 分组、去重计数、控件 |
+| `device_is_foldable` | 设备是否可折叠。 | 分组、去重计数、控件 |
+
+### `lifecycle_events` [#lifecycle_events]
+
+应用及其页面的生命周期变化。
+
+| 字段 | 说明 | 用途 |
+| --- | --- | --- |
+| `component` | 发生变化的应用组件。取值为 `activity`、`fragment`、`view_controller`、`swift_ui` 或 `app`。 | 分组、去重计数、控件 |
+| `lifecycle_type` | 状态变化。取值取决于组件，可以是 `created`、`resumed`、`paused`、`destroyed`、`attached`、`detached`、`loadView`、`viewDidLoad`、`viewWillAppear`、`viewDidAppear`、`viewWillDisappear`、`viewDidDisappear`、`didReceiveMemoryWarning`、`initWithNibName`、`initWithCoder`、`vcDeinit`、`on_appear`、`on_disappear`、`background`、`foreground` 或 `terminated`。 | 分组、去重计数、控件 |
+| `class_name` | 页面类名。应用自身状态发生变化时为空。 | 分组、去重计数、控件 |
+| `session_id` | 会话 ID。 | 去重计数 |
+| `user_id` | 会话的用户 ID。 | 去重计数、控件 |
+| `installation_id` | 应用安装实例 ID。 | 去重计数 |
+| `version_name` | 应用版本。 | 分组、去重计数、控件 |
+| `version_code` | 构建号（Android 的 Version Code 或 iOS 的 Bundle Version）。 | 分组、去重计数、控件 |
+| `patch_version` | OTA 补丁的版本。 | 分组、去重计数、控件 |
+| `patch_id` | OTA 补丁的 ID。 | 分组、去重计数、控件 |
+| `os_name` | 操作系统名称。 | 分组、去重计数、控件 |
+| `os_version` | 操作系统版本。 | 分组、去重计数、控件 |
+| `device_manufacturer` | 设备制造商。 | 分组、去重计数、控件 |
+| `device_model` | 设备型号，例如 Pixel 8 或 iPhone 15。 | 分组、去重计数、控件 |
+| `device_name` | 设备名称。 | 分组、去重计数、控件 |
+| `locale` | 设备的语言和地区设置。 | 分组、去重计数、控件 |
+| `network_type` | 网络连接类型，例如 Wi-Fi 或蜂窝网络。 | 分组、去重计数、控件 |
+| `network_generation` | 蜂窝网络制式，例如 2G、3G、4G。 | 分组、去重计数、控件 |
+| `network_provider` | 网络服务提供商名称。 | 分组、去重计数、控件 |
+| `country` | 设备所在国家或地区的代码。 | 分组、去重计数、控件 |
+| `device_low_power_mode` | 设备是否处于低电量模式。 | 分组、去重计数、控件 |
+| `device_thermal_throttling` | 设备是否因过热而限制性能。 | 分组、去重计数、控件 |
+| `device_is_foldable` | 设备是否可折叠。 | 分组、去重计数、控件 |
+
+### `logs` [#logs]
+
+应用通过 SDK 发送的日志消息。
+
+| 字段 | 说明 | 用途 |
+| --- | --- | --- |
+| `severity` | 日志消息的严重级别。取值为 `debug`、`info`、`warning`、`error` 或 `fatal`。 | 分组、去重计数、控件 |
+| `message` | 日志消息的文本内容。 | 去重计数 |
+| `session_id` | 会话 ID。 | 去重计数 |
+| `user_id` | 会话的用户 ID。 | 去重计数、控件 |
+| `installation_id` | 应用安装实例 ID。 | 去重计数 |
+| `version_name` | 应用版本。 | 分组、去重计数、控件 |
+| `version_code` | 构建号（Android 的 Version Code 或 iOS 的 Bundle Version）。 | 分组、去重计数、控件 |
+| `patch_version` | OTA 补丁的版本。 | 分组、去重计数、控件 |
+| `patch_id` | OTA 补丁的 ID。 | 分组、去重计数、控件 |
+| `os_name` | 操作系统名称。 | 分组、去重计数、控件 |
+| `os_version` | 操作系统版本。 | 分组、去重计数、控件 |
+| `device_manufacturer` | 设备制造商。 | 分组、去重计数、控件 |
+| `device_model` | 设备型号，例如 Pixel 8 或 iPhone 15。 | 分组、去重计数、控件 |
+| `device_name` | 设备名称。 | 分组、去重计数、控件 |
+| `locale` | 设备的语言和地区设置。 | 分组、去重计数、控件 |
+| `network_type` | 网络连接类型，例如 Wi-Fi 或蜂窝网络。 | 分组、去重计数、控件 |
+| `network_generation` | 蜂窝网络制式，例如 2G、3G、4G。 | 分组、去重计数、控件 |
+| `network_provider` | 网络服务提供商名称。 | 分组、去重计数、控件 |
+| `country` | 设备所在国家或地区的代码。 | 分组、去重计数、控件 |
+| `device_low_power_mode` | 设备是否处于低电量模式。 | 分组、去重计数、控件 |
+| `device_thermal_throttling` | 设备是否因过热而限制性能。 | 分组、去重计数、控件 |
+| `device_is_foldable` | 设备是否可折叠。 | 分组、去重计数、控件 |
+
+## 查询限制 [#query-limits]
+
+每个图块的查询都有时间和内存限制。超出限制时，仪表盘会停止查询，图块会显示错误。你可以缩短日期范围、添加筛选条件或减少分组维度，降低查询开销。

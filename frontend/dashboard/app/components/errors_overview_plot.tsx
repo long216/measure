@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import { type useErrorsOverviewPlotQuery } from "@/app/query/hooks";
 import { CircleCheck } from "lucide-react";
 import React from "react";
@@ -14,6 +15,8 @@ const ErrorsOverviewPlot: React.FC<{
   endDate: string;
   query: ReturnType<typeof useErrorsOverviewPlotQuery>;
 }> = ({ startDate, endDate, query }) => {
+  const tr = useTranslate();
+
   const { data: plot, status } = query;
   const plotTimeGroup = getPlotTimeGroupForRange(startDate, endDate);
 
@@ -29,16 +32,17 @@ const ErrorsOverviewPlot: React.FC<{
       )}
       {status === "error" && (
         <p className="text-lg font-display text-center p-4">
-          Error fetching plot, please change filters or refresh page to try
-          again
+          {tr(
+            "Error fetching plot, please change filters or refresh page to try again",
+          )}
         </p>
       )}
       {status === "success" && plot === null && (
         <div data-testid="exceptions-plot-no-data" className="size-full">
           <EmptyState
             icon={CircleCheck}
-            title="No errors found"
-            description="Try a wider time range or different filters"
+            title={tr("No errors found")}
+            description={tr("Try a wider time range or different filters")}
             className="h-full"
           />
         </div>
@@ -54,7 +58,7 @@ const ErrorsOverviewPlot: React.FC<{
             integerTicks
             showAllSeriesInTooltip
             formatTooltip={(seriesId, datum) =>
-              `${seriesId} - ${formatCount(Number(datum.y), "error", "errors")}`
+              `${seriesId} - ${formatCount(Number(datum.y), tr("error"), tr("errors"))}`
             }
           />
         </div>

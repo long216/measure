@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate, Message } from "@/app/i18n/provider";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -53,55 +54,69 @@ const subrouteTitles: Record<string, string> = {
 const sectionInfo: Record<string, ReactNode> = {
   session_replays: (
     <>
-      Replays are captured for Errors, ANRs, Bug Reports & sampled sessions.{" "}
+      <Message
+        id={
+          "Replays are captured for Errors, ANRs, Bug Reports & sampled sessions."
+        }
+      />{" "}
       <Link href="/docs/session-replay" className={underlineLinkStyle}>
-        Learn more
+        <Message id={"Learn more"} />
       </Link>
     </>
   ),
   journeys: (
     <>
-      Journeys are built from sampled screen views and custom events. Sampling
-      rate can be changed using{" "}
+      <Message
+        id={
+          "Journeys are built from sampled screen views and custom events. Sampling rate can be changed using"
+        }
+      />{" "}
       <Link href="apps" className={underlineLinkStyle}>
-        analytics sampling
+        <Message id={"analytics sampling"} />
       </Link>{" "}
-      in app settings.{" "}
+      <Message id={"in app settings."} />{" "}
       <Link href="/docs/journeys" className={underlineLinkStyle}>
-        Learn more
+        <Message id={"Learn more"} />
       </Link>
     </>
   ),
   funnels: (
     <>
-      Funnels are built from sampled custom events. Sampling rate can be changed
-      using{" "}
+      <Message
+        id={
+          "Funnels are built from sampled custom events. Sampling rate can be changed using"
+        }
+      />{" "}
       <Link href="apps" className={underlineLinkStyle}>
-        analytics sampling
+        <Message id={"analytics sampling"} />
       </Link>{" "}
-      in app settings.{" "}
+      <Message id={"in app settings."} />{" "}
       <Link href="/docs/funnels" className={underlineLinkStyle}>
-        Learn more
+        <Message id={"Learn more"} />
       </Link>
     </>
   ),
   memory: (
     <>
-      Requires Measure Android SDK 0.21.0+ or iOS SDK 0.14.0+.{" "}
+      <Message
+        id={"Requires Measure Android SDK 0.21.0+ or iOS SDK 0.14.0+."}
+      />{" "}
       <Link href="/docs/memory-monitoring" className={underlineLinkStyle}>
-        Learn more
+        <Message id={"Learn more"} />
       </Link>
     </>
   ),
 };
 
 // Tooltip text shown when a beta badge beside a section title is hovered.
-const sectionBetaInfo: Record<string, ReactNode> = {
+const sectionBetaInfo: Record<string, string> = {
   dashboards:
     "Dashboards are in beta. Your saved queries might require updates in the future.",
 };
 
 export default function AppBreadcrumbs() {
+  const tr = useTranslate();
+
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const parts = pathname.split("/").filter(Boolean);
@@ -129,7 +144,9 @@ export default function AppBreadcrumbs() {
         return `${domain ?? ""}${path ?? ""}`;
       }
     }
-    return subrouteTitles[lastSegment] ?? decodeURIComponent(lastSegment);
+    return subrouteTitles[lastSegment]
+      ? tr(subrouteTitles[lastSegment])
+      : decodeURIComponent(lastSegment);
   })();
 
   return (
@@ -138,7 +155,7 @@ export default function AppBreadcrumbs() {
         {isSectionPage ? (
           <BreadcrumbItem>
             <BreadcrumbPage className="font-display">
-              {sectionTitle}
+              {tr(sectionTitle)}
             </BreadcrumbPage>
             {sectionInfo[sectionSlug] ? (
               <InfoTooltip
@@ -147,9 +164,9 @@ export default function AppBreadcrumbs() {
               />
             ) : null}
             {sectionBetaInfo[sectionSlug] ? (
-              <SimpleTooltip content={sectionBetaInfo[sectionSlug]}>
+              <SimpleTooltip content={tr(sectionBetaInfo[sectionSlug])}>
                 <Badge variant="outline" className="select-none">
-                  Beta
+                  {tr("Beta")}
                 </Badge>
               </SimpleTooltip>
             ) : null}
@@ -161,7 +178,7 @@ export default function AppBreadcrumbs() {
                 render={<Link href={sectionHref} />}
                 className="font-display"
               >
-                {sectionTitle}
+                {tr(sectionTitle)}
               </BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator />

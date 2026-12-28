@@ -1,3 +1,5 @@
+import type { Translate } from "@/app/i18n/translate";
+import { useTranslate, Message } from "@/app/i18n/provider";
 import {
   AlertTriangle,
   CheckCircle,
@@ -139,26 +141,30 @@ export type MetricsCardProps =
   | AppAdoptionProps;
 
 // Title mapping function
-const getMetricTitle = (type: MetricType, launchType?: string): string => {
+const getMetricTitle = (
+  tr: Translate,
+  type: MetricType,
+  launchType?: string,
+): string => {
   switch (type) {
     case "crash_free_sessions":
-      return "Crash free sessions";
+      return tr("Crash free sessions");
     case "perceived_crash_free_sessions":
-      return "Perceived crash free sessions";
+      return tr("Perceived crash free sessions");
     case "anr_free_sessions":
-      return "ANR free sessions";
+      return tr("ANR free sessions");
     case "perceived_anr_free_sessions":
-      return "Perceived ANR free sessions";
+      return tr("Perceived ANR free sessions");
     case "app_hang_free_sessions":
-      return "App hang free sessions";
+      return tr("App hang free sessions");
     case "app_start_time":
-      return `App ${launchType?.toLowerCase()} launch time`;
+      return tr("App {0} launch time", tr(launchType?.toLowerCase() ?? ""));
     case "app_size":
-      return "App size";
+      return tr("App size");
     case "app_adoption":
-      return "App adoption";
+      return tr("App adoption");
     default:
-      return "Unknown metric";
+      return tr("Unknown metric");
   }
 };
 
@@ -178,6 +184,7 @@ const StatusIconRow: React.FC<{
 
 // Reusable status icon rows for metrics with thresholds
 const renderThresholdStatusIcons = (
+  tr: Translate,
   goodThreshold: number,
   cautionThreshold: number,
 ) => (
@@ -189,7 +196,7 @@ const renderThresholdStatusIcons = (
           className={`${STYLES.icon.tooltipIcon} ${STYLES.icon.green}`}
         />
       }
-      text={`Good (> ${goodThreshold}%)`}
+      text={tr("Good (> {0}%)", goodThreshold)}
     />
     <StatusIconRow
       icon={
@@ -197,7 +204,7 @@ const renderThresholdStatusIcons = (
           className={`${STYLES.icon.tooltipIcon} ${STYLES.icon.yellow}`}
         />
       }
-      text={`Caution (> ${cautionThreshold}%)`}
+      text={tr("Caution (> {0}%)", cautionThreshold)}
     />
     <StatusIconRow
       icon={
@@ -205,7 +212,7 @@ const renderThresholdStatusIcons = (
           className={`${STYLES.icon.tooltipIcon} ${STYLES.icon.red}`}
         />
       }
-      text={`Poor (≤ ${cautionThreshold}%)`}
+      text={tr("Poor (≤ {0}%)", cautionThreshold)}
     />
   </>
 );
@@ -262,7 +269,7 @@ function getExceptionRateComparisonWithTrendIcon(
   if (selectedText === unselectedText) {
     return (
       <p className={`${STYLES.text.subtitle} text-muted-foreground`}>
-        Same as other versions
+        <Message id={"Same as other versions"} />
       </p>
     );
   }
@@ -288,7 +295,7 @@ function getAppStartTimeComparisonWithTrendIcon(
   if (selectedText === unselectedText) {
     return (
       <p className={`${STYLES.text.subtitle} text-muted-foreground`}>
-        Same as other versions
+        <Message id={"Same as other versions"} />
       </p>
     );
   }
@@ -346,8 +353,11 @@ function getAppSizeDeltaWithTrendIcon(deltaInBytes: number) {
 }
 
 const MetricsCard: React.FC<MetricsCardProps> = (props) => {
+  const tr = useTranslate();
+
   const { status, noData, type } = props;
   const title = getMetricTitle(
+    tr,
     type,
     "launchType" in props ? props.launchType : undefined,
   );
@@ -357,7 +367,7 @@ const MetricsCard: React.FC<MetricsCardProps> = (props) => {
     }
 
     if (status === "error") {
-      return <p className={STYLES.text.error}>Error</p>;
+      return <p className={STYLES.text.error}>{tr("Error")}</p>;
     }
 
     if (noData) {
@@ -411,11 +421,12 @@ const MetricsCard: React.FC<MetricsCardProps> = (props) => {
         if (sizeProps.multiVersion) {
           return (
             <>
-              <p className={STYLES.text.mainValue}> N/A</p>
+              <p className={STYLES.text.mainValue}> {tr("N/A")}</p>
               <div className={STYLES.layout.spacer} />
               <p className={`text-xs font-body`}>
-                Current filters match data from multiple app versions. App size
-                is only shown for a single version.
+                {tr(
+                  "Current filters match data from multiple app versions. App size is only shown for a single version.",
+                )}
               </p>
             </>
           );
@@ -440,7 +451,7 @@ const MetricsCard: React.FC<MetricsCardProps> = (props) => {
             <div className={STYLES.layout.spacer} />
             <p className={STYLES.text.subtitle}>
               {numberToKMB(adoptionProps.sessions)}/
-              {numberToKMB(adoptionProps.totalSessions)} sessions
+              {numberToKMB(adoptionProps.totalSessions)} {tr("sessions")}
             </p>
           </>
         );
@@ -462,16 +473,18 @@ const MetricsCard: React.FC<MetricsCardProps> = (props) => {
         return (
           <div className={STYLES.text.tooltipContent}>
             <p>
-              Crash free sessions = (1 - Sessions which experienced a crash in
-              selected app versions / Total sessions of selected app versions) *
-              100
+              {tr(
+                "Crash free sessions = (1 - Sessions which experienced a crash in selected app versions / Total sessions of selected app versions) * 100",
+              )}
               <br />
               <br />
-              Comparison = Crash free sessions percentage of unselected app
-              versions
+              {tr(
+                "Comparison = Crash free sessions percentage of unselected app versions",
+              )}
             </p>
             <br />
             {renderThresholdStatusIcons(
+              tr,
               exceptionProps.errorGoodThreshold,
               exceptionProps.errorCautionThreshold,
             )}
@@ -482,16 +495,18 @@ const MetricsCard: React.FC<MetricsCardProps> = (props) => {
         return (
           <div className={STYLES.text.tooltipContent}>
             <p>
-              Perceived crash free sessions = (1 - Sessions which experienced a
-              visible crash in selected app versions / Total sessions of
-              selected app versions) * 100
+              {tr(
+                "Perceived crash free sessions = (1 - Sessions which experienced a visible crash in selected app versions / Total sessions of selected app versions) * 100",
+              )}
               <br />
               <br />
-              Comparison = Perceived crash free sessions percentage of
-              unselected app versions
+              {tr(
+                "Comparison = Perceived crash free sessions percentage of unselected app versions",
+              )}
             </p>
             <br />
             {renderThresholdStatusIcons(
+              tr,
               exceptionProps.errorGoodThreshold,
               exceptionProps.errorCautionThreshold,
             )}
@@ -502,16 +517,18 @@ const MetricsCard: React.FC<MetricsCardProps> = (props) => {
         return (
           <div className={STYLES.text.tooltipContent}>
             <p>
-              ANR free sessions = (1 - Sessions which experienced an ANR in
-              selected app versions / Total sessions of selected app versions) *
-              100
+              {tr(
+                "ANR free sessions = (1 - Sessions which experienced an ANR in selected app versions / Total sessions of selected app versions) * 100",
+              )}
               <br />
               <br />
-              Comparison = ANR free sessions percentage of unselected app
-              versions
+              {tr(
+                "Comparison = ANR free sessions percentage of unselected app versions",
+              )}
             </p>
             <br />
             {renderThresholdStatusIcons(
+              tr,
               exceptionProps.errorGoodThreshold,
               exceptionProps.errorCautionThreshold,
             )}
@@ -522,16 +539,18 @@ const MetricsCard: React.FC<MetricsCardProps> = (props) => {
         return (
           <div className={STYLES.text.tooltipContent}>
             <p>
-              Perceived ANR free sessions = (1 - Sessions which experienced a
-              visible ANR in selected app versions / Total sessions of selected
-              app versions) * 100
+              {tr(
+                "Perceived ANR free sessions = (1 - Sessions which experienced a visible ANR in selected app versions / Total sessions of selected app versions) * 100",
+              )}
               <br />
               <br />
-              Comparison = Perceived ANR free sessions percentage of unselected
-              app versions
+              {tr(
+                "Comparison = Perceived ANR free sessions percentage of unselected app versions",
+              )}
             </p>
             <br />
             {renderThresholdStatusIcons(
+              tr,
               exceptionProps.errorGoodThreshold,
               exceptionProps.errorCautionThreshold,
             )}
@@ -542,16 +561,18 @@ const MetricsCard: React.FC<MetricsCardProps> = (props) => {
         return (
           <div className={STYLES.text.tooltipContent}>
             <p>
-              App hang free sessions = (1 - Sessions which experienced an app
-              hang in selected app versions / Total sessions of selected app
-              versions) * 100
+              {tr(
+                "App hang free sessions = (1 - Sessions which experienced an app hang in selected app versions / Total sessions of selected app versions) * 100",
+              )}
               <br />
               <br />
-              Comparison = App hang free sessions percentage of unselected app
-              versions
+              {tr(
+                "Comparison = App hang free sessions percentage of unselected app versions",
+              )}
             </p>
             <br />
             {renderThresholdStatusIcons(
+              tr,
               exceptionProps.errorGoodThreshold,
               exceptionProps.errorCautionThreshold,
             )}
@@ -563,12 +584,12 @@ const MetricsCard: React.FC<MetricsCardProps> = (props) => {
         return (
           <div className={STYLES.text.tooltipContent}>
             <p>
-              App start time = p95 {startTimeProps.launchType} launch time of
-              selected app versions
+              {tr("App start time = p95")} {tr(startTimeProps.launchType)}{" "}
+              {tr("launch time of selected app versions")}
               <br />
               <br />
-              Comparison = p95 {startTimeProps.launchType} launch time of
-              unselected app versions
+              {tr("Comparison = p95")} {tr(startTimeProps.launchType)}{" "}
+              {tr("launch time of unselected app versions")}
             </p>
             <br />
             <StatusIconRow
@@ -578,7 +599,9 @@ const MetricsCard: React.FC<MetricsCardProps> = (props) => {
                   className={`${STYLES.icon.tooltipIcon} ${STYLES.icon.green}`}
                 />
               }
-              text="Good (faster than or unchanged compared to unselected app versions)"
+              text={tr(
+                "Good (faster than or unchanged compared to unselected app versions)",
+              )}
             />
             <StatusIconRow
               icon={
@@ -586,7 +609,7 @@ const MetricsCard: React.FC<MetricsCardProps> = (props) => {
                   className={`${STYLES.icon.tooltipIcon} ${STYLES.icon.yellow}`}
                 />
               }
-              text="Caution (slower than unselected app versions)"
+              text={tr("Caution (slower than unselected app versions)")}
             />
           </div>
         );
@@ -595,8 +618,9 @@ const MetricsCard: React.FC<MetricsCardProps> = (props) => {
         return (
           <div className={STYLES.text.tooltipContent}>
             <p>
-              Delta value = App size of selected app version - Average app size
-              of unselected app versions
+              {tr(
+                "Delta value = App size of selected app version - Average app size of unselected app versions",
+              )}
             </p>
             <br />
             <StatusIconRow
@@ -606,7 +630,9 @@ const MetricsCard: React.FC<MetricsCardProps> = (props) => {
                   className={`${STYLES.icon.tooltipIcon} ${STYLES.icon.green}`}
                 />
               }
-              text="Good (size decreased or unchanged compared to unselected app versions)"
+              text={tr(
+                "Good (size decreased or unchanged compared to unselected app versions)",
+              )}
             />
             <StatusIconRow
               icon={
@@ -614,7 +640,9 @@ const MetricsCard: React.FC<MetricsCardProps> = (props) => {
                   className={`${STYLES.icon.tooltipIcon} ${STYLES.icon.yellow}`}
                 />
               }
-              text="Caution (size increased compared to unselected app versions)"
+              text={tr(
+                "Caution (size increased compared to unselected app versions)",
+              )}
             />
           </div>
         );
@@ -624,12 +652,17 @@ const MetricsCard: React.FC<MetricsCardProps> = (props) => {
         return (
           <div className={STYLES.text.tooltipContent}>
             <p>
-              Adoption = (Sessions of selected app versions / Sessions of all
-              app versions) * 100
+              {tr(
+                "Adoption = (Sessions of selected app versions / Sessions of all app versions) * 100",
+              )}
             </p>
             <div className={STYLES.layout.tooltipSpacer} />
-            <p>Selected Sessions = {adoptionProps.sessions}</p>
-            <p>Total Sessions = {adoptionProps.totalSessions}</p>
+            <p>
+              {tr("Selected Sessions =")} {adoptionProps.sessions}
+            </p>
+            <p>
+              {tr("Total Sessions =")} {adoptionProps.totalSessions}
+            </p>
           </div>
         );
 

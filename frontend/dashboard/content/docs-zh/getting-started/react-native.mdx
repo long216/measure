@@ -1,0 +1,192 @@
+---
+title: "React Native"
+seoTitle: "Measure React Native SDK 集成指南"
+description: "在 Android 和 iOS 平台的 React Native 应用中集成 Measure SDK。"
+---
+
+React Native SDK 支持 Android 和 iOS 上的 **Expo** 和 **React Native** 项目。
+它依赖两个平台的原生 SDK，因此也需要满足相应的最低要求。
+
+### 最低要求 [#minimum-requirements]
+
+| 名称            | 版本  |
+| --------------- | -------- |
+| React Native    | `0.75.0` |
+| React           | `18.2.0` |
+| Measure Android | `0.24.1` |
+| Measure iOS     | `0.19.1` |
+| iOS             | `15.0`   |
+
+## 1. 获取凭据 [#1-get-the-credentials]
+
+在控制台的 _应用_ 页面创建应用，复制 `API URL` 和 `API Key`。
+
+<Callout type="warn">
+
+**跨平台应用需要为每个目标平台使用独立的 API 密钥。** 接入另一个平台时，
+请在 Measure 中另建应用并使用不同的 API 密钥。
+
+</Callout>
+
+## 2. 添加 SDK [#2-add-the-sdk]
+
+```sh
+# In your project root
+npm install @measuresh/react-native@0.7.2
+```
+
+## 3. 添加配置插件 [#3-add-the-config-plugin]
+
+如果使用 Expo，请将 Measure 配置插件添加到 `app.json`（或 `app.config.js`）。
+
+```json
+{
+  "expo": {
+    "plugins": [
+      [
+        "@measuresh/react-native",
+        {
+          "androidApiKey": "<android-api-key>",
+          "androidApiUrl": "<android-api-url>",
+          "iosApiKey": "<ios-api-key>",
+          "iosApiUrl": "<ios-api-url>"
+        }
+      ]
+    ]
+  }
+}
+```
+
+插件还支持以下选项。
+
+| 选项 | 类型 | 默认值 | 平台 | 说明 |
+| --- | --- | --- | --- | --- |
+| `enableFullCollectionMode` | `boolean` | `true` | iOS、Android | 忽略所有采样设置，发送每次会话中的全部事件，包括点击和网络请求。这会增加费用。如需启用采样，请设为 `false`。 |
+| `enableLogging` | `boolean` | `false` | iOS、Android | 开启 SDK 内部日志。 |
+| `autoStart` | `boolean` | `true` | iOS、Android | 初始化时自动开始追踪。 |
+| `maxDiskUsageInMb` | `number` | `50` | iOS、Android | 限制缓存数据占用的磁盘空间。取值限定在 20 至 1500 之间。 |
+| `enableDiagnosticMode` | `boolean` | `false` | iOS、Android | 将 SDK 的全部日志写入文件，方便报告 SDK 缺陷时作为附件提供。 |
+| `enableDiagnosticModeGesture` | `boolean` | `false` | iOS | 用双指轻点两次，调出系统分享面板导出 SDK 日志。需要开启 `enableDiagnosticMode`。 |
+| `enableCppThrowSiteCapture` | `boolean` | `false` | iOS | 在崩溃报告中显示 C++ 异常的抛出位置。参见 [C++ 异常](/docs/error-monitoring#c-exceptions)。 |
+| `trackActivityIntentData` | `boolean` | `false` | Android | 采集用于启动 Activity 的 Intent 数据。 |
+| `uploadSymbolsForVariants` | `string[]` | 所有构建 | iOS、Android | 仅为指定构建上传符号文件（dSYM、ProGuard 映射文件和 JS 源码映射文件），例如 `["release"]`。名称与 iOS 构建配置、Android 构建变体名称匹配时不区分大小写。 |
+
+运行以下命令应用更改。
+
+```sh
+npx expo prebuild
+```
+
+没有使用 Expo？请参阅[原生 React Native 项目配置](#vanilla-react-native)。
+
+## 4. 初始化 SDK [#4-initialize-the-sdk]
+
+```typescript
+// In your app entry (e.g. App.tsx)
+import { Measure, MeasureConfig } from "@measuresh/react-native";
+
+const config = new MeasureConfig({});
+
+await Measure.init({ config });
+```
+
+## 5. 验证安装 [#5-verify-installation]
+
+在 `Measure.init` 之后添加触发测试崩溃的代码，运行应用，确认控制台收到崩溃报告。
+
+```typescript
+// After Measure.init.
+// On iOS, reopen the app after a crash to upload it to Measure.
+// Remove this after the crash appears in your dashboard.
+setTimeout(() => {
+  throw new Error("Test crash from Measure");
+}, 2000);
+```
+
+<Callout type="warn">
+
+确认控制台显示崩溃报告后，请移除触发测试崩溃的代码。
+
+</Callout>
+
+## 原生 React Native 项目配置 [#vanilla-react-native]
+
+React Native 包已提供 Android 原生依赖，无需手动添加。
+
+**Android**
+
+将凭据添加到 `android/app/src/main/AndroidManifest.xml`。
+
+```xml
+<!-- Inside the <application> tag -->
+<meta-data android:name="sh.measure.android.API_KEY" android:value="<android-api-key>" />
+<meta-data android:name="sh.measure.android.API_URL" android:value="<android-api-url>" />
+```
+
+添加 Measure Gradle 插件。
+
+```groovy
+// In android/build.gradle
+buildscript {
+    repositories {
+        gradlePluginPortal()
+    }
+    dependencies {
+        classpath("sh.measure.android.gradle:sh.measure.android.gradle.gradle.plugin:0.15.0")
+    }
+}
+
+// At the end of android/app/build.gradle
+apply plugin: "sh.measure.android.gradle"
+```
+
+在 `MainApplication.onCreate()` 中初始化原生 SDK。JavaScript 的 `Measure.init` 不会启动原生 SDK，缺少这一步，应用就不会发送数据。
+
+```kotlin
+// In android/app/src/main/java/.../MainApplication.kt
+import sh.measure.android.Measure
+import sh.measure.android.config.MeasureConfig
+
+override fun onCreate() {
+    super.onCreate()
+    Measure.init(this, MeasureConfig())
+    // ...
+}
+```
+
+**iOS**
+
+在 `ios` 目录中运行 `pod install`。原生 iOS SDK 通过 Swift Package Manager 引入，需要 React Native 0.75 或更高版本。
+
+在 `AppDelegate` 的 `application(_:didFinishLaunchingWithOptions:)` 中初始化原生 SDK。
+
+使用 `AppDelegate.swift` 时，按以下方式配置。
+
+```swift
+import Measure
+
+let clientInfo = ClientInfo(apiKey: "<ios-api-key>", apiUrl: "<ios-api-url>")
+Measure.initialize(with: clientInfo, config: BaseMeasureConfig())
+```
+
+使用 `AppDelegate.mm` 时，按以下方式配置。
+
+```objc
+#import <measure-sh/MeasureSDK.h>
+
+[MeasureSDK initializeWithApiKey:@"<ios-api-key>" apiUrl:@"<ios-api-url>" config:nil];
+```
+
+如果 `Podfile` 使用了 `use_frameworks!`，请改为导入 `<MeasureReactNative/MeasureSDK.h>`。
+
+配置好 Android 和 iOS 后，继续[初始化 SDK](#4-initialize-the-sdk)。
+
+## 后续步骤 [#next-steps]
+
+- [上传符号文件](/docs/error-monitoring/upload-symbols#react-native)，获取可读的堆栈信息
+- [追踪页面浏览](/docs/navigation-tracking)，了解用户在应用中的浏览路径
+- [追踪网络请求](/docs/network-monitoring)，监控 API 延迟和请求失败情况
+- [标识用户](/docs/api-reference#identify-users)，查找特定用户的会话
+- [设置问题报告](/docs/bug-reports)，让用户在应用内反馈问题
+- [追踪已处理的错误](/docs/error-monitoring#track-a-handled-error)，上报应用捕获并已从中恢复的错误
+- [上传空中更新（OTA）](/docs/error-monitoring/over-the-air-updates#react-native)，获取每次更新对应的可读堆栈信息

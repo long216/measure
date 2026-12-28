@@ -94,6 +94,16 @@ then for each platform boots the device, builds and installs Frank, runs the
 suite, and stops that device, finally stopping the stack. `docker compose down`
 keeps the named volumes, so data is not lost between runs.
 
+### Dashboard language checks
+
+Run the standalone browser checks against an already running dashboard.
+They use isolated browser contexts and need no account, emulator, or Maestro run.
+The project selects a single Chromium run.
+
+```
+SITE_BASE=http://localhost:3000 npm run playwright -- --project=android playwright/specs/i18n.spec.ts
+```
+
 ## Nightly
 
 `nightly/` runs this suite unattended on a Mac via `launchd`, resetting to

@@ -1,0 +1,165 @@
+---
+title: "错误分组"
+seoTitle: "Android、iOS、Flutter、React Native 和 Kotlin Multiplatform 的崩溃与错误分组"
+description: "了解 Measure 如何将相似的错误归为同一个问题。"
+---
+
+Measure 会将相似的错误归为同一个问题。选好时间范围后，你可以查看每组错误的发生次数、受影响的用户和会话、最近一次发生的时间，以及发生次数的变化趋势，从而判断应优先修复哪些问题。
+
+各平台的分组规则有所不同。
+
+## Android [#android]
+
+按异常类型和堆栈顶部的栈帧分组。
+
+- **异常类型**为 `java.lang.NullPointerException`
+- **栈顶帧**为 `MainActivity.kt` 中的 `onCreate`
+
+```log
+java.lang.NullPointerException: Attempt to invoke virtual method 'void com.example.app.MainActivity.onCreate(android.os.Bundle)' on a null object reference
+    at com.example.app.MainActivity.onCreate(MainActivity.kt:10)
+    at android.app.Activity.performCreate(Activity.java:8000)
+    ...
+```
+
+### 应用无响应（ANR） [#anrs]
+
+在 Android 11 及以上版本中，Measure 根据 [ApplicationExitInfo](https://developer.android.com/reference/android/app/ApplicationExitInfo) 提供的线程转储追踪 ANR。在较早的版本中，Measure 通过拦截 [SIGQUIT 信号](https://measure.sh/blog/what-we-got-wrong-about-anr-detection-before-we-got-it-right) 采集堆栈。
+
+**Android 11 及以上版本**
+
+1. 在线程转储中找到主线程。
+2. 找到第一个属于应用的栈帧。Measure 采用启发式规则，将不属于 Android、Java、Kotlin、AndroidX、Flutter 或 React Native 系统包的栈帧视为应用代码。随应用打包的库（如 OkHttp）也算作应用代码。如果堆栈中找不到应用代码的栈帧，则使用主线程的栈顶帧。
+3. 只有找不到应用代码的栈帧时，才会尝试将线程转储提供的 ANR 类型用于分组。
+
+以下面的线程转储为例。
+
+```
+"main" prio=5 tid=1 Runnable
+  at android.os.MessageQueue.next(MessageQueue.java:335)
+  at com.example.app.Repo.load(Repo.kt:8)
+```
+
+Measure 会按 `Repo.kt: load()` 分组。
+
+如果主线程正在等待另一个线程持有的锁，就要到持锁线程中查找根因。请看下面的示例。
+
+```
+"main" prio=5 tid=1 Blocked
+  at com.example.app.Screen.render(Screen.kt:12)
+  - waiting to lock <0x0cd03f02> held by thread 21
+
+"pool-1-thread-1" prio=5 tid=21 Sleeping
+  at java.lang.Thread.sleep(Native method)
+  at com.example.app.Cache.refresh(Cache.kt:88)
+  - locked <0x0cd03f02>
+```
+
+在这种情况下，Measure 会按 `Cache.kt: refresh()` 分组。
+
+线程转储还会说明 ANR 的类型，例如输入超时或广播超时。常见类型如下。
+
+- `Input dispatching timed out`
+- `Broadcast of Intent`
+- `executing service`
+- `ContentProvider not responding`
+- `Context.startForegroundService() did not then call Service.startForeground()`
+- `App requested`
+- `No response to onStartJob`
+- `No response to onStopJob`
+- `Timed out while trying to bind`
+- `failed to complete startup`
+
+如果找不到应用代码的栈帧，当栈帧、ANR 类型以及涉及的 Activity、服务或广播接收器都相同时，Measure 会将这些 ANR 归为一组。
+
+行号不参与分组，因此即使代码位置发生变化，同一函数中的 ANR 仍会归在一起。如果没有上传某次构建的映射文件，Measure 会按混淆后的名称分组，这些 ANR 会单独成组。详见[上传符号文件](/docs/error-monitoring/upload-symbols#android)。
+
+**Android 11 之前的版本**
+
+- 每个问题都以 ANR 发生时栈顶的文件名和函数名作为标题。
+
+以下面的堆栈为例。
+
+```log
+sh.measure.android.anr.AnrError: Application Not Responding for at least 5s
+    at java.util.regex.Matcher.find(Matcher.java:637)
+    at com.example.app.SearchScreen.highlight(SearchScreen.kt:57)
+    at com.example.app.SearchScreen.onQueryChanged(SearchScreen.kt:31)
+    ...
+```
+
+尽管要修复的代码在 `SearchScreen.kt` 中，Measure 仍会按 `Matcher.java: find()` 分组。由于栈顶帧往往来自 Android 或 Java，不同原因引起的 ANR 可能会被归为一组。
+
+### 原生崩溃 [#native-crashes]
+
+原生崩溃按信号和栈中第一个来自应用原生库的函数分组，跳过系统函数。
+
+```log
+Fatal signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x0
+    #00 pc 000000000005f2c4  /system/lib64/libc.so (memcpy+132)
+    #01 pc 000000000001a3b0  /data/app/com.example.app/lib/arm64/libimage.so (parse_header+48)
+    #02 pc 000000000001a120  /data/app/com.example.app/lib/arm64/libimage.so (decode+24)
+    ...
+```
+
+Measure 会按 `SIGSEGV` 和 `libimage.so: parse_header()` 分组。
+
+内存错误还会按错误类型区分，因此同一个函数中的释放后使用和缓冲区溢出会分别成组。检测到错误的工具（GWP-ASan 或 MTE）不影响分组。
+
+## iOS [#ios]
+
+错误按信号和第一个属于应用的栈帧分组。由于需要修复的代码位于应用自身的二进制文件中，Measure 会跳过栈顶的操作系统和框架栈帧（例如 `CoreFoundation` 和 `libobjc`）。
+
+- **信号**为 `SIGABRT`
+- **应用的第一个栈帧**为 `MainViewController.m` 中的 `-viewDidLoad`
+
+```log
+Exception Type: EXC_CRASH (SIGABRT)
+Exception Codes: 0x0000000000000000, 0x0000000000000000
+Crashed Thread: 0
+
+Application Specific Information:
+*** Terminating app due to uncaught exception 'NSInvalidArgumentException', reason: '-[MainViewController viewDidLoad]: unrecognized selector sent to instance 0x600000e2c0c0'
+
+First Throw Call Stack:
+(
+    0   CoreFoundation                      0x000000010a2f3b6c __exceptionPreprocess + 220
+    1   libobjc.A.dylib                     0x0000000109d8e5e1 objc_exception_throw + 48
+    2   MainViewController.m                0x000000010a2f3b6c -[MainViewController viewDidLoad] + 0
+    ...
+)
+```
+
+## Flutter [#flutter]
+
+按异常类型和堆栈顶部的栈帧分组。
+
+- **异常类型**为 `FlutterError`
+- **栈顶帧**为 `main.dart` 中的 `_incrementCounter`
+
+```log
+FlutterError (setState() called after dispose(): _MyHomePageState#12345(ticker: _TickerModeEnabled))
+  at _MyHomePageState._incrementCounter (package:my_app/main.dart:42:9)
+  at _MyHomePageState.build (package:my_app/main.dart:30:5)
+  at StatelessElement.build (package:flutter/src/widgets/framework.dart:4620:27)
+  ...
+```
+
+## React Native [#react-native]
+
+按错误类型、错误消息和堆栈顶部的栈帧分组。
+
+- **错误类型**为 `TypeError`
+- **错误消息**为 `undefined is not an object (evaluating 'user.profile.name')`
+- **栈顶帧**为 `ProfileScreen.js` 中的 `renderHeader`
+
+```log
+TypeError: undefined is not an object (evaluating 'user.profile.name')
+    at renderHeader (ProfileScreen.js:42:18)
+    at ProfileScreen (ProfileScreen.js:15:10)
+    ...
+```
+
+## Kotlin Multiplatform [#kotlin-multiplatform]
+
+错误按宿主平台的规则分组。Android 目标使用 Android 规则，iOS 目标使用 iOS 规则，共享 Kotlin 代码中的崩溃也遵循这一原则。

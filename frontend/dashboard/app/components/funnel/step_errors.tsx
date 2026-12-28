@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import { AlertTriangle } from "lucide-react";
 import type { FunnelStepErrorsResponse } from "../../api/api_calls";
 import { errorGroupPath, errorGroupTitle } from "../../utils/error_utils";
@@ -60,6 +61,8 @@ export default function FunnelStepErrors({
   demo?: boolean;
   onOpenItem?: () => void;
 }) {
+  const tr = useTranslate();
+
   const dateRangeParams = useDateRangeParams();
 
   const hrefOf = (error: StepError) => {
@@ -78,17 +81,23 @@ export default function FunnelStepErrors({
       error={error}
       isFetching={isFetching}
       offset={offset}
-      noun="errors"
+      noun={tr("errors")}
       tableClassName="max-lg:min-w-175"
       icon={AlertTriangle}
       columns={5}
       header={
         <>
-          <TableHead className="w-[50%]">Error</TableHead>
-          <TableHead className="w-[11%] text-center">Instances</TableHead>
-          <TableHead className="w-[11%] text-center">Users</TableHead>
-          <TableHead className="w-[14%] text-center">Conversions</TableHead>
-          <TableHead className="w-[14%] text-right">Drop-offs</TableHead>
+          <TableHead className="w-[50%]">{tr("Error")}</TableHead>
+          <TableHead className="w-[11%] text-center">
+            {tr("Instances")}
+          </TableHead>
+          <TableHead className="w-[11%] text-center">{tr("Users")}</TableHead>
+          <TableHead className="w-[14%] text-center">
+            {tr("Conversions")}
+          </TableHead>
+          <TableHead className="w-[14%] text-right">
+            {tr("Drop-offs")}
+          </TableHead>
         </>
       }
     >

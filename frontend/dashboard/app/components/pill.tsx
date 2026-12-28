@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale, useTranslate } from "@/app/i18n/provider";
 import * as React from "react";
 import { cn } from "@/app/utils/shadcn_utils";
 import { Badge } from "./badge";
@@ -289,7 +290,13 @@ const Pill: React.FC<PillProps> = ({
   "data-testid": testId,
 }) => {
   const defaults = pillDefaults[type];
-  const body = children ?? defaults.label;
+  const tr = useTranslate();
+  const locale = useLocale();
+  const body =
+    children ??
+    (type === PillType.OpenStatus && locale === "zh-CN"
+      ? "待处理"
+      : defaults.label && tr(defaults.label));
   if (body === undefined || body === null || body === "") {
     return null;
   }

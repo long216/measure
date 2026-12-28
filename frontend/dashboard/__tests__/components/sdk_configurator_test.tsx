@@ -1,3 +1,4 @@
+import { LanguageSwitch, LocaleProvider } from "@/app/i18n/provider";
 import SdkConfigurator from "@/app/components/sdk_configurator";
 import { beforeEach, describe, expect, it } from "@jest/globals";
 import "@testing-library/jest-dom";
@@ -60,6 +61,7 @@ jest.mock("@/app/components/dropdown_select", () => ({
   __esModule: true,
   default: ({
     initialSelected,
+    items,
     onChangeSelected,
     "data-testid": testId,
   }: any) => (
@@ -68,17 +70,11 @@ jest.mock("@/app/components/dropdown_select", () => ({
       value={initialSelected}
       onChange={(e) => onChangeSelected?.(e.target.value)}
     >
-      <option value="All text and media">All text and media</option>
-      <option value="All text">All text</option>
-      <option value="All text except clickable">
-        All text except clickable
-      </option>
-      <option value="Sensitive fields only">Sensitive fields only</option>
-      <option value="Debug">Debug</option>
-      <option value="Info">Info</option>
-      <option value="Warning">Warning</option>
-      <option value="Error">Error</option>
-      <option value="Fatal">Fatal</option>
+      {items.map(({ value, label }: { value: string; label: string }) => (
+        <option key={value} value={value}>
+          {label}
+        </option>
+      ))}
     </select>
   ),
   DropdownSelectType: { SingleString: "single_string" },
@@ -1036,7 +1032,7 @@ describe("SdkConfigurator Component", () => {
       "screenshot-mask-level-dropdown",
     );
     await act(async () => {
-      fireEvent.change(maskingDropdown, { target: { value: "All text" } });
+      fireEvent.change(maskingDropdown, { target: { value: "all_text" } });
     });
 
     // Click save button
@@ -1073,6 +1069,53 @@ describe("SdkConfigurator Component", () => {
     expect(toastPositive).toHaveBeenCalled();
   });
 
+  it("saves stable SDK values after changing language with pending edits", async () => {
+    simulateMutateSuccess();
+    render(
+      <LocaleProvider initialLocale="zh-CN">
+        <LanguageSwitch />
+        <SdkConfigurator
+          appId="test-app-id"
+          appName="Save"
+          initialConfig={mockInitialConfig}
+          currentUserCanChangeAppSettings
+          osNames={null}
+        />
+      </LocaleProvider>,
+    );
+    try {
+      expect(screen.getByText("配置数据采集")).toBeInTheDocument();
+      fireEvent.change(screen.getByTestId("min-log-level-dropdown"), {
+        target: { value: "20" },
+      });
+      fireEvent.change(screen.getByTestId("screenshot-mask-level-dropdown"), {
+        target: { value: "all_text" },
+      });
+      fireEvent.click(
+        screen.getByRole("button", { name: "Switch to English" }),
+      );
+      expect(screen.getByTestId("min-log-level-dropdown")).toHaveValue("20");
+      expect(screen.getByTestId("screenshot-mask-level-dropdown")).toHaveValue(
+        "all_text",
+      );
+      for (const [button, config] of [
+        ["logs-save-button", { log_min_severity: 20 }],
+        ["masking-save-button", { screenshot_mask_level: "all_text" }],
+      ] as const) {
+        fireEvent.click(screen.getByTestId(button));
+        fireEvent.click(await screen.findByTestId("dialog-affirmative-button"));
+        await waitFor(() =>
+          expect(mockMutate).toHaveBeenCalledWith(
+            { appId: "test-app-id", config: expect.objectContaining(config) },
+            expect.any(Object),
+          ),
+        );
+      }
+    } finally {
+      document.cookie = "measure_locale=; Max-Age=0; Path=/";
+    }
+  });
+
   it("saves logs config with correct payload on successful save", async () => {
     const { toastPositive } = require("@/app/components/toast");
     simulateMutateSuccess();
@@ -1090,7 +1133,7 @@ describe("SdkConfigurator Component", () => {
     // Change min log level dropdown
     const logLevelDropdown = screen.getByTestId("min-log-level-dropdown");
     await act(async () => {
-      fireEvent.change(logLevelDropdown, { target: { value: "Warning" } });
+      fireEvent.change(logLevelDropdown, { target: { value: "16" } });
     });
 
     // Click save button
@@ -1377,7 +1420,7 @@ describe("SdkConfigurator Component", () => {
     const maskingDropdown = screen.getByTestId(
       "screenshot-mask-level-dropdown",
     );
-    expect(maskingDropdown).toHaveValue("Sensitive fields only");
+    expect(maskingDropdown).toHaveValue("sensitive_fields_only");
   });
 
   it("saves error config on confirmation", async () => {
@@ -1883,7 +1926,7 @@ describe("SdkConfigurator Component", () => {
       "screenshot-mask-level-dropdown",
     );
     await act(async () => {
-      fireEvent.change(maskingDropdown, { target: { value: "All text" } });
+      fireEvent.change(maskingDropdown, { target: { value: "all_text" } });
     });
 
     // Click save and confirm

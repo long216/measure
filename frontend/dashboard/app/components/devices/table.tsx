@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import type {
   DeviceRowBase,
   DevicesList,
@@ -85,6 +86,8 @@ export default function DevicesTable<Row extends DeviceRowBase>({
   columns: DevicesTableColumn<Row>[];
   hrefOf?: (row: Row) => string | undefined;
 }) {
+  const tr = useTranslate();
+
   const router = useRouter();
   const [order, setOrder] = useState<DevicesOrder>("desc");
   const [percentile, setPercentile] = useState<DevicesPercentile>("p95");
@@ -177,20 +180,20 @@ export default function DevicesTable<Row extends DeviceRowBase>({
         <LoadingBar />
       </div>
       {status === "pending" && (
-        <div role="status" aria-label={`Loading ${title}`}>
+        <div role="status" aria-label={tr("Loading {0}", title)}>
           <SkeletonTable rows={5} columns={columns.length + 1} />
         </div>
       )}
       {status === "error" && (
         <p className="text-sm text-muted-foreground">
-          Unable to load {title.toLowerCase()}.
+          {tr("Unable to load")} {title.toLowerCase()}.
         </p>
       )}
       {status === "success" && rows.length === 0 && offset === 0 && (
         <EmptyState
           icon={Smartphone}
-          title="No devices found"
-          description="Try a wider time range or different filters"
+          title={tr("No devices found")}
+          description={tr("Try a wider time range or different filters")}
           className="h-48"
         />
       )}
@@ -198,14 +201,14 @@ export default function DevicesTable<Row extends DeviceRowBase>({
         <Table className="font-display select-none max-lg:min-w-160">
           <TableHeader>
             <TableRow>
-              <TableHead className="w-[30%]">Device</TableHead>
+              <TableHead className="w-[30%]">{tr("Device")}</TableHead>
               {columns.map((column, i) => (
                 <TableHead
                   key={column.header}
                   className={alignOf(i)}
                   style={{ width: columnWidth }}
                 >
-                  {column.header}
+                  {tr(column.header)}
                 </TableHead>
               ))}
             </TableRow>

@@ -1,5 +1,8 @@
 "use client";
 
+import type { Translate } from "@/app/i18n/translate";
+
+import { useTranslate } from "@/app/i18n/provider";
 import { type LineCustomCanvasLayer, ResponsiveLineCanvas } from "@nivo/line";
 import { ChartLine } from "lucide-react";
 import { DateTime } from "luxon";
@@ -129,15 +132,19 @@ function formatValue(value: number, metric: FunnelTrendMetric): string {
     : `${value}%`;
 }
 
-function formatPeriod(datetime: string, period: FunnelTrendPeriod): string {
+function formatPeriod(
+  datetime: string,
+  period: FunnelTrendPeriod,
+  tr: Translate,
+): string {
   const date = DateTime.fromISO(datetime);
   switch (period) {
     case "day":
-      return date.toFormat("d MMM, yyyy");
+      return date.toFormat(tr("d MMM, yyyy"));
     case "week":
-      return `Week of ${date.toFormat("d MMM, yyyy")}`;
+      return tr("Week of {0}", date.toFormat(tr("d MMM, yyyy")));
     case "month":
-      return date.toFormat("MMM yyyy");
+      return date.toFormat(tr("MMM yyyy"));
   }
 }
 
@@ -223,6 +230,8 @@ function PeriodDetails({
   index: number;
   step: number | null;
 }) {
+  const tr = useTranslate();
+
   const point = trend.points[index];
   const start = DateTime.fromISO(point.datetime);
   const end = start.plus({ [period]: 1 });
@@ -232,24 +241,33 @@ function PeriodDetails({
   });
   return (
     <div className="px-4 py-3 flex flex-col gap-2">
-      <p>Users entered (overall): {numberToKMB(point.steps[0].users)}</p>
+      <p>
+        {tr("Users entered (overall):")} {numberToKMB(point.steps[0].users)}
+      </p>
       {step !== null && (
-        <p>Users entered (step): {numberToKMB(point.steps[step - 1].users)}</p>
+        <p>
+          {tr("Users entered (step):")}{" "}
+          {numberToKMB(point.steps[step - 1].users)}
+        </p>
       )}
       <p>
-        Date: {formatPeriod(point.datetime, period)}
-        {point.complete ? "" : " · Still converting"}
+        {tr("Date:")} {formatPeriod(point.datetime, period, tr)}
+        {point.complete ? "" : tr(" · Still converting")}
       </p>
       {uploaded.map((build) => (
         <p
           key={buildKey(build)}
           className="max-w-80 whitespace-normal break-all"
         >
-          {build.patch_id === null ? "Build uploaded" : "Patch uploaded"}:{" "}
-          {buildText(build)}
+          {build.patch_id === null
+            ? tr("Build uploaded")
+            : tr("Patch uploaded")}
+          : {buildText(build)}
         </p>
       ))}
-      <p className="text-muted-foreground">Click to open in Breakdown view</p>
+      <p className="text-muted-foreground">
+        {tr("Click to open in Breakdown view")}
+      </p>
     </div>
   );
 }
@@ -265,6 +283,8 @@ function TrendLegend({
   stillConverting: boolean;
   hasBuilds: boolean;
 }) {
+  const tr = useTranslate();
+
   if (!stillConverting && !hasBuilds) {
     return null;
   }
@@ -276,13 +296,13 @@ function TrendLegend({
       {hasBuilds && (
         <span className="flex items-center gap-2 text-xs font-body text-muted-foreground">
           <span className="h-3 border-l border-dashed border-muted-foreground" />
-          Build uploaded
+          {tr("Build uploaded")}
         </span>
       )}
       {stillConverting && (
         <span className="flex items-center gap-2 text-xs font-body text-muted-foreground">
           <span className="w-3 h-3 rounded-sm bg-foreground/10" />
-          Still converting
+          {tr("Still converting")}
         </span>
       )}
     </div>
@@ -314,6 +334,8 @@ export default function FunnelTrendPlot({
   controls,
   demo = false,
 }: FunnelTrendPlotProps) {
+  const tr = useTranslate();
+
   const empty =
     trend !== undefined && trend.points.every((p) => p.steps[0].users === 0);
   const placeholderHeight = demo ? "h-186" : "h-126 2xl:h-186";
@@ -359,7 +381,9 @@ export default function FunnelTrendPlot({
           <p className="text-lg font-display text-center p-4">
             {queryErrorMessage(
               error,
-              "Error fetching plot. Please refresh page or change filters to try again.",
+              tr(
+                "Error fetching plot. Please refresh page or change filters to try again.",
+              ),
             )}
           </p>
         </div>
@@ -367,8 +391,8 @@ export default function FunnelTrendPlot({
       {status === "success" && empty && (
         <EmptyState
           icon={ChartLine}
-          title="No users entered this funnel"
-          description="Try different filters"
+          title={tr("No users entered this funnel")}
+          description={tr("Try different filters")}
           className={placeholderHeight}
         />
       )}
@@ -413,6 +437,8 @@ function TrendCharts({
   controls: ReactNode;
   demo: boolean;
 }) {
+  const tr = useTranslate();
+
   const canvasTheme = useChartCanvasTheme();
   const gridOpacity = useChartGridOpacity();
   const colorOf = useStepColor();
@@ -446,7 +472,7 @@ function TrendCharts({
       {
         id: OVERALL_SERIES,
         step: null,
-        label: "Overall",
+        label: tr("Overall"),
         color: foreground,
       },
       ...eventNames.slice(1).map((name, i) => ({
@@ -456,7 +482,7 @@ function TrendCharts({
         color: colorOf(i + 1),
       })),
     ],
-    [eventNames, colorOf, foreground],
+    [eventNames, colorOf, foreground, tr],
   );
   const specById = useMemo(
     () => new Map(specs.map((spec) => [spec.id, spec])),
@@ -539,7 +565,7 @@ function TrendCharts({
     const bounds = periods.find((b) => b.middle.getTime() === value.getTime());
     return bounds
       ? DateTime.fromJSDate(bounds.start).toFormat(
-          period === "month" ? "MMM yyyy" : "MMM dd",
+          tr(period === "month" ? "MMM yyyy" : "MMM dd"),
         )
       : "";
   };
@@ -749,7 +775,7 @@ function TrendCharts({
     const value = series.find((s) => s.id === seriesId)!.data[
       hoveredRef.current ?? index
     ].y;
-    return value === null ? "No users" : formatValue(value, metric);
+    return value === null ? tr("No users") : formatValue(value, metric);
   };
 
   const conversionTooltipTaps = useTooltipTaps();
@@ -766,7 +792,7 @@ function TrendCharts({
         <div className="flex flex-wrap gap-2">
           <DropdownSelect
             type={DropdownSelectType.MultiString}
-            title="Select Steps"
+            title={tr("Select Steps")}
             items={specs.map((spec) => ({
               value: spec.id,
               label: spec.label,
@@ -778,7 +804,7 @@ function TrendCharts({
           {trend.builds.length > 0 && (
             <DropdownSelect
               type={DropdownSelectType.MultiString}
-              title="Select Builds"
+              title={tr("Select Builds")}
               items={trend.builds.map((build) => ({
                 value: buildKey(build),
                 label: buildText(build),
@@ -803,7 +829,7 @@ function TrendCharts({
         >
           {series.length === 0 && (
             <p className="absolute inset-0 flex items-center justify-center text-sm text-muted-foreground pointer-events-none">
-              No steps selected
+              {tr("No steps selected")}
             </p>
           )}
           <ResponsiveLineCanvas
@@ -831,8 +857,9 @@ function TrendCharts({
                 metric === FunnelTrendMetric.Time
                   ? formatDurationTick(value)
                   : `${value}%`,
-              legend:
+              legend: tr(
                 metric === FunnelTrendMetric.Time ? "Median time" : metric,
+              ),
               legendOffset: -(leftMargin - CHART_TEXT_SIZE / 2),
               legendPosition: "middle",
             }}
@@ -908,8 +935,9 @@ function TrendCharts({
               tickRotation: X_TICK_ROTATION,
               format: formatXTick,
               tickValues: xTicks,
-              legend:
+              legend: tr(
                 period === "day" ? "Day" : period === "week" ? "Week" : "Month",
+              ),
               legendOffset: enteredBottomMargin - CHART_TEXT_SIZE / 2,
               legendPosition: "middle",
             }}
@@ -918,7 +946,7 @@ function TrendCharts({
               tickPadding: CHART_TICK_PADDING,
               tickValues: ENTERED_TICK_COUNT,
               format: (value) => numberToKMB(value),
-              legend: "Users",
+              legend: tr("Users"),
               legendOffset: -(leftMargin - CHART_TEXT_SIZE / 2),
               legendPosition: "middle",
             }}

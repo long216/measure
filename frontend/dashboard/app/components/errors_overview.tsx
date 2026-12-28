@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale, useTranslate } from "@/app/i18n/provider";
 import { emptyErrorsOverviewResponse } from "@/app/api/api_calls";
 import { filterExprIssuesIn } from "@/app/api/api_error";
 import FilterBar from "@/app/components/filter_bar/filter_bar";
@@ -64,6 +65,9 @@ function ErrorTrendPlot({
   plotTimeGroup: PlotTimeGroup;
   color: string;
 }) {
+  const locale = useLocale();
+  const tr = useTranslate();
+
   const router = useRouter();
   const tooltipTaps = useTooltipTaps();
 
@@ -101,8 +105,12 @@ function ErrorTrendPlot({
           tooltip={({ data, index }) => (
             <PlotTooltip className="px-4 py-2" tapKey={String(index)}>
               <p className="p-2">
-                Date:{" "}
-                {formatPlotTooltipDate(data.datetime.toString(), plotTimeGroup)}
+                {tr("Date:")}{" "}
+                {formatPlotTooltipDate(
+                  data.datetime.toString(),
+                  plotTimeGroup,
+                  locale,
+                )}
               </p>
               <div className="flex flex-row items-center p-2">
                 <PlotTooltipSwatch color={color} />
@@ -120,6 +128,9 @@ function ErrorTrendPlot({
 }
 
 export const ErrorsOverview: React.FC<ErrorsOverviewProps> = ({ teamId }) => {
+  const locale = useLocale();
+  const tr = useTranslate();
+
   const router = useRouter();
   const searchParams = useSearchParams();
   const { resolvedTheme } = useTheme();
@@ -182,7 +193,7 @@ export const ErrorsOverview: React.FC<ErrorsOverviewProps> = ({ teamId }) => {
       <FilterBar
         entity="errors"
         teamId={teamId}
-        placeholder="Filter errors…"
+        placeholder={tr("Filter errors…")}
         value={value}
         apps={apps}
         keys={keys}
@@ -205,8 +216,9 @@ export const ErrorsOverview: React.FC<ErrorsOverviewProps> = ({ teamId }) => {
         status === "error" &&
         filterExprIssues === null && (
           <p className="text-lg font-display">
-            Error fetching list of errors, please change filters, refresh page
-            or select a different app to try again
+            {tr(
+              "Error fetching list of errors, please change filters, refresh page or select a different app to try again",
+            )}
           </p>
         )}
 
@@ -248,21 +260,21 @@ export const ErrorsOverview: React.FC<ErrorsOverviewProps> = ({ teamId }) => {
                 <Table className="font-display select-none overflow-hidden max-lg:min-w-250">
                   <TableHeader>
                     <TableRow>
-                      <TableHead className="w-[40%]">Error</TableHead>
+                      <TableHead className="w-[40%]">{tr("Error")}</TableHead>
                       <TableHead className="w-[12%] text-center">
-                        Last seen
+                        {tr("Last seen")}
                       </TableHead>
                       <TableHead className="w-[18%] text-center">
-                        Trend
+                        {tr("Trend")}
                       </TableHead>
                       <TableHead className="w-[10%] text-center">
-                        Instances
+                        {tr("Instances")}
                       </TableHead>
                       <TableHead className="w-[10%] text-center">
-                        Sessions
+                        {tr("Sessions")}
                       </TableHead>
                       <TableHead className="w-[10%] text-right">
-                        Users
+                        {tr("Users")}
                       </TableHead>
                     </TableRow>
                   </TableHeader>
@@ -366,8 +378,10 @@ export const ErrorsOverview: React.FC<ErrorsOverviewProps> = ({ teamId }) => {
                             >
                               <span data-testid="exception-row-last-seen">
                                 {DateTime.fromISO(last_seen) >= DateTime.now()
-                                  ? "just now"
-                                  : DateTime.fromISO(last_seen).toRelative()}
+                                  ? tr("just now")
+                                  : DateTime.fromISO(last_seen)
+                                      .setLocale(locale)
+                                      .toRelative()}
                               </span>
                             </RowLinkCell>
                             <RowLinkCell href={href} className="w-[18%]">

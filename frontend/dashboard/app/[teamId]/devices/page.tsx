@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import type {
   DeviceDurationRow,
   DeviceErrorsRow,
@@ -100,6 +101,8 @@ const durationColumns: DevicesTableColumn<DeviceDurationRow>[] = [
 ];
 
 export default function DevicesPage({ params }: PageProps) {
+  const tr = useTranslate();
+
   const { teamId } = use(params);
   const filter = useFilterPage({ teamId, entity: "devices" });
   const readyValue = filter.status.kind === "ready" ? filter.value : null;
@@ -183,7 +186,7 @@ export default function DevicesPage({ params }: PageProps) {
         teamId={teamId}
         status={filter.status}
         entity="devices"
-        placeholder="Filter by app version, OS or device…"
+        placeholder={tr("Filter by app version, OS or device…")}
         value={filter.value}
         apps={filter.apps}
         keys={filter.keys}
@@ -209,8 +212,8 @@ export default function DevicesPage({ params }: PageProps) {
             list="sessions"
             filterParams={filter.filterParams}
             testId="devices-sessions"
-            title="Sessions"
-            description="Sessions by device"
+            title={tr("Sessions")}
+            description={tr("Sessions by device")}
             columns={sessionsColumns}
             hrefOf={(row) => linkTo("session_replays", deviceConditions(row))}
           />
@@ -218,8 +221,10 @@ export default function DevicesPage({ params }: PageProps) {
             list="errors"
             filterParams={filter.filterParams}
             testId="devices-errors"
-            title="Errors"
-            description="Crashes, ANRs, app hangs and non-fatal errors by device"
+            title={tr("Errors")}
+            description={tr(
+              "Crashes, ANRs, app hangs and non-fatal errors by device",
+            )}
             columns={errorsColumns}
             hrefOf={(row) => linkTo("errors", deviceConditions(row))}
           />
@@ -229,8 +234,8 @@ export default function DevicesPage({ params }: PageProps) {
             filterParams={filter.filterParams}
             extra={{ launch_type: launchType }}
             testId="devices-launches"
-            title="Launch Time"
-            description="App launch time by device"
+            title={tr("Launch Time")}
+            description={tr("App launch time by device")}
             controls={
               <TabSelect
                 items={LAUNCH_TYPES.map((t) => t.label)}
@@ -260,7 +265,7 @@ export default function DevicesPage({ params }: PageProps) {
           />
           {spanNamesQuery.status === "error" && (
             <p className="text-sm text-muted-foreground">
-              Unable to load traces.
+              {tr("Unable to load traces.")}
             </p>
           )}
           {spanNamesQuery.status === "success" && (
@@ -271,18 +276,18 @@ export default function DevicesPage({ params }: PageProps) {
               extra={{ span_name: spanName ?? "" }}
               enabled={spanName !== null}
               testId="devices-spans"
-              title="Traces"
+              title={tr("Traces")}
               description={
                 spanName === null
-                  ? "No traces received for this app yet"
-                  : "Duration of the selected trace by device"
+                  ? tr("No traces received for this app yet")
+                  : tr("Duration of the selected trace by device")
               }
               controls={
                 spanName !== null && (
                   <DropdownSelect
                     key={spanName}
                     type={DropdownSelectType.SingleString}
-                    title="Trace"
+                    title={tr("Trace")}
                     items={spanNames}
                     initialSelected={spanName}
                     onChangeSelected={(item) =>
@@ -309,8 +314,8 @@ export default function DevicesPage({ params }: PageProps) {
             rankByPercentile
             filterParams={filter.filterParams}
             testId="devices-memory"
-            title="Memory"
-            description="Memory usage by device"
+            title={tr("Memory")}
+            description={tr("Memory usage by device")}
             columns={memoryColumns}
             hrefOf={(row) => linkTo("memory", deviceConditions(row))}
           />

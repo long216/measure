@@ -14,6 +14,7 @@
  */
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
+import { localeCookie, parseLocale } from "@/app/i18n/locale";
 import { negotiate } from "@/app/utils/llms/content_negotiation";
 import { hasMarkdownTwin } from "@/app/utils/llms/markdown_twins";
 
@@ -46,9 +47,6 @@ export function proxy(request: NextRequest) {
 }
 
 function markdownRoute(pagePath: string): string | null {
-  if (pagePath === "/docs" || pagePath.startsWith("/docs/")) {
-    return `/llms.docs${pagePath.slice("/docs".length)}`;
-  }
   // Blog tag pages are post lists rendered by HTML components and have no
   // markdown source.
   if (
@@ -68,8 +66,22 @@ function withVaryAccept(response: NextResponse): NextResponse {
   return response;
 }
 
+// Next can replace Vary on HTML. Prevent a shared cache from serving a
+// language chosen for another reader, including when the server proxies
+// an internal URL over HTTP and forwards its response headers.
+function privateDocsResponse(response: NextResponse) {
+  response.headers.set("Cache-Control", "private, no-store");
+  response.headers.set("Vary", "Accept, Cookie");
+  return response;
+}
+
 function negotiateRepresentation(request: NextRequest): NextResponse {
   const { pathname } = request.nextUrl;
+  // Standalone Next.js can forward a rewrite back through the proxy when
+  // it normalizes a loopback IP to localhost. Never prefix the locale twice.
+  if (/^\/docs\/(?:en|zh-CN)(?:\/|$)/.test(pathname)) {
+    return privateDocsResponse(NextResponse.next());
+  }
   const explicitMarkdown = pathname.endsWith(".md");
 
   let pagePath = pathname.replace(/\.md$/, "").replace(/\/$/, "");
@@ -79,7 +91,24 @@ function negotiateRepresentation(request: NextRequest): NextResponse {
   }
   pagePath = pagePath || "/";
 
-  const route = markdownRoute(pagePath);
+  const isDocs = pagePath === "/docs" || pagePath.startsWith("/docs/");
+  const route = isDocs ? null : markdownRoute(pagePath);
+
+  // Prerender both languages and keep one shareable path. An explicit
+  // language on copied .md links also works for clients without cookies.
+  const docsResponse = (markdown: boolean) => {
+    const url = request.nextUrl.clone();
+    const requested = markdown && url.searchParams.get("locale");
+    const locale =
+      requested === "en" || requested === "zh-CN"
+        ? requested
+        : parseLocale(request.cookies.get(localeCookie)?.value);
+    url.pathname =
+      (markdown ? "/llms.docs/" : "/docs/") +
+      locale +
+      pagePath.slice("/docs".length);
+    return privateDocsResponse(NextResponse.rewrite(url));
+  };
   const rewriteToMarkdown = () => {
     const url = request.nextUrl.clone();
     url.pathname = route!;
@@ -89,6 +118,7 @@ function negotiateRepresentation(request: NextRequest): NextResponse {
   // A .md URL asks for markdown whatever the Accept header says. Without a
   // markdown route, Next.js returns its 404 page.
   if (explicitMarkdown) {
+    if (isDocs) return docsResponse(true);
     return route ? rewriteToMarkdown() : NextResponse.next();
   }
 
@@ -100,7 +130,8 @@ function negotiateRepresentation(request: NextRequest): NextResponse {
 
   // HTML is listed first so that a client which weights both equally,
   // such as a browser sending only */*, gets the HTML page.
-  const offered = route ? ["text/html", "text/markdown"] : ["text/html"];
+  const offered =
+    isDocs || route ? ["text/html", "text/markdown"] : ["text/html"];
   const chosen = negotiate(request.headers.get("accept"), offered);
 
   if (chosen === null) {
@@ -114,6 +145,7 @@ function negotiateRepresentation(request: NextRequest): NextResponse {
       ),
     );
   }
+  if (isDocs) return docsResponse(chosen === "text/markdown");
   if (chosen === "text/markdown") {
     return withVaryAccept(rewriteToMarkdown());
   }

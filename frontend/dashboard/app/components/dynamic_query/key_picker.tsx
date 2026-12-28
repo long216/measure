@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import { ChevronLeft, Parentheses, Search } from "lucide-react";
 import { useState } from "react";
 import type { FilterKey } from "@/app/api/filter_types";
@@ -9,7 +10,7 @@ import { Button } from "../button";
 import { Input } from "../input";
 import { Skeleton } from "../skeleton";
 import TabSelect from "../tab_select";
-import { namedKey } from "./keys";
+import { fieldLabel, namedKey } from "./keys";
 import { PickerPopover } from "./picker_popover";
 import type { FieldSource } from "./value_picker";
 
@@ -61,6 +62,8 @@ export default function KeyPicker<Key extends FilterKey>({
   focusOnClose,
   stayOpenWithin,
 }: KeyPickerProps<Key>) {
+  const tr = useTranslate();
+
   return (
     <PickerPopover
       open={open}
@@ -82,7 +85,7 @@ export default function KeyPicker<Key extends FilterKey>({
         selected={selected}
         onSelect={onSelect}
         usable={usable}
-        noun={noun}
+        noun={tr(noun)}
       />
 
       {onAddGroup && (
@@ -94,7 +97,7 @@ export default function KeyPicker<Key extends FilterKey>({
             className="flex items-center gap-2 w-full text-left px-2 py-1.5 rounded outline-none hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground"
           >
             <Parentheses className="h-4 w-4 text-muted-foreground" />
-            <span className="font-display text-sm">Add Group</span>
+            <span className="font-display text-sm">{tr("Add Group")}</span>
           </button>
         </div>
       )}
@@ -125,6 +128,8 @@ function KeyList<Key extends FilterKey>({
   usable?: (key: Key) => boolean;
   noun: string;
 }) {
+  const tr = useTranslate();
+
   const [search, setSearch] = useState("");
   const term = search.trim();
   const searching = term !== "";
@@ -188,7 +193,9 @@ function KeyList<Key extends FilterKey>({
         ...keys.filter(
           (key) =>
             key.key_group !== customKeyGroup &&
-            (key.label.toLowerCase().includes(loweredTerm) ||
+            (fieldLabel(key, tr).toLowerCase().includes(loweredTerm) ||
+              tr(key.description).toLowerCase().includes(loweredTerm) ||
+              key.label.toLowerCase().includes(loweredTerm) ||
               key.description.toLowerCase().includes(loweredTerm)),
         ),
         ...foundCustomKeys,
@@ -221,7 +228,7 @@ function KeyList<Key extends FilterKey>({
     const prefix = naming.name_prefix!;
     return (
       <NameStep
-        label={naming.label}
+        label={fieldLabel(naming, tr)}
         initial={
           selected?.name.startsWith(prefix)
             ? selected.name.slice(prefix.length)
@@ -240,7 +247,7 @@ function KeyList<Key extends FilterKey>({
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground pointer-events-none" />
           <Input
             autoFocus
-            placeholder={`Search ${noun}...`}
+            placeholder={tr("Search {0}...", noun)}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             data-testid="filter-key-search"
@@ -261,7 +268,7 @@ function KeyList<Key extends FilterKey>({
       <div className="max-h-80 overflow-auto p-1">
         {sections.length === 0 && (
           <p className="text-center py-2 text-sm text-muted-foreground font-body">
-            No {noun} found
+            {tr("No {0} found", noun)}
           </p>
         )}
 
@@ -269,7 +276,7 @@ function KeyList<Key extends FilterKey>({
           <div key={name}>
             {searching && (
               <p className="px-2 py-1.5 font-display text-xs text-muted-foreground">
-                {name}
+                {tr(name)}
               </p>
             )}
             {name === customKeyGroup && customKeysLoading && (
@@ -280,8 +287,10 @@ function KeyList<Key extends FilterKey>({
             )}
             {name === customKeyGroup && customKeysFailed && (
               <p className="font-body text-sm p-2">
-                Couldn&apos;t load custom {noun}. Close and open this list to
-                try again
+                {tr(
+                  "Couldn't load custom {0}. Close and open this list to try again",
+                  noun,
+                )}
               </p>
             )}
             {groupKeys.map((key) => (
@@ -300,9 +309,13 @@ function KeyList<Key extends FilterKey>({
                     : ""
                 }`}
               >
-                <span className="font-display text-sm">{key.label}</span>
+                <span className="font-display text-sm">
+                  {fieldLabel(key, tr)}
+                </span>
                 <span className="font-body text-xs text-muted-foreground">
-                  {key.description}
+                  {key.key_group === customKeyGroup
+                    ? key.description
+                    : tr(key.description)}
                 </span>
               </button>
             ))}
@@ -312,8 +325,11 @@ function KeyList<Key extends FilterKey>({
 
       {showsTruncatedNote && (
         <p className="font-body text-xs text-muted-foreground border-t px-3 py-2">
-          Showing the first {customKeyCount} custom {noun}. Keep typing to
-          narrow
+          {tr(
+            "Showing the first {0} custom {1}. Keep typing to narrow",
+            customKeyCount,
+            noun,
+          )}
         </p>
       )}
     </>
@@ -337,6 +353,8 @@ function NameStep({
   onBack: () => void;
   onDone: (typed: string) => void;
 }) {
+  const tr = useTranslate();
+
   const [typed, setTyped] = useState(initial);
   const name = typed.trim();
   return (
@@ -353,8 +371,8 @@ function NameStep({
       <div className="flex items-center gap-2">
         <Input
           autoFocus
-          aria-label={`${label} name`}
-          placeholder={`${label} name`}
+          aria-label={tr("{0} name", label)}
+          placeholder={tr("{0} name", label)}
           value={typed}
           onChange={(event) => setTyped(event.target.value)}
           // The picker may be inside a form, so Enter must not submit it.
@@ -374,7 +392,7 @@ function NameStep({
           disabled={name === ""}
           onClick={() => onDone(name)}
         >
-          Done
+          {tr("Done")}
         </Button>
       </div>
     </div>
@@ -400,6 +418,7 @@ export function OperatorPicker({
   onOpenChange: (open: boolean) => void;
   stayOpenWithin?: React.RefObject<HTMLElement | null>;
 }) {
+  const tr = useTranslate();
   return (
     <PickerPopover
       open={open}
@@ -421,7 +440,7 @@ export function OperatorPicker({
             tabIndex={-1}
             onClick={() => onSelect(operator)}
           >
-            {operatorLabels[operator] ?? operator}
+            {tr(operatorLabels[operator] ?? operator)}
           </Button>
         ))}
       </div>

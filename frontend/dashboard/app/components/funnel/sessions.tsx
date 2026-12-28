@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate, useLocale } from "@/app/i18n/provider";
 import { Video } from "lucide-react";
 import { useEffect, useState } from "react";
 import type {
@@ -88,6 +89,9 @@ function SessionListView({
   hrefOf,
   onOpenSession,
 }: SessionListViewProps) {
+  const tr = useTranslate();
+  const locale = useLocale();
+
   return (
     <>
       <div className="flex w-full flex-wrap items-center justify-between gap-4">
@@ -123,15 +127,21 @@ function SessionListView({
         error={error}
         isFetching={isFetching}
         offset={offset}
-        noun="session replays"
+        noun={tr("session replays")}
         tableClassName="max-lg:min-w-140"
         icon={Video}
         columns={3}
         header={
           <>
-            <TableHead className="w-[60%]">User ID / Installation ID</TableHead>
-            <TableHead className="w-[20%] text-center">Start Time</TableHead>
-            <TableHead className="w-[20%] text-right">Duration</TableHead>
+            <TableHead className="w-[60%]">
+              {tr("User ID / Installation ID")}
+            </TableHead>
+            <TableHead className="w-[20%] text-center">
+              {tr("Start Time")}
+            </TableHead>
+            <TableHead className="w-[20%] text-right">
+              {tr("Duration")}
+            </TableHead>
           </>
         }
       >
@@ -142,7 +152,7 @@ function SessionListView({
               key={session.session_id}
               href={href}
               onOpen={onOpenSession}
-              label={`Session ID: ${session.session_id}`}
+              label={tr("Session ID: {0}", session.session_id)}
               titleClassName="w-[60%] max-w-0"
               title={
                 session.user_id ? (
@@ -160,16 +170,22 @@ function SessionListView({
             >
               <StepCell href={href} className="w-[20%] text-center">
                 <p className="truncate">
-                  {formatDateToHumanReadableDate(session.first_event_time)}
+                  {formatDateToHumanReadableDate(
+                    session.first_event_time,
+                    locale,
+                  )}
                 </p>
                 <div className="py-1" />
                 <p className="text-xs truncate">
-                  {formatDateToHumanReadableTime(session.first_event_time)}
+                  {formatDateToHumanReadableTime(
+                    session.first_event_time,
+                    locale,
+                  )}
                 </p>
               </StepCell>
               <StepCell href={href} className="w-[20%] text-right">
                 {session.duration === 0
-                  ? "N/A"
+                  ? tr("N/A")
                   : formatMillisToHumanReadable(session.duration)}
               </StepCell>
             </StepRow>
@@ -220,11 +236,17 @@ function SessionList({
 }
 
 function SessionsHeading() {
+  const tr = useTranslate();
+
   return (
     <>
       <div className="flex items-center gap-2">
-        <p className="font-display text-xl">Session Replays</p>
-        <InfoTooltip content="Sessions of users who did the first of the selected steps, from that step until they did the last one or their conversion window ran out. One user can have several sessions." />
+        <p className="font-display text-xl">{tr("Session Replays")}</p>
+        <InfoTooltip
+          content={tr(
+            "Sessions of users who did the first of the selected steps, from that step until they did the last one or their conversion window ran out. One user can have several sessions.",
+          )}
+        />
       </div>
       <div className="py-2" />
     </>
@@ -268,13 +290,16 @@ export default function FunnelSessions({
   conversion: FunnelConversion | undefined;
   conversionFailed: boolean;
 }) {
+  const tr = useTranslate();
+
   return (
     <div className="w-full font-body">
       <SessionsHeading />
       {conversionFailed ? (
         <p className="text-sm">
-          Error fetching session replays, please change filters or refresh page
-          to try again
+          {tr(
+            "Error fetching session replays, please change filters or refresh page to try again",
+          )}
         </p>
       ) : params === null || conversion === undefined ? (
         <>

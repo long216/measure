@@ -1,0 +1,28 @@
+---
+title: "Flutter"
+seoTitle: "在 Flutter 中将 Dart logging 包的日志转发到 Measure"
+description: "将 Dart logging 包记录的日志转发到 Measure。"
+---
+
+在 Flutter 上，Measure 无法自动采集日志，Dart `print` 输出和 Dart 日志框架的日志都不会被自动捕获。如果使用 [`logging`](https://pub.dev/packages/logging) 包，请在应用启动时一次性配置日志转发，将其记录发送给 Measure。大多数其他日志包也提供类似的接入方式。
+
+```dart
+import 'package:logging/logging.dart';
+import 'package:measure_flutter/measure_flutter.dart';
+
+void bootstrapMeasureLogging() {
+  Logger.root.onRecord.listen((record) {
+    Measure.instance.log(record.message, severity: record.level.measureSeverity);
+  });
+}
+
+extension on Level {
+  LogSeverity get measureSeverity {
+    if (this >= Level.SHOUT) return LogSeverity.fatal;
+    if (this >= Level.SEVERE) return LogSeverity.error;
+    if (this >= Level.WARNING) return LogSeverity.warning;
+    if (this >= Level.INFO) return LogSeverity.info;
+    return LogSeverity.debug;
+  }
+}
+```

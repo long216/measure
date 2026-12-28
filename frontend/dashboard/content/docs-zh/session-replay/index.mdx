@@ -1,0 +1,29 @@
+---
+title: "会话回放"
+seoTitle: "移动应用会话回放"
+description: "按时间顺序回放每次会话中的事件，同时查看 CPU 和内存使用情况、截图与布局快照。"
+---
+
+会话回放按时间顺序展示会话中发生的所有事件，包括页面浏览、手势、日志、网络请求和错误，同时提供 [CPU 使用率](/docs/cpu-monitoring#cpu-usage)和[内存用量](/docs/memory-monitoring)图表。截图和[布局快照](/docs/session-replay/layout-snapshots)可还原当时的界面。
+
+## 如何划分会话 [#what-counts-as-a-session]
+
+会话是用户在应用内连续活动的一段时间。SDK 初始化时会开始新会话。应用在后台停留超过 30 秒后回到前台，也会开始新会话。
+
+要在自己的日志或后端中引用某次会话，请通过 [`getSessionId`](/docs/api-reference#get-session-id) 读取当前会话 ID。
+
+## 布局快照 [#layout-snapshots]
+
+布局快照是用户在应用中操作时采集的界面线框图。它能展示用户正在操作的元素，采集、存储和渲染成本都远低于截图。
+
+工作原理和各平台的配置方法详见[布局快照](/docs/session-replay/layout-snapshots)。
+
+## 回放时长 [#replay-duration]
+
+每次崩溃、ANR、应用卡死和问题报告都会附带事发前 5 分钟的回放。你可以在[自适应采集](/docs/adaptive-capture#session-replay-duration)中调整时长。
+
+## 搜索会话 [#search-sessions]
+
+可以按应用版本、操作系统版本、设备、国家或地区、网络、语言区域或应用内设置的任意自定义属性筛选会话列表。还可以进一步筛选出现过错误、ANR、应用卡死或问题报告的会话。
+
+搜索框支持匹配用户 ID、会话 ID、日志正文、事件类型、视图 ID、类名和异常堆栈。

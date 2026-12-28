@@ -1,0 +1,95 @@
+---
+title: "配置 Measure Agent"
+seoTitle: "为自部署的 Measure 配置 Measure Agent"
+description: "在自部署实例上配置 Measure Agent。获取 OpenRouter API 密钥、选择模型并开放 Agent 服务后，即可通过编程助手或 Slack 调试应用。"
+---
+
+按照本指南在自部署实例上配置 [Measure Agent](/docs/agent)，即可通过编程助手（经由 MCP）或 Slack 调试应用。
+
+Agent 以独立的 `agent` 服务运行，通过 [OpenRouter](https://openrouter.ai) 向语言模型发送提示词。你需要提供 OpenRouter API 密钥，并选择 Agent 使用的模型。
+
+## 获取 OpenRouter API 密钥 [#get-an-openrouter-api-key]
+
+1. 在 [openrouter.ai](https://openrouter.ai) 注册账号。
+2. 前往 [Credits（余额）](https://openrouter.ai/credits) 页面为账号充值。OpenRouter 按 Agent 消耗的 token 数量计费，因此只有账号余额大于零时，Agent 才能回答问题。
+3. 前往 [Keys（密钥）](https://openrouter.ai/keys) 页面创建并复制 API 密钥，稍后将其填入 `LLM_AGENT_KEY`。
+4. 可选步骤。为文档页面的“询问 AI”对话功能单独创建一个密钥，稍后将其填入 `LLM_DOCS_CHAT_KEY`。请为此密钥设置消费上限，以免公开文档页面的访问流量耗尽 Agent 的额度。跳过这一步，文档对话功能将保持关闭。
+
+## 选择模型 [#choose-the-models]
+
+Agent 使用两个模型。
+
+- **小型模型**（`LLM_AGENT_MODEL_SMALL`）负责轻量任务，例如概括长对话、判断 Slack 中的问题涉及哪个应用。它不调用工具，胜任对话任务的模型均可使用。建议选择响应快、价格低的模型。
+- **中型模型**（`LLM_AGENT_MODEL_MEDIUM`）通过调用 Measure 工具来回答问题，因此**必须支持工具（函数）调用**。回答质量主要取决于这个模型，建议选择能力较强的模型。
+
+建议两个模型的上下文窗口都至少为 64k token，以便容纳长对话。
+
+如果模型支持工具调用，两个位置也可以使用同一个模型。访问 [openrouter.ai/models](https://openrouter.ai/models) 浏览可选模型，确认中型模型的能力列表包含工具（函数）调用，并使用模型的 API ID，例如 `deepseek/deepseek-v4-pro`。
+
+<Callout type="info">
+
+为兼容未来版本，当前配置允许填写 `LLM_AGENT_MODEL_LARGE`，但尚未使用此项。可以留空。
+
+</Callout>
+
+## 首次安装时配置 [#configure-for-a-new-installation]
+
+安装期间，配置向导会提示你设置 Agent。在提示输入 **Agent 的大语言模型凭据和模型** 时，粘贴 API 密钥以及小型和中型模型的 ID。向导会写入 `AGENT_ENABLED=false`，因此安装完成后，还需按照[启用 Agent](#turn-the-agent-on) 中的说明开启服务。
+
+向导还会要求填写 **Measure Agent 服务地址**，例如 `https://measure-agent.yourcompany.com`。编程助手通过这个公网地址访问 MCP 端点。参见[通过 MCP 访问 Agent](#make-the-agent-reachable-over-mcp)。
+
+## 为已有实例配置 [#configure-for-an-existing-installation]
+
+如果实例已在运行，需要启用 Agent 或更改配置时，请手动更新环境变量。
+
+1. **配置 Agent 凭据**。打开 `self-host/.env` 文件并添加以下环境变量。填入从 OpenRouter 获取的凭据和模型 ID，并设置 `AGENT_ENABLED=true` 以启用 Agent。
+
+    ```sh
+    AGENT_ENABLED=true
+    LLM_AGENT_KEY=your-openrouter-api-key            # change this
+    LLM_AGENT_MODEL_SMALL=deepseek/deepseek-v4-pro   # change this
+    LLM_AGENT_MODEL_MEDIUM=deepseek/deepseek-v4-pro  # change this
+    LLM_DOCS_CHAT_KEY=your-docs-chat-api-key         # optional, turns on the docs Ask AI chat
+    ```
+
+2. **停止服务**。运行以下命令停止所有服务。
+
+    ```sh
+    sudo docker compose -f compose.yml -f compose.prod.yml --profile migrate down
+    ```
+
+3. **启动服务**。最后运行 `install.sh` 脚本，使配置生效。
+
+    ```sh
+    sudo ./install.sh
+    ```
+
+## 启用 Agent [#turn-the-agent-on]
+
+Agent 默认关闭。只有在 `self-host/.env` 中将 `AGENT_ENABLED` 设为 `true`，Agent 才会回答问题。若设为其他值或未设置此变量，Slack 和 MCP 的 `ask_question` 工具收到的将是 Agent 不可用的简短提示。其他 MCP 工具可以直接读取数据，无需经过 Agent，因此仍可正常使用。
+
+要启用 Agent，请按照上文的说明设置变量并重启服务。
+
+```sh
+AGENT_ENABLED=true
+```
+
+如需停用 Agent 并保留配置，请将该变量改回 `false`，然后重启服务。
+
+## 通过 MCP 访问 Agent [#make-the-agent-reachable-over-mcp]
+
+要让编程助手通过 MCP 使用 Agent，需为 `agent` 服务（端口 `8084`）配置公网域名。反向代理和 DNS 的配置方法与[自部署指南](/docs/hosting)中控制台、API 和数据上报服务的配置方法相同。
+
+为 Agent 域名添加反向代理配置。如果使用 Caddy，请将以下内容添加到 `~/Caddyfile` 中。
+
+```
+measure-agent.yourcompany.com {
+	reverse_proxy http://localhost:8084
+}
+```
+
+重新加载反向代理，再像配置其他子域名一样，添加 DNS A 记录，将 `measure-agent.yourcompany.com` 指向虚拟机的公网 IP。
+
+现在可以通过 `https://measure-agent.yourcompany.com/mcp` 访问 MCP 端点。连接编程助手的具体方法参见 [MCP 服务器](/docs/mcp)指南。
+
+在 Slack 中使用 Agent 无需额外域名。Slack 将事件发送给 API 服务，再由 Agent 在内部处理。配置方法参见 [Slack 集成指南](/docs/hosting/slack)。

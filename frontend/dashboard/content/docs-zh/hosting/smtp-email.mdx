@@ -1,0 +1,43 @@
+---
+title: "配置 SMTP 邮件服务"
+seoTitle: "为自部署的 Measure 配置 SMTP 邮件服务"
+description: "为自部署的 Measure 实例配置 SMTP 邮件服务，用于发送邀请、告警和每日摘要邮件。"
+---
+
+配置邮件服务以获取 SMTP 凭据。本地开发和测试推荐使用 [Ethereal Mail](https://ethereal.email)，生产环境推荐使用 [Resend](https://resend.com)、[SendGrid](https://sendgrid.com) 或 [AWS SES](https://aws.amazon.com/ses)。
+
+邮件服务商应允许你设置邀请和告警通知使用的发件人域名，并提供后续步骤所需的其他 SMTP 凭据。
+
+如果没有提供邮件域名，Measure 默认使用控制台部署地址对应的 SITE_ORIGIN 变量作为发件人地址。
+
+## 为已有实例配置 SMTP 邮件服务 [#configure-smtp-email-settings-for-existing-users]
+
+如果从 v0.7.x 升级，需要手动配置 SMTP。
+
+1. 编辑 `self-host/.env` 文件。
+
+2. 添加以下环境变量，取值由邮件服务商提供。
+
+    ```sh
+    SMTP_HOST=smtp.yourprovider.email   # change this
+    SMTP_PORT=587                       # change this
+    SMTP_USER=user@yourprovider.email   # change this
+    SMTP_PASSWORD=some_secret_password  # change this
+    EMAIL_DOMAIN=your_email_domain.com  # change this
+    ```
+
+3. 运行以下命令停止所有服务。
+
+    ```sh
+    sudo docker compose \
+      -f compose.yml \
+      -f compose.prod.yml \
+      --profile migrate \
+      down
+    ```
+
+4. 最后运行 `install.sh` 脚本，使配置生效。
+
+    ```sh
+    sudo ./install.sh
+    ```

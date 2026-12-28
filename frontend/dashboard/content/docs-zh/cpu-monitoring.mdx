@@ -1,0 +1,27 @@
+---
+title: "CPU 监控"
+seoTitle: "移动应用 CPU 监控"
+description: "采集 Android、iOS、Flutter 和 React Native 应用的 CPU 使用率。"
+---
+
+应用在前台运行时，每 5 秒采集一次 CPU 使用率。你可以在[会话回放](/docs/session-replay)中查看各次采样值。
+
+## CPU 使用率 [#cpu-usage]
+
+每次采样显示应用的 CPU 占用情况。持续高占用会加快电量消耗并导致设备发热。
+
+### Android [#android]
+
+每次采样值代表自上次采样以来所有核心的平均 CPU 使用率，100% 表示所有核心都处于满负荷状态。采样值根据 [`/proc/self/stat`](https://man7.org/linux/man-pages/man5/proc.5.html) 计算，操作系统会在其中记录进程占用 CPU 的时钟节拍数。计算公式如下。
+
+```
+%CPU = 100 × ticks consumed / (clock tick rate × interval × number of cores)
+```
+
+### iOS [#ios]
+
+每次采样值为应用全部非空闲线程的 CPU 使用率之和，100% 表示一个核心处于满负荷状态。多核设备上的使用率可以超过 100%。SDK 通过 [`task_threads`](https://web.mit.edu/darwin/src/modules/xnu/osfmk/man/task_info.html) 获取线程列表，并通过 [`thread_info`](https://web.mit.edu/darwin/src/modules/xnu/osfmk/man/thread_info.html) 获取各线程的使用率。
+
+## Flutter 和 React Native [#flutter-and-react-native]
+
+Flutter 和 React Native 应用的 CPU 使用率由原生 Android 或 iOS SDK 通过上述 API 采集，无需跨平台框架自行采集。

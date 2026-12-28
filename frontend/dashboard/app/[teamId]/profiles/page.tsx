@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale, useTranslate } from "@/app/i18n/provider";
 import { emptyProfilesResponse, Profile } from "@/app/api/api_calls";
 import { Button } from "@/app/components/button";
 import EmptyState from "@/app/components/empty_state";
@@ -88,22 +89,24 @@ function ProfileActions({
   teamId: string;
   profile: Profile;
 }) {
+  const tr = useTranslate();
+
   const attachment = profile.attachments[0];
   const sessionHref = `/${teamId}/session_replays/${profile.app_id}/${profile.session_id}?from=profiles`;
 
   return (
     <div className="flex items-center justify-end gap-2 p-4">
-      <IconAction label="Open in Perfetto">
+      <IconAction label={tr("Open in Perfetto")}>
         <Button
           variant="outline"
           size="icon"
           disabled={!attachment}
-          aria-label="Open in Perfetto"
+          aria-label={tr("Open in Perfetto")}
           onClick={() =>
             openTraceInPerfetto(attachment.location, attachment.name).catch(
               (error) =>
                 toastNegative(
-                  "Failed to open profile in Perfetto",
+                  tr("Failed to open profile in Perfetto"),
                   error instanceof Error ? error.message : String(error),
                 ),
             )
@@ -112,16 +115,18 @@ function ProfileActions({
           <ExternalLink />
         </Button>
       </IconAction>
-      <IconAction label="View session replay">
+      <IconAction label={tr("View session replay")}>
         <Button
           variant="outline"
           size="icon"
-          render={<Link href={sessionHref} aria-label="View session replay" />}
+          render={
+            <Link href={sessionHref} aria-label={tr("View session replay")} />
+          }
         >
           <Video />
         </Button>
       </IconAction>
-      <IconAction label="Download">
+      <IconAction label={tr("Download")}>
         <Button
           variant="outline"
           size="icon"
@@ -131,7 +136,7 @@ function ProfileActions({
               download={attachment?.name}
               target="_blank"
               rel="noopener noreferrer"
-              aria-label="Download"
+              aria-label={tr("Download")}
             />
           }
         >
@@ -147,6 +152,9 @@ interface PageProps {
 }
 
 export default function ProfilesPage({ params }: PageProps) {
+  const locale = useLocale();
+  const tr = useTranslate();
+
   const { teamId } = use(params);
   const filter = useFilterPage({
     teamId,
@@ -172,7 +180,7 @@ export default function ProfilesPage({ params }: PageProps) {
         teamId={teamId}
         status={filter.status}
         entity="profiles"
-        placeholder="Filter profiles…"
+        placeholder={tr("Filter profiles…")}
         value={filter.value}
         apps={filter.apps}
         keys={filter.keys}
@@ -193,24 +201,26 @@ export default function ProfilesPage({ params }: PageProps) {
 
       {readyValue !== null && status === "error" && (
         <p className="text-lg font-display">
-          Error fetching list of profiles, please change filters, refresh page
-          or select a different app to try again
+          {tr(
+            "Error fetching list of profiles, please change filters, refresh page or select a different app to try again",
+          )}
         </p>
       )}
 
       {readyValue !== null && listEmpty && (
         <EmptyState
           icon={Flame}
-          title="No profiles found"
+          title={tr("No profiles found")}
           description={
             <>
-              Try a wider time range or different filters. Profiles are captured
-              on Android 16 and above once profiling is enabled in your app.{" "}
+              {tr(
+                "Try a wider time range or different filters. Profiles are captured on Android 16 and above once profiling is enabled in your app.",
+              )}{" "}
               <Link
                 href="/docs/performance-tracing/profiling"
                 className={underlineLinkStyle}
               >
-                Learn more
+                {tr("Learn more")}
               </Link>
             </>
           }
@@ -237,10 +247,18 @@ export default function ProfilesPage({ params }: PageProps) {
           <Table className="font-display select-none max-lg:min-w-190">
             <TableHeader>
               <TableRow>
-                <TableHead className="w-[50%]">Profile Trigger</TableHead>
-                <TableHead className="w-[15%] text-center">Type</TableHead>
-                <TableHead className="w-[15%] text-center">Time</TableHead>
-                <TableHead className="w-[20%] text-right">Actions</TableHead>
+                <TableHead className="w-[50%]">
+                  {tr("Profile Trigger")}
+                </TableHead>
+                <TableHead className="w-[15%] text-center">
+                  {tr("Type")}
+                </TableHead>
+                <TableHead className="w-[15%] text-center">
+                  {tr("Time")}
+                </TableHead>
+                <TableHead className="w-[20%] text-right">
+                  {tr("Actions")}
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -252,7 +270,7 @@ export default function ProfilesPage({ params }: PageProps) {
                   <TableCell className="w-[50%] p-0">
                     <div className="p-4">
                       <p className="truncate">
-                        {triggerLabels[profile.trigger] ?? profile.trigger}
+                        {tr(triggerLabels[profile.trigger] ?? profile.trigger)}
                       </p>
                       <div className="py-1" />
                       <p className="truncate text-xs text-muted-foreground">
@@ -263,18 +281,24 @@ export default function ProfilesPage({ params }: PageProps) {
                   <TableCell className="w-[15%] p-0 text-center">
                     <div className="p-4">
                       <Pill>
-                        {formatLabels[profile.format] ?? profile.format}
+                        {tr(formatLabels[profile.format] ?? profile.format)}
                       </Pill>
                     </div>
                   </TableCell>
                   <TableCell className="w-[15%] p-0 text-center">
                     <div className="p-4">
                       <p className="truncate">
-                        {formatDateToHumanReadableDate(profile.timestamp)}
+                        {formatDateToHumanReadableDate(
+                          profile.timestamp,
+                          locale,
+                        )}
                       </p>
                       <div className="py-1" />
                       <p className="text-xs truncate">
-                        {formatDateToHumanReadableTime(profile.timestamp)}
+                        {formatDateToHumanReadableTime(
+                          profile.timestamp,
+                          locale,
+                        )}
                       </p>
                     </div>
                   </TableCell>

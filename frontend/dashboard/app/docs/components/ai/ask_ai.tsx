@@ -1,41 +1,21 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import { cn } from "@/app/utils/shadcn_utils";
 import { buttonVariants } from "fumadocs-ui/components/ui/button";
 import { MessageCircleIcon } from "lucide-react";
-import { useEffect, useState } from "react";
-import { AISearch, AISearchPanel, AISearchTrigger } from "./search";
+import { AISearchPanel, AISearchTrigger, useAISearchContext } from "./search";
 
-/**
- * Mounts the Ask AI chat only when the server has an LLM key
- * configured: the /docs/chat GET probe answers 204 when enabled and 404
- * otherwise, so unconfigured self-hosted deployments never show the button.
- */
 export default function AskAI() {
-  const [enabled, setEnabled] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    fetch("/docs/chat", { method: "GET" })
-      .then((res) => {
-        if (!cancelled) {
-          setEnabled(res.ok);
-        }
-      })
-      .catch(() => {
-        // probe failures leave the chat hidden
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const tr = useTranslate();
+  const { enabled } = useAISearchContext();
 
   if (!enabled) {
     return null;
   }
 
   return (
-    <AISearch>
+    <>
       <AISearchPanel />
       <AISearchTrigger
         position="float"
@@ -47,8 +27,8 @@ export default function AskAI() {
         )}
       >
         <MessageCircleIcon className="size-4.5" />
-        Ask AI
+        {tr("Ask AI")}
       </AISearchTrigger>
-    </AISearch>
+    </>
   );
 }

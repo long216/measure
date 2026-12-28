@@ -1,5 +1,6 @@
 "use client";
 
+import { LocaleProvider, useLocale, useTranslate } from "@/app/i18n/provider";
 import posthog from "posthog-js";
 import { useEffect } from "react";
 import { Button } from "./components/button";
@@ -11,12 +12,26 @@ import { fira_code, josefin_sans, work_sans } from "./utils/fonts";
 // Rendered in place of the root layout when an error reaches the root
 // boundary, so it applies the layout's font variables, theme handling and
 // global styles itself.
-export default function Error({
+export default function Error(props: {
+  error: Error & { digest?: string };
+  reset: () => void;
+}) {
+  return (
+    <LocaleProvider initialLocale="zh-CN">
+      <ErrorContent {...props} />
+    </LocaleProvider>
+  );
+}
+
+function ErrorContent({
   error,
 }: {
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const tr = useTranslate();
+  const locale = useLocale();
+
   // Empty string until posthog initializes; self-host never initializes it.
   const posthogSessionId = isCloud() ? posthog.get_session_id() : "";
 
@@ -32,7 +47,7 @@ export default function Error({
   }, [error]);
 
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang={locale} suppressHydrationWarning>
       <body
         className={`${josefin_sans.variable} ${work_sans.variable} ${fira_code.variable}`}
       >
@@ -44,14 +59,15 @@ export default function Error({
         >
           <div className="flex flex-col items-center justify-center font-body p-24 w-full h-screen">
             <p className="font-display font-regular text-4xl">
-              Something went wrong!
+              {tr("Something went wrong!")}
             </p>
             <div className="py-2" />
             {isCloud() && (
               <>
                 <p className="w-fit text-center">
-                  A bug report has been submitted and we are looking into the
-                  issue. Thanks for your patience!
+                  {tr(
+                    "A bug report has been submitted and we are looking into the issue. Thanks for your patience!",
+                  )}
                 </p>
                 <div className="py-2" />
               </>
@@ -59,8 +75,12 @@ export default function Error({
             {error.message && (
               <p className="w-fit text-left text-sm text-muted-foreground whitespace-pre-wrap">
                 {posthogSessionId
-                  ? `Error: ${error.message}, Session: ${posthogSessionId}`
-                  : `Error: ${error.message}`}
+                  ? tr(
+                      "Error: {0}, Session: {1}",
+                      error.message,
+                      posthogSessionId,
+                    )
+                  : tr("Error: {0}", error.message)}
               </p>
             )}
             <div className="py-4" />
@@ -72,7 +92,7 @@ export default function Error({
                 // eslint-disable-next-line @next/next/no-html-link-for-pages
                 render={<a href="/auth/login" />}
               >
-                Go to Dashboard
+                {tr("Go to Dashboard")}
               </Button>
               {!isCloud() && (
                 <Button
@@ -84,7 +104,7 @@ export default function Error({
                     />
                   }
                 >
-                  Report Issue
+                  {tr("Report Issue")}
                 </Button>
               )}
             </div>

@@ -1,0 +1,329 @@
+---
+title: "自适应采集"
+seoTitle: "无需发布新版应用即可配置 SDK 数据采集"
+description: "直接在控制台调整 Measure 的采集范围。无需发布新版应用，即可修改采样率、脱敏方式和日志采集设置。"
+---
+
+使用自适应采集，可以直接在控制台调整 Measure 采集的数据，无需发布新版应用。打开“应用”选项卡即可修改采样率、截图脱敏、日志采集等设置。
+
+SDK 会拉取配置并将其缓存在本地，因此修改配置后，应用需启动两次才能生效。第一次启动时拉取并缓存新设置，下一次启动时应用这些设置。
+
+## 默认设置 [#defaults]
+
+每个应用最初都使用以下默认设置。
+
+| 配置项 | 默认值 |
+|--------------------------------------|-------------------------------------------------------------------------------------|
+| 发生致命错误时截图 | true |
+| 致命错误的会话回放 | true |
+| 未处理错误的会话回放 | false |
+| 已处理错误的会话回放 | false |
+| 错误会话回放时长 | 300 秒（5 分钟） |
+| 致命错误采样率 | 100% |
+| 未处理错误采样率 | 100% |
+| 已处理错误采样率 | 0% |
+| ANR 会话回放时长 | 300 秒（5 分钟） |
+| 应用卡死阈值（iOS） | 2000 毫秒（2 秒） |
+| 应用卡死采样率（iOS） | 100% |
+| 应用卡死会话回放（iOS） | true |
+| 应用卡死会话回放时长（iOS） | 300 秒（5 分钟） |
+| 问题报告会话回放时长 | 300 秒 |
+| 追踪采样率 | 100% |
+| 页面加载（TTID） Span | true |
+| 启动指标采样率 | 100% |
+| 内存采集间隔 | 5 秒 |
+| 后台内存采集间隔（Android） | 10 秒 |
+| 内存会话采样率 | 0.01% |
+| 停止采集 HTTP 事件的 URL | （空） |
+| 采集 HTTP 请求体的 URL | （空） |
+| 采集 HTTP 响应体的 URL | （空） |
+| 屏蔽的 HTTP 标头 | Authorization, Cookie, Set-Cookie, Proxy-Authorization, WWW-Authenticate, X-Api-Key |
+| 截图脱敏级别 | AllTextAndMedia |
+| 点击时采集布局快照 | true |
+| 浏览页面时采集布局快照 | true |
+| 自动采集日志 | false |
+| 最低日志级别 | Warning |
+| 日志忽略规则 | （空） |
+| 用户旅程采样率（已弃用） | 100% |
+| 分析事件采样率 | 100% |
+
+## 在代码中修改默认值 [#change-the-defaults-in-code]
+
+应用安装后首次启动时使用上面的默认值，从第二次启动起，控制台设置才会生效。
+
+如需修改默认值，请在初始化 Android 或 iOS SDK 时通过配置参数传入。
+
+<Tabs groupId="platform" items={["Android", "iOS"]} persist>
+<Tab value="Android">
+
+```kotlin
+Measure.init(
+    context,
+    MeasureConfig(
+        traceSamplingRate = 10f,
+        httpDisableEventForUrls = listOf("https://api.example.com/*"),
+    ),
+)
+```
+
+</Tab>
+<Tab value="iOS">
+
+```swift
+let config = BaseMeasureConfig(
+    traceSamplingRate: 10,
+    httpDisableEventForUrls: ["https://api.example.com/*"]
+)
+Measure.initialize(with: clientInfo, config: config)
+```
+
+</Tab>
+</Tabs>
+
+## 错误 [#errors]
+
+致命错误、未处理错误和已处理错误各有独立的会话回放开关和采样率。三者的区别见[错误严重级别](/docs/error-monitoring#error-severity)。应用无响应（ANR）有独立的设置，详见下文。
+
+### 截图 [#screenshots]
+
+默认情况下，每份致命错误报告都包含错误发生时的屏幕截图。如不需要，可关闭此选项。
+
+由于未捕获的 Flutter 错误可能在每一帧触发，Dart 抛出的错误一律不附带截图。在 Flutter 应用中，此设置仅适用于原生崩溃。
+
+### 会话回放 [#session-replay]
+
+可按严重级别选择哪些错误附带事发前的事件回放。默认仅对致命错误开启。
+
+<Callout type="info">
+
+在引入这些开关之前发布的 SDK 始终会为致命错误和未处理错误采集回放。
+
+</Callout>
+
+### 会话回放时长 [#session-replay-duration]
+
+所有开启回放的错误级别共用同一时长，默认回放错误发生前的 5 分钟。延长回放可以看到更多事发前的操作，也会增加上报的数据量。
+
+### 采样 [#sampling]
+
+按错误的严重级别分别设置采样率，控制各类错误的上报数量。默认上报所有致命错误和未处理错误。应用通常会产生大量已处理错误，因此默认不上报。如需上报，请提高对应采样率。
+
+即使某个错误未被采样，只要它落在另一个错误的回放时间范围内，仍可能出现在控制台。
+
+## 应用无响应（ANR） [#anrs]
+
+仅 Android 采集 ANR。iOS 对应的是[应用卡死](/docs/error-monitoring#app-hang-reporting)，相关设置见下文。
+
+### 会话回放时长 [#session-replay-duration-1]
+
+每次 ANR 都会附带发生前几分钟的事件回放，默认时长为 5 分钟。
+
+## 应用卡死 [#app-hangs]
+
+仅 iOS 采集[应用卡死](/docs/error-monitoring#app-hang-reporting)。Android 对应的是 [ANR](#anrs)，相关设置见上文。
+
+### 卡死阈值 [#hang-threshold]
+
+主线程持续阻塞达到该时长后，SDK 会将其判定为卡死。默认值为 2 秒。
+
+降低阈值可以捕获持续时间更短的卡死，但 SDK 需要更频繁地检查。最低可设为 1 秒。
+
+### 采样率 [#sampling-rate]
+
+设置应用卡死事件的上报比例，范围为 0% 至 100%，默认值为 100%。
+
+### 会话回放 [#session-replay-1]
+
+设置是否在应用卡死时一并记录会话回放，默认开启。
+
+### 会话回放时长 [#session-replay-duration-2]
+
+应用卡死时采集的会话回放时长，默认为 5 分钟。
+
+## 问题报告 [#bug-reports]
+
+### 会话回放时长 [#session-replay-duration-3]
+
+每份问题报告都附带用户提交前的操作回放。调整回溯时长可以增减回放覆盖的会话内容，默认回溯 5 分钟。
+
+## 追踪采样 [#trace-sampling]
+
+Measure 默认上报所有追踪。可将采样率从 100% 最低调至 0.001%，控制追踪数据的采集量。
+
+### 页面加载 Span [#screen-load-spans]
+
+每次加载页面时，SDK 都会记录一个[页面加载 Span](/docs/performance-tracing/screen-load-time)。关闭此选项即可停止采集。
+
+## 启动指标采样 [#launch-metrics-sampling]
+
+启动指标涵盖冷启动、温启动和热启动，显示在控制台的“概览”页面。设置采样率可控制采集启动指标的会话比例。默认采集所有会话的启动指标，采样率最低可调至 0.001%。
+
+## 内存 [#memory]
+
+这些设置用于控制[内存采集](/docs/memory-monitoring)，可在应用的“自适应采集”设置的“**内存**”部分找到。
+
+### 采集间隔 [#collection-interval]
+
+设置应用在前台时 SDK 采集内存数据的频率。Android 和 iOS 均默认为每 5 秒采集一次，可设为 1 至 3600 秒。
+
+### 后台采集间隔 [#background-collection-interval]
+
+_仅适用于 Android。_
+
+设置应用进入后台后采集内存数据的频率，默认为每 10 秒采集一次，可设为 1 至 3600 秒。iOS 在后台暂停采集内存数据。
+
+### 会话采样率 [#session-sampling-rate]
+
+设置需要上报内存读数的会话比例，范围为 0% 至 100%。Android 和 iOS 的默认值均为 0.01%。采样以整个会话为单位。无论设置如何，仍会为会话回放采集前台内存读数。在 Android 上，仅对采样选中的会话采集后台内存读数。
+
+## HTTP 事件 [#http-events]
+
+HTTP 事件记录应用发出的网络请求。可通过以下选项调整采集范围。
+
+### 采样 [#sampling-1]
+
+<Callout type="info">
+
+最低 SDK 版本为 Android 0.16.1 和 iOS 0.9.2。
+
+</Callout>
+
+通过采样率控制 HTTP 事件的采集比例。默认全部采集，最低可调至 0.001%。
+
+### 采集或忽略指定 URL [#collect-or-ignore-specific-urls]
+
+针对特定 URL 启用或停用 HTTP 事件采集。可以精确匹配 URL，也可用 `*` 作为通配符。
+
+以下是几种匹配示例。
+
+- 停用指定端点的采集，例如 `https://example.com/api/v1/users`
+- 停用某个域名及其所有端点的采集，例如 `https://example.com/*`
+- 停用所有域名下指定路径的采集，例如 `*/api/v1/orders`
+- 停用指定 URL 路径的采集，例如 `https://example.com/api/*/payments`
+
+### 采集请求体 [#request-body-collection]
+
+默认不采集请求体和请求头。可列出需要采集的 URL，使用精确匹配或 `*` 通配符。请仅对确认不含敏感数据且载荷较小的 URL 启用此选项。
+
+### 采集响应体 [#response-body-collection]
+
+默认也不采集响应体和响应头。可列出需要采集的 URL，使用精确匹配或 `*` 通配符。与采集请求体时一样，请仅对不含敏感数据且载荷较小的 URL 启用此选项。
+
+### 屏蔽标头 [#blocked-headers]
+
+仅当 URL 启用了请求体或响应体采集时，SDK 才会采集相应标头。此时仍可按名称屏蔽特定标头，匹配时不区分大小写。
+
+以下标头始终不会被采集，无需手动列出。
+
+- Authorization
+- Cookie
+- Set-Cookie
+- Proxy-Authorization
+- WWW-Authenticate
+- X-Api-Key
+
+## 截图脱敏级别 [#screenshot-mask-level]
+
+对错误报告附带的截图进行脱敏，防止泄露敏感信息。你可以选择要隐藏的内容。
+
+<Callout type="info">
+
+_脱敏级别设置不适用于 SwiftUI 页面。_
+由于 SwiftUI 的视图渲染方式特殊，无论设置何种脱敏级别，默认都会遮盖所有 SwiftUI 内容。可使用 `.msrMask()` 和 `.msrUnmask()` 修饰符单独控制各个 SwiftUI 视图的脱敏行为。
+
+</Callout>
+
+可选择以下脱敏级别。
+
+#### 遮盖所有文本和媒体 [#mask-all-text-and-media]
+
+隐藏所有文本、按钮、输入框、图片和视频。
+
+![遮盖所有文本和媒体](/docs/assets/screenshot-mask-all-text-and-media.webp)
+
+#### 遮盖所有文本 [#mask-all-text]
+
+隐藏所有文本、按钮和输入框。
+
+![遮盖所有文本](/docs/assets/screenshot-mask-all-text.webp)
+
+#### 遮盖不可点击的文本 [#mask-text-except-clickable]
+
+隐藏所有文本和输入框，保留按钮等可点击的视图。
+
+![遮盖不可点击的文本](/docs/assets/screenshot-mask-text-except-clickable.webp)
+
+#### 遮盖敏感输入框 [#mask-sensitive-input-fields]
+
+隐藏密码、邮箱、电话号码等敏感输入框。
+
+![遮盖敏感输入框](/docs/assets/screenshot-mask-sensitive-input-fields-2.webp)
+
+## 布局快照 [#layout-snapshots]
+
+[布局快照](/docs/session-replay/layout-snapshots)是页面的线框图，会在会话回放中显示在对应事件旁边。关闭下列任一选项后，SDK 将停止为对应事件采集快照，回放中也不再显示这些事件的页面布局。
+
+### 点击 [#clicks]
+
+每次点击时采集一张布局快照。在 iOS 和 Flutter 上也涵盖长按操作。
+
+### 页面浏览 [#screen-views]
+
+每次浏览页面时都会采集布局快照。Android Activity 恢复运行、iOS 视图控制器或 SwiftUI 视图出现，以及应用转入后台时也会采集。
+
+## 日志 [#logs]
+
+日志设置用于控制 SDK 采集日志的方式。
+
+### 自动采集日志 [#automatic-log-collection]
+
+_仅适用于 Android 和 React Native。_
+
+自动采集写入平台标准日志流的日志，默认关闭。无论此开关如何设置，SDK 都会采集通过 `log` API 手动记录的日志。
+
+### 最低日志级别 [#minimum-log-level]
+
+设置需要采集的最低严重级别。无论是自动采集的日志还是通过 `Measure.log` API 记录的日志，低于此级别的内容都会在源头丢弃。日志级别从低到高依次为 `debug`、`info`、`warning`、`error` 和 `fatal`。默认情况下，Measure 保留 `warning` 及以上级别，丢弃 `debug` 和 `info`。
+
+### 忽略规则 [#ignore-patterns]
+
+列出用于匹配日志正文的正则表达式。只要正文匹配任意一条规则，该日志就会在源头丢弃。
+
+## 用户旅程采样 [#journey-sampling]
+
+<Callout type="warn">
+
+从 Measure Android SDK **0.23.0** 和 Measure iOS SDK **0.15.0** 起，用户旅程采样已弃用，改用[分析事件采样](#analytics-sampling)。
+
+</Callout>
+
+使用较早版本 SDK 构建的应用采用用户旅程采样，控制发送页面浏览和生命周期事件的会话比例。
+
+控制台已移除用户旅程采样设置。请改为设置[分析事件采样率](#analytics-sampling)，旧版应用会将其用作用户旅程采样率。
+
+这些版本会按该比例对会话进行采样。
+
+在你修改分析事件采样率之前，旧版应用会继续使用当前的用户旅程采样率。
+
+## 分析事件采样 [#analytics-sampling]
+
+<Callout type="info">
+
+需要 Measure Android SDK **0.23.0** 及以上版本或 Measure iOS SDK **0.15.0** 及以上版本。
+
+</Callout>
+
+分析事件采样决定有多少安装实例发送分析事件。采样率可设为 0% 至 100%，默认值为 100%。
+
+控制台中的漏斗和用户旅程使用以下类型的分析事件。
+
+* 自定义事件。
+* 页面浏览事件。
+* Android 上的 Activity 和 Fragment 生命周期事件。
+* iOS 上的视图控制器和 SwiftUI 生命周期事件。
+
+在一台设备上安装一次应用就会创建一个安装实例。重新安装应用会创建新的安装实例。在 Android 上，清除应用数据也会创建新的安装实例。Android 和 iOS 都不向应用提供稳定的设备 ID，因此无法将新安装实例关联到同一设备上的旧安装实例。
+
+SDK 按你设置的采样率随机选择安装实例。入选的实例会发送全部分析事件。其他实例仅在因崩溃等原因采集会话回放时，随回放一并发送分析事件。
+
+提高采样率会保留已入选的安装实例，并加入更多实例。降低采样率会移除部分已入选的实例。

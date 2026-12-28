@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import type React from "react";
 import { useAuthStatusQuery } from "../query/auth_status";
 import TrackCtaLink from "./analytics/track_cta_link";
@@ -15,6 +16,8 @@ export default function GetStartedLink({
   className,
   onClick,
 }: GetStartedLinkProps) {
+  const tr = useTranslate();
+
   const { data: signedIn } = useAuthStatusQuery();
 
   return (
@@ -25,7 +28,7 @@ export default function GetStartedLink({
       className={className}
       onClick={onClick}
     >
-      {signedIn ? "Dashboard" : "Get Started"}
+      {signedIn ? tr("Dashboard") : tr("Get Started")}
     </TrackCtaLink>
   );
 }

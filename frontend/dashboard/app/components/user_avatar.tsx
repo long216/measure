@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import Image from "next/image";
 import React, { useState } from "react";
 import { useSessionQuery } from "../query/hooks";
@@ -16,6 +17,8 @@ interface UserAvatarProps {
 }
 
 const UserAvatar: React.FC<UserAvatarProps> = ({ onLogoutClick }) => {
+  const tr = useTranslate();
+
   const sessionQuery = useSessionQuery();
   const session = sessionQuery.data ?? null;
   const sessionError = sessionQuery.error;
@@ -74,7 +77,7 @@ const UserAvatar: React.FC<UserAvatarProps> = ({ onLogoutClick }) => {
                   fill
                   loading="lazy"
                   sizes="48px"
-                  alt="User Avatar"
+                  alt={tr("User Avatar")}
                   className="object-cover"
                   onError={() => setImageError(true)}
                 />
@@ -87,9 +90,11 @@ const UserAvatar: React.FC<UserAvatarProps> = ({ onLogoutClick }) => {
           )}
         </div>
         <div className="px-2" />
-        {isLoading && <p className="w-full truncate text-xs">Updating...</p>}
+        {isLoading && (
+          <p className="w-full truncate text-xs">{tr("Updating...")}</p>
+        )}
         {!isLoading && sessionError && (
-          <p className="w-full truncate text-xs">Error</p>
+          <p className="w-full truncate text-xs">{tr("Error")}</p>
         )}
         {session !== null && !sessionError && (
           <div className="flex flex-col items-start truncate text-xs w-full">
@@ -101,7 +106,7 @@ const UserAvatar: React.FC<UserAvatarProps> = ({ onLogoutClick }) => {
       <DropdownMenuContent className="select-none">
         {onLogoutClick !== undefined && (
           <DropdownMenuItem onClick={handleLogoutClick} className="font-body">
-            Logout
+            {tr("Logout")}
           </DropdownMenuItem>
         )}
       </DropdownMenuContent>

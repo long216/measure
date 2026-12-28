@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import { Circle, CircleCheck, Search } from "lucide-react";
 import { useState } from "react";
 import {
@@ -128,6 +129,8 @@ function ValueList({
   isSelected: (value: FilterValue) => boolean;
   onToggle: (value: FilterValue) => void;
 }) {
+  const tr = useTranslate();
+
   const [search, setSearch] = useState("");
 
   const entity = "entity" in source ? source.entity : null;
@@ -173,7 +176,7 @@ function ValueList({
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground pointer-events-none" />
           <DebounceTextInput
             id={`filter-value-search-${keyName}`}
-            placeholder="Search values..."
+            placeholder={tr("Search values...")}
             initialValue=""
             onChange={setSearch}
             className="pl-8 font-body text-sm"
@@ -190,7 +193,7 @@ function ValueList({
         )}
         {query.isError && (
           <p className="font-body text-sm p-2">
-            Couldn&apos;t load values. Close and open this list to try again
+            {tr("Couldn't load values. Close and open this list to try again")}
           </p>
         )}
         {query.isSuccess &&
@@ -198,7 +201,7 @@ function ValueList({
           typed.length === 0 &&
           chosenAndUnlisted.length === 0 && (
             <p className="font-body text-sm text-muted-foreground p-2">
-              No values match
+              {tr("No values match")}
             </p>
           )}
         {[...chosenAndUnlisted, ...typed, ...values].map((value) => (
@@ -227,7 +230,10 @@ function ValueList({
 
       {query.data?.truncated && (
         <p className="font-body text-xs text-muted-foreground border-t px-3 py-2">
-          Showing the first {query.data.values.length}. Keep typing to narrow
+          {tr(
+            "Showing the first {0}. Keep typing to narrow",
+            query.data.values.length,
+          )}
         </p>
       )}
     </>
@@ -274,6 +280,8 @@ function TypedValue({
   valueType: string;
   onApply: (text: string) => void;
 }) {
+  const tr = useTranslate();
+
   const [typed, setTyped] = useState(initial);
   const numberBox = numberBoxAttributes(valueType);
 
@@ -298,12 +306,12 @@ function TypedValue({
         {...(numberBox ?? {})}
         type={numberBox ? "number" : "text"}
         value={typed}
-        placeholder={numberBox ? "Type a number" : "Type a value"}
+        placeholder={numberBox ? tr("Type a number") : tr("Type a value")}
         onChange={(e) => setTyped(e.target.value)}
         data-testid="filter-value-input"
       />
       <p className="font-body text-xs text-muted-foreground">
-        Press enter to apply
+        {tr("Press enter to apply")}
       </p>
     </form>
   );

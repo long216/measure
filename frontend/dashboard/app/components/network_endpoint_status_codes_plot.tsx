@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import React, { useMemo } from "react";
 import { numberToKMB } from "../utils/number_utils";
 import { useChartColor } from "../utils/chart_utils";
@@ -28,6 +29,7 @@ const statusCodeCount = (dataPoint: StatusCodeDataPoint, code: number) => {
 const NetworkEndpointStatusCodesPlot: React.FC<
   NetworkEndpointStatusCodesPlotProps
 > = ({ statusCodes, data, plotTimeGroup, startDate, endDate }) => {
+  const tr = useTranslate();
   const chartColor = useChartColor();
 
   const bucketColors: Record<number, string> = {
@@ -63,7 +65,7 @@ const NetworkEndpointStatusCodesPlot: React.FC<
           colors={(id) => statusCodeColor(Number(id))}
           showAllSeriesInTooltip
           formatTooltip={(seriesId, datum) =>
-            `${seriesId}: ${formatCountWithShare(Number(datum.y), datum.total_count, "request", "requests")}`
+            `${seriesId}: ${formatCountWithShare(Number(datum.y), datum.total_count, tr("request"), tr("requests"))}`
           }
           tooltipTotal={(datum) => datum.total_count}
         />

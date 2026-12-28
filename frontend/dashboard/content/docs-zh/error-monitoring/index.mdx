@@ -1,0 +1,327 @@
+---
+title: "错误监控"
+seoTitle: "移动应用崩溃上报、应用无响应（ANR）与错误监控"
+description: "监控移动应用中的崩溃、ANR、未处理错误和已处理错误，了解哪里出了问题、发生频率以及当时用户正在做什么。"
+---
+
+Measure 会追踪应用中的崩溃、ANR 和其他错误。崩溃和 ANR 报告会附带会话回放，展示事发前用户的操作步骤。系统将相似的错误[归为同一个问题](/docs/error-monitoring/grouping)，便于你了解发生频率并确定修复优先级。
+
+## 错误严重程度 [#error-severity]
+
+每个错误都会按严重程度分类。
+
+- **致命错误**会导致应用崩溃。
+- **未处理错误**指代码未能捕获但没有导致应用崩溃的错误。
+- **已处理错误**指代码捕获后由你手动上报的错误。
+
+## 崩溃上报 [#crash-reporting]
+
+Measure 会自动上报崩溃。采集内容和采集方式取决于平台。
+
+### Android [#android]
+
+当未捕获的异常导致应用终止时，Measure 会将其记为致命错误，并记录完整堆栈和崩溃前的会话。
+
+如果使用 R8 混淆代码，请配置 [Measure Android Gradle 插件](/docs/error-monitoring/upload-symbols#android)。插件会上传 `mapping.txt` 文件，以便还原可读的堆栈。
+
+### iOS [#ios]
+
+Measure 使用 [KSCrash](https://github.com/kstenerud/KSCrash) 捕获崩溃，在发生崩溃时立即保存报告，并在用户下次打开应用时上传。
+
+默认情况下，堆栈中只有内存地址。请在发布流水线或 Xcode 构建阶段使用[这些脚本](/docs/error-monitoring/upload-symbols#ios) 上传 dSYM 文件。
+
+#### C++ 异常 [#c-exceptions]
+
+未捕获的 C++ 异常会像其他崩溃一样上报，但堆栈有时不包含抛出异常的代码行。
+
+如果需要定位 C++ 异常的抛出位置，请开启 `enableCppThrowSiteCapture`。开启后，每次应用抛出 C++ 异常时，SDK 都会记录堆栈。这会使每次 `throw` 变慢，即使异常被你的代码捕获也一样，因此建议仅在需要时开启。
+
+<Tabs items={["Swift", "Objective-C"]}>
+<Tab value="Swift">
+
+```swift
+let config = BaseMeasureConfig(enableCppThrowSiteCapture: true)
+Measure.initialize(with: clientInfo, config: config)
+```
+
+</Tab>
+<Tab value="Objective-C">
+
+```objc
+BaseMeasureConfig *config = [[BaseMeasureConfig alloc]
+    initWithEnableLogging:NO
+    autoStart:YES
+    requestHeadersProvider:NULL
+    maxDiskUsageInMb:@50
+    enableFullCollectionMode:NO
+    enableDiagnosticMode:NO
+    enableDiagnosticModeGesture:NO
+    enableCppThrowSiteCapture:YES];
+[Measure initializeWith:clientInfo config:config];
+```
+
+</Tab>
+</Tabs>
+
+<Callout type="info">
+在 iOS SDK **0.18.0** 之前，此功能始终开启。
+</Callout>
+
+### Flutter [#flutter]
+
+大多数 Flutter 错误是 Dart 错误，框架会在它们导致应用崩溃前将其捕获。Measure 通过接入 `FlutterError.onError` 和 `PlatformDispatcher.onError` 将其自动记为未处理错误。原生层崩溃则会自动记为致命错误。
+
+如果通过 `--obfuscate` 和 `--split-debug-info` 混淆 Flutter 代码，请上传生成的符号文件，以便还原可读的堆栈。各平台的操作步骤见[上传符号文件](/docs/error-monitoring/upload-symbols#flutter)。
+
+### React Native [#react-native]
+
+致命的 JavaScript 错误会自动记为崩溃。非致命的 JavaScript 错误和未处理的 Promise 拒绝会记为未处理错误。原生层崩溃会自动记为致命错误。
+
+请上传 JavaScript 源码映射文件（Source Map），以便还原可读的堆栈。操作步骤见[上传符号文件](/docs/error-monitoring/upload-symbols#react-native)。
+
+### Kotlin Multiplatform [#kotlin-multiplatform]
+
+Measure 会捕获 Android 和 iOS 两个目标平台上的崩溃，包括共享 Kotlin 代码中的崩溃。
+
+在 iOS 上，堆栈会包含 Kotlin 栈帧，直接指向出错的共享代码。
+
+```log
+Thread 0 Crashed:
+0   FrankensteinApp   kfun:com.frankenstein.shared.demos$6.$<bridge-DNN>invoke()   (CmpScreen.kt:210)
+1   FrankensteinApp   kfun:com.frankenstein.shared.ActionCard$$inlined$cache$1.invoke()   (CmpScreen.kt:150)
+2   FrankensteinApp   kfun:androidx.compose.foundation.ClickableNode#onPointerEvent()   (Clickable.kt:940)
+3   UIKitCore         -[UIWindow sendEvent:] + 2996
+...
+```
+
+## ANR 上报 [#anr-reporting]
+
+当应用主线程阻塞过久，例如无法在 5 秒内响应输入时，就会发生[应用无响应（ANR）](https://developer.android.com/topic/performance/vitals/anr)。Measure 会自动上报 ANR，具体方式取决于 Android 版本。
+
+在 Android 11 及以上版本中，Measure 从 [ApplicationExitInfo](https://developer.android.com/reference/android/app/ApplicationExitInfo) 读取 ANR 信息。
+在较早的版本中，Measure 通过拦截 SIGQUIT 信号并在收到信号时主动采集堆栈来捕获 ANR。
+
+## 原生崩溃（Android） [#native-crashes-android]
+
+<Callout type="info">
+
+原生崩溃功能要求 Measure Android SDK **0.23.0** 及以上版本和 Measure Android Gradle 插件 **0.15.0** 及以上版本。
+
+</Callout>
+
+在 Android 12 及以上版本中，Measure 可上报 C、C++、Rust 或其他原生代码中的崩溃，包括第三方 SDK 的崩溃。此功能默认关闭。要开启它，请在应用 `build.gradle.kts` 文件的 `measure` 代码块中设置 `enableNativeCrashReporting`。
+
+```kotlin
+measure {
+  enableNativeCrashReporting = true
+}
+```
+
+### 内存错误 [#memory-errors]
+
+对于由内存错误（如释放后使用、重复释放或缓冲区溢出）引发的原生崩溃，报告还会显示内存分配和释放的位置。这些错误在“错误”页面带有 **GWP-ASan** 标签，选择**内存错误**筛选条件即可单独查看。
+
+[GWP-ASan](https://developer.android.com/ndk/guides/gwp-asan) 可以捕获内存错误。在设备和应用启用了 [Arm 内存标记扩展（MTE）](https://developer.android.com/ndk/guides/arm-mte) 的情况下，MTE 也能捕获此类错误。Android 内置的 GWP-ASan 会对应用的少量内存分配进行随机抽查。检测到内存错误后的行为取决于运行模式。
+
+- **可恢复模式。** 应用继续运行。下次启动时，Measure 将该内存错误作为**未处理错误**上报。
+- **崩溃模式。** 内存错误会立即导致应用崩溃。与其他原生崩溃一样，Measure 会将其作为**致命错误**上报。
+
+运行模式取决于 Android 版本，以及你是否在 `AndroidManifest.xml` 的 `<application>` 标签上设置了 `android:gwpAsanMode="always"`。
+
+```xml
+<application
+    android:gwpAsanMode="always"
+    ... >
+```
+
+| Android 版本 | 未设置 `gwpAsanMode` | `gwpAsanMode="always"` |
+| --- | --- | --- |
+| 12 和 13 | 关闭 | 崩溃模式 |
+| 14 | 可恢复模式 | 崩溃模式 |
+| 15 及以上 | 可恢复模式 | 可恢复模式 |
+
+默认情况下，GWP-ASan 只在部分应用启动时运行。在 Android 14 及以上版本中，如果未设置 `gwpAsanMode`，系统大约会在 1% 的应用启动中开启 GWP-ASan。如果设置了 `gwpAsanMode="always"`，则在所有受支持的 Android 版本上，每次启动应用都会运行 GWP-ASan。
+
+## 应用卡死上报 [#app-hang-reporting]
+
+<Callout type="info">
+
+应用卡死监控要求 Measure iOS SDK **0.15.0** 及以上版本。
+
+</Callout>
+
+Measure 会检测 iOS 应用卡死，报告主线程阻塞的时长和位置，以及应用最终是恢复运行还是被终止。你可以在[会话回放](/docs/session-replay)中查看卡死事件，以及事发前的用户操作和应用状态。
+
+“错误”页面会列出应用卡死事件。只要阻塞发生在代码中的同一位置，无论应用最终恢复还是被终止，都会归为同一个问题。
+
+iOS 本身不会将应用卡死作为错误上报，这项监控由 Measure SDK 负责。后台线程按预设间隔向主线程发送轻量探测请求并等待响应。如果等待时间超过设定阈值，SDK 就会判定主线程被阻塞并采集其堆栈。
+
+每次应用卡死都有一个状态。
+
+- **已恢复**表示主线程重新开始响应。上报的时长就是阻塞持续时间。
+- **已终止**表示应用在卡死期间被终止，通常是因为应用无响应而被 iOS 终止。
+
+## 追踪已处理错误 [#track-a-handled-error]
+
+对于代码已捕获并从中恢复的错误，你可以手动上报。完整方法签名见[追踪错误](/docs/api-reference#track-errors)。
+
+<Tabs groupId="platform" items={["Android", "iOS", "Flutter", "React Native", "Kotlin Multiplatform"]} persist>
+<Tab value="Android">
+
+```kotlin
+import sh.measure.android.Measure
+
+try {
+    methodThatThrows()
+} catch (e: Exception) {
+    Measure.trackError(e)
+}
+```
+
+</Tab>
+<Tab value="iOS">
+
+```swift
+import Measure
+
+// Track a Swift Error or an NSError with trackError
+do {
+    try someThrowingFunction()
+} catch {
+    Measure.trackError(error)
+}
+```
+
+</Tab>
+<Tab value="Flutter">
+
+```dart
+import 'package:measure_flutter/measure_flutter.dart';
+
+try {
+  methodThatThrows();
+} catch (e, stackTrace) {
+  Measure.instance.trackError(e, stackTrace);
+}
+```
+
+</Tab>
+<Tab value="React Native">
+
+```typescript
+import { Measure } from '@measuresh/react-native';
+
+try {
+  methodThatThrows();
+} catch (e) {
+  Measure.trackError({ error: e });
+}
+```
+
+</Tab>
+<Tab value="Kotlin Multiplatform">
+
+```kotlin
+import sh.measure.kmp.Measure
+
+try {
+    methodThatThrows()
+} catch (e: Exception) {
+    Measure.trackError(e)
+}
+```
+
+</Tab>
+</Tabs>
+
+### 添加自定义属性 [#add-custom-attributes]
+
+为已处理错误附加自定义属性，可以记录更多错误上下文。你可以在控制台按这些属性筛选和分组。允许使用的键和值见[自定义属性限制](/docs/api-reference#custom-attribute-limits)。
+
+<Tabs groupId="platform" items={["Android", "iOS", "Flutter", "React Native", "Kotlin Multiplatform"]} persist>
+<Tab value="Android">
+
+```kotlin
+import sh.measure.android.attributes.AttributesBuilder
+
+val attributes = AttributesBuilder().put("screen", "Login").build()
+Measure.trackError(e, attributes)
+```
+
+</Tab>
+<Tab value="iOS">
+
+```swift
+Measure.trackError(error, attributes: ["screen": .string("Login")])
+```
+
+</Tab>
+<Tab value="Flutter">
+
+```dart
+final attributes = AttributeBuilder().add("screen", "Login").build();
+Measure.instance.trackError(e, stackTrace, attributes: attributes);
+```
+
+</Tab>
+<Tab value="React Native">
+
+```typescript
+Measure.trackError({ error: e, attributes: { screen: "Login" } });
+```
+
+</Tab>
+<Tab value="Kotlin Multiplatform">
+
+```kotlin
+import sh.measure.kmp.attributes.AttributesBuilder
+
+val attributes = AttributesBuilder().put("screen", "Login").build()
+Measure.trackError(e, attributes)
+```
+
+</Tab>
+</Tabs>
+
+## 会话回放 [#session-replays]
+
+默认情况下，Measure 会为每个**致命错误**采集会话回放。你还可以通过[自适应采集](/docs/adaptive-capture#session-replay)为未处理错误和已处理错误开启回放。回放按时间顺序列出错误发生前打开的页面、点击、网络请求、日志、应用生命周期事件、网络变化等，帮助你准确还原用户在出错前的操作。
+
+默认回放范围为错误发生前的 5 分钟。延长回放时长可以获得更多上下文，也会增加数据采集量。你可以在控制台的[自适应采集](/docs/adaptive-capture#session-replay-duration)中调整。
+
+## 截图 [#screenshots]
+
+每次崩溃都会附带事发时的屏幕截图，Android 11 之前的 ANR 也是如此。敏感内容在上传前就会在设备端被遮罩，隐藏范围由[截图遮罩级别](/docs/adaptive-capture#screenshot-mask-level)决定。各平台的遮罩原理以及用于遮罩特定视图的 API 见[截图遮罩](/docs/error-monitoring/screenshot-masking)。
+
+<Callout type="info">
+iOS 不支持崩溃截图。Android 11 及以上版本的 ANR 也不包含截图。
+</Callout>
+
+## 告警 [#alerts]
+
+崩溃、ANR 或应用卡死次数激增时，会触发电子邮件和 Slack 告警。已处理错误不会触发告警。有关如何检测激增、调整阈值和配置通知渠道，请参阅[告警](/docs/alerts)。
+
+## 配置选项 [#configuration-options]
+
+你可以通过[自适应采集](/docs/adaptive-capture)远程配置错误、ANR 和应用卡死监控，无需发布新版本即可调整以下设置。
+
+| 选项 | 默认值 | 说明 |
+|---|---|---|
+| **截图** | 开启 | 是否为致命错误和 Android 11 之前的 ANR 采集截图。 |
+| **会话回放** | 仅致命错误 | 哪些严重程度的错误会附带回放。 |
+| **会话回放时长** | 5 分钟 | 回放可追溯到错误发生前多久。延长时长会提供更多上下文，也会增加采集的数据量。 |
+| **采样率** | 致命错误和未处理错误为 100%，已处理错误为 0% | 各严重程度错误的上报比例。 |
+| **截图遮罩级别** | 所有文本和媒体 | 为防止敏感内容泄露，每张截图中需要遮罩的范围。 |
+
+各项设置详见[错误](/docs/adaptive-capture#errors)。
+
+应用卡死使用独立的设置。
+
+| 选项 | 默认值 | 说明 |
+|---|---|---|
+| **卡死阈值** | 2 秒 | 主线程连续阻塞多久才算卡死。SDK 支持的最小值为 1 秒。 |
+| **采样率** | 100% | 应用卡死的上报比例。 |
+| **会话回放** | 开启 | 是否为应用卡死附带回放。 |
+| **会话回放时长** | 5 分钟 | 回放可追溯到卡死发生前多久。 |
+
+各项设置详见[应用卡死](/docs/adaptive-capture#app-hangs)。

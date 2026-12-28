@@ -1,5 +1,8 @@
 "use client";
 
+import type { Translate } from "@/app/i18n/translate";
+import { useTranslate } from "@/app/i18n/provider";
+
 import { ChevronRight } from "lucide-react";
 import { Fragment, useLayoutEffect, useRef, useState } from "react";
 import type { Funnel } from "../../api/api_calls";
@@ -34,8 +37,8 @@ function Step({
   );
 }
 
-function hiddenStepsLabel(count: number): string {
-  return `+${count} ${count === 1 ? "step" : "steps"}`;
+function hiddenStepsLabel(count: number, tr: Translate): string {
+  return tr(count === 1 ? "+{0} step" : "+{0} steps", count);
 }
 
 function withChevrons(items: React.ReactElement[]) {
@@ -94,6 +97,7 @@ function collapseSteps(
 // it shows as many of the first events as fit, a count of the hidden steps,
 // and the last event.
 export default function FunnelSteps({ funnel }: { funnel: Funnel }) {
+  const tr = useTranslate();
   const colorOf = useStepColor();
   const { steps } = funnel;
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -137,7 +141,7 @@ export default function FunnelSteps({ funnel }: { funnel: Funnel }) {
         .slice(0, leading)
         .map((_, index) => step(index, !truncated || index === leading - 1)),
       <Step key="hidden" className="shrink-0 text-muted-foreground">
-        {hiddenStepsLabel(steps.length - 1 - leading)}
+        {hiddenStepsLabel(steps.length - 1 - leading, tr)}
       </Step>,
       step(steps.length - 1, !truncated),
     ];
@@ -164,7 +168,7 @@ export default function FunnelSteps({ funnel }: { funnel: Funnel }) {
           )}
           {steps.length > 2 && (
             <Step className="absolute" data-hidden-steps="">
-              {hiddenStepsLabel(steps.length - 2)}
+              {hiddenStepsLabel(steps.length - 2, tr)}
             </Step>
           )}
         </Pill>

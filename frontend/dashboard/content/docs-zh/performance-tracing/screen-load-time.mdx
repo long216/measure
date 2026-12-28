@@ -1,0 +1,71 @@
+---
+title: "页面加载时间"
+seoTitle: "在 Android 和 iOS 上自动追踪页面加载时间"
+description: "Measure 自动追踪 Activity、Fragment 和 ViewController 绘制首帧的耗时，无需手动插桩即可找到加载缓慢的页面。"
+---
+
+Measure 自动追踪 Android 上 Activity 和 Fragment 的加载耗时，以及 iOS 上 ViewController 的加载耗时。加载过慢会让用户长时间等待页面内容。通过这些追踪数据，你无需手动插桩即可找出需要优化的页面。
+
+## Android [#android]
+
+**Activity 加载时间**指从创建 Activity 到屏幕绘制出首帧所用的时间，也称为首帧时间或初始显示时间（TTID）。
+
+每次加载 Activity 时都会记录一个 Span，名称由 `Activity TTID` 和 Activity 的全限定类名组成。例如，`MainActivity` 的 Span 名称为 `Activity TTID com.example.MainActivity`。
+
+如果 Activity 在冷启动过程中加载，SDK 会添加名为 `app_startup_first_activity`、值为 _true_ 的属性。
+
+**Fragment 加载时间**指从创建 Fragment 视图到屏幕绘制出首帧所用的时间，也称为首帧时间（TTF）或初始显示时间（TTID）。
+
+每次加载 Fragment 时都会记录一个 Span，名称由 `Fragment TTID` 和 Fragment 的全限定类名组成。例如，`HomeFragment` 的 Span 名称为 `Fragment TTID com.example.HomeFragment`。
+
+> 为满足 Span 名称最多 64 个字符的限制，全限定类名可能会被截断。
+
+### 采集的数据 [#data-captured]
+
+每次加载 Activity 时都会创建名为 `Activity TTID {fully qualified activity name}` 的 Span，每次加载 Fragment 时都会创建名为 `Fragment TTID {fully qualified fragment name}` 的 Span。
+
+Activity TTID 的 Span 可能携带以下属性。
+
+| 属性 | 说明 |
+|----------------------------|------------------------------------------------------------------|
+| app_startup_first_activity | 此 Activity 是否为应用启动的第一个 Activity。 |
+
+这些 Span 包含以下检查点。
+
+| 检查点 | 说明 |
+|-----------------------------|------------------------------------------|
+| fragment_lifecycle_attached | Fragment 附加到宿主的时间。 |
+| fragment_lifecycle_started | Fragment 启动的时间。 |
+| fragment_lifecycle_resumed | Fragment 恢复运行的时间。 |
+| activity_lifecycle_created | Activity 创建的时间。 |
+| activity_lifecycle_started | Activity 启动的时间。 |
+| activity_lifecycle_resumed | Activity 恢复运行的时间。 |
+
+## iOS [#ios]
+
+**ViewController 加载时间**指从加载 ViewController 的视图到屏幕绘制出首帧所用的时间，也称为首帧时间或初始显示时间（TTID）。
+
+每次加载 ViewController 时都会记录一个 Span，名称由 `VC TTID` 和 ViewController 的全限定类名组成。例如，`MainViewController` 的 Span 名称为 `VC TTID MainViewController`。
+
+如果 ViewController 在冷启动过程中加载，SDK 会添加名为 `app_startup_first_view_controller`、值为 _true_ 的属性。
+
+> 为满足 Span 名称最多 64 个字符的限制，全限定类名可能会被截断。
+
+### 采集的数据 [#data-captured-1]
+
+每次加载 ViewController 时都会创建名为 `VC TTID {view controller name}` 的 Span。
+
+ViewController TTID 的 Span 可能携带以下属性。
+
+| 属性 | 说明 |
+|-----------------------------------|--------------------------------------------------------------------|
+| app_startup_first_view_controller | 此视图控制器是否为应用启动的第一个视图控制器。 |
+
+这些 Span 包含以下检查点。
+
+| 检查点 | 说明 |
+|---------------------|------------------------------------------------|
+| vc_load_view | 加载视图的时间。 |
+| vc_view_did_load | 视图已载入内存的时间。 |
+| vc_view_will_appear | 视图即将显示的时间。 |
+| vc_view_did_appear | 视图完全可见的时间。 |

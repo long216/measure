@@ -1,4 +1,5 @@
 "use client";
+import { useLocale, useTranslate } from "@/app/i18n/provider";
 import {
   useAppRetentionQuery,
   useAppsQuery,
@@ -42,6 +43,9 @@ import { use, useEffect, useState } from "react";
 const noApps: App[] = [];
 
 export default function Apps(props: { params: Promise<{ teamId: string }> }) {
+  const locale = useLocale();
+  const tr = useTranslate();
+
   const params = use(props.params);
   const rememberedAppId = useFiltersStore((state) => state.selectedApp?.id);
   const setSelectedApp = useFiltersStore((state) => state.setSelectedApp);
@@ -169,8 +173,8 @@ export default function Apps(props: { params: Promise<{ teamId: string }> }) {
       currentThresholdPrefs.error_caution_threshold
     ) {
       toastNegative(
-        "Error updating thresholds",
-        "Good threshold must be greater than caution threshold",
+        tr("Error updating thresholds"),
+        tr("Good threshold must be greater than caution threshold"),
       );
       return;
     }
@@ -179,8 +183,8 @@ export default function Apps(props: { params: Promise<{ teamId: string }> }) {
       currentThresholdPrefs.error_good_threshold > 100
     ) {
       toastNegative(
-        "Error updating thresholds",
-        "Good threshold must be between 0 and 100",
+        tr("Error updating thresholds"),
+        tr("Good threshold must be between 0 and 100"),
       );
       return;
     }
@@ -189,15 +193,15 @@ export default function Apps(props: { params: Promise<{ teamId: string }> }) {
       currentThresholdPrefs.error_caution_threshold >= 100
     ) {
       toastNegative(
-        "Error updating thresholds",
-        "Caution threshold must be between 0 and 100",
+        tr("Error updating thresholds"),
+        tr("Caution threshold must be between 0 and 100"),
       );
       return;
     }
     if (currentThresholdPrefs.error_spike_min_count_threshold < 1) {
       toastNegative(
-        "Error updating thresholds",
-        "Minimum count must be at least 1",
+        tr("Error updating thresholds"),
+        tr("Minimum count must be at least 1"),
       );
       return;
     }
@@ -206,8 +210,8 @@ export default function Apps(props: { params: Promise<{ teamId: string }> }) {
       currentThresholdPrefs.error_spike_min_rate_threshold > 100
     ) {
       toastNegative(
-        "Error updating thresholds",
-        "Spike threshold must be between 0 (exclusive) and 100",
+        tr("Error updating thresholds"),
+        tr("Spike threshold must be between 0 (exclusive) and 100"),
       );
       return;
     }
@@ -217,10 +221,10 @@ export default function Apps(props: { params: Promise<{ teamId: string }> }) {
       {
         onSuccess: () => {
           setEditableThresholdPrefs(null);
-          toastPositive("Thresholds updated successfully");
+          toastPositive(tr("Thresholds updated successfully"));
         },
         onError: () => {
-          toastNegative("Error updating thresholds");
+          toastNegative(tr("Error updating thresholds"));
         },
       },
     );
@@ -231,10 +235,10 @@ export default function Apps(props: { params: Promise<{ teamId: string }> }) {
       { appId: app!.id, retention: currentRetention },
       {
         onSuccess: () => {
-          toastPositive("Your app settings have been saved");
+          toastPositive(tr("Your app settings have been saved"));
         },
         onError: () => {
-          toastNegative("Error saving app settings");
+          toastNegative(tr("Error saving app settings"));
         },
       },
     );
@@ -246,10 +250,10 @@ export default function Apps(props: { params: Promise<{ teamId: string }> }) {
       {
         onSuccess: () => {
           setSaveAppNameButtonDisabled(true);
-          toastPositive("App name changed");
+          toastPositive(tr("App name changed"));
         },
         onError: () => {
-          toastNegative("Error changing app name");
+          toastNegative(tr("Error changing app name"));
         },
       },
     );
@@ -260,10 +264,10 @@ export default function Apps(props: { params: Promise<{ teamId: string }> }) {
       { appId: app!.id },
       {
         onSuccess: () => {
-          toastPositive("API key rotated");
+          toastPositive(tr("API key rotated"));
         },
         onError: () => {
-          toastNegative("Error rotating API key");
+          toastNegative(tr("Error rotating API key"));
         },
       },
     );
@@ -286,7 +290,7 @@ export default function Apps(props: { params: Promise<{ teamId: string }> }) {
         {appsQuery.isPending && <Skeleton className="h-9 w-37.5" />}
         {appsQuery.isError && app === null && (
           <p className="font-body text-sm">
-            Error fetching apps, please refresh page to try again
+            {tr("Error fetching apps, please refresh page to try again")}
           </p>
         )}
         {hasNoApps && <Onboarding teamId={params.teamId} />}
@@ -387,7 +391,7 @@ export default function Apps(props: { params: Promise<{ teamId: string }> }) {
       {/* Error State */}
       {pageDataError && (
         <p className="font-body text-sm mt-8">
-          Error fetching app settings, please refresh page to try again
+          {tr("Error fetching app settings, please refresh page to try again")}
         </p>
       )}
 
@@ -398,14 +402,15 @@ export default function Apps(props: { params: Promise<{ teamId: string }> }) {
           <DangerConfirmationDialog
             body={
               <p className="font-body">
-                Are you sure you want to rename app{" "}
-                <span className="font-display font-bold">{app!.name}</span> to{" "}
+                {tr("Are you sure you want to rename app")}{" "}
+                <span className="font-display font-bold">{app!.name}</span>{" "}
+                {tr("to")}{" "}
                 <span className="font-display font-bold">{appName}</span>?
               </p>
             }
             open={appNameConfirmationDialogOpen}
-            affirmativeText="Yes, I'm sure"
-            cancelText="Cancel"
+            affirmativeText={tr("Yes, I'm sure")}
+            cancelText={tr("Cancel")}
             onAffirmativeAction={() => {
               setAppNameConfirmationDialogOpen(false);
               handleChangeAppName();
@@ -416,15 +421,17 @@ export default function Apps(props: { params: Promise<{ teamId: string }> }) {
           <DangerConfirmationDialog
             body={
               <p className="font-body">
-                Are you sure you want to rotate the API key for app{" "}
+                {tr("Are you sure you want to rotate the API key for app")}{" "}
                 <span className="font-display font-bold">{app!.name}</span>?{" "}
-                <br /> <br /> All apps currently using this key won&apos;t be
-                able to send data anymore until they are updated.
+                <br /> <br />{" "}
+                {tr(
+                  "All apps currently using this key won't be able to send data anymore until they are updated.",
+                )}
               </p>
             }
             open={appApiKeyConfirmationDialogOpen}
-            affirmativeText="Yes, rotate key"
-            cancelText="Cancel"
+            affirmativeText={tr("Yes, rotate key")}
+            cancelText={tr("Cancel")}
             onAffirmativeAction={() => {
               setAppApiKeyConfirmationDialogOpen(false);
               handleChangeAppApiKey();
@@ -436,18 +443,23 @@ export default function Apps(props: { params: Promise<{ teamId: string }> }) {
           <DangerConfirmationDialog
             body={
               <p className="font-body">
-                Are you sure you want to change the retention period for app{" "}
-                <span className="font-display font-bold">{app!.name}</span> to{" "}
+                {tr(
+                  "Are you sure you want to change the retention period for app",
+                )}{" "}
+                <span className="font-display font-bold">{app!.name}</span>{" "}
+                {tr("to")}{" "}
                 <span className="font-display font-bold">
-                  {currentRetention.retention} days
+                  {currentRetention.retention} {tr("days")}
                 </span>
-                ? <br /> <br /> This change only affects new sessions, current
-                sessions will retain their original retention period.
+                ? <br /> <br />{" "}
+                {tr(
+                  "This change only affects new sessions, current sessions will retain their original retention period.",
+                )}
               </p>
             }
             open={appRetentionPeriodConfirmationDialogOpen}
-            affirmativeText="Yes, I'm sure"
-            cancelText="Cancel"
+            affirmativeText={tr("Yes, I'm sure")}
+            cancelText={tr("Cancel")}
             onAffirmativeAction={() => {
               setAppRetentionPeriodConfirmationDialogOpen(false);
               handleSaveAppRetention();
@@ -461,7 +473,7 @@ export default function Apps(props: { params: Promise<{ teamId: string }> }) {
             <div className="flex flex-col mt-8">
               {app!.unique_identifier && !!app!.os_names?.length && (
                 <p className="font-display text-muted-foreground">
-                  Unique Identifier
+                  {tr("Unique Identifier")}
                 </p>
               )}
               {app!.unique_identifier && !!app!.os_names?.length && (
@@ -469,7 +481,7 @@ export default function Apps(props: { params: Promise<{ teamId: string }> }) {
               )}
               {app!.unique_identifier && !!app!.os_names?.length && (
                 <p className="font-display text-muted-foreground mt-6">
-                  Operating Systems
+                  {tr("Operating Systems")}
                 </p>
               )}
               {app!.unique_identifier && !!app!.os_names?.length && (
@@ -477,28 +489,30 @@ export default function Apps(props: { params: Promise<{ teamId: string }> }) {
               )}
               {app!.unique_identifier && !!app!.os_names?.length && (
                 <p className="font-display text-muted-foreground mt-6">
-                  Created at
+                  {tr("Created at")}
                 </p>
               )}
               {app!.unique_identifier && !!app!.os_names?.length && (
                 <p className="text-sm mt-0.5">
-                  {formatDateToHumanReadableDateTime(app!.created_at)}
+                  {formatDateToHumanReadableDateTime(app!.created_at, locale)}
                 </p>
               )}
               {(!app!.unique_identifier || !app!.os_names?.length) && (
                 <p className="font-body text-sm">
-                  Follow our{" "}
+                  {tr("Follow our")}{" "}
                   <Link className={underlineLinkStyle} href="/docs">
-                    docs
+                    {tr("docs")}
                   </Link>{" "}
-                  to finish setting up your app.
+                  {tr("to finish setting up your app.")}
                 </p>
               )}
             </div>
             <div className="py-10" />
-            <p className="font-display text-xl max-w-6xl">Copy SDK Variables</p>
+            <p className="font-display text-xl max-w-6xl">
+              {tr("Copy SDK Variables")}
+            </p>
             <div className="flex flex-row items-center mt-2">
-              <p className="text-sm">API URL</p>
+              <p className="text-sm">{tr("API URL")}</p>
               <div className="px-3" />
               <Input
                 type="text"
@@ -518,14 +532,14 @@ export default function Apps(props: { params: Promise<{ teamId: string }> }) {
                       ? process.env.NEXT_PUBLIC_INGEST_BASE_URL
                       : process.env.NEXT_PUBLIC_API_BASE_URL!,
                   );
-                  toastPositive("Base URL copied to clipboard");
+                  toastPositive(tr("Base URL copied to clipboard"));
                 }}
               >
-                Copy
+                {tr("Copy")}
               </Button>
             </div>
             <div className="flex flex-row items-center">
-              <p className="text-sm">API key</p>
+              <p className="text-sm">{tr("API key")}</p>
               <div className="px-3" />
               <Input
                 data-testid="api-key-input"
@@ -539,10 +553,10 @@ export default function Apps(props: { params: Promise<{ teamId: string }> }) {
                 className="mx-4 my-3"
                 onClick={() => {
                   navigator.clipboard.writeText(app!.api_key.key);
-                  toastPositive("API key copied to clipboard");
+                  toastPositive(tr("API key copied to clipboard"));
                 }}
               >
-                Copy
+                {tr("Copy")}
               </Button>
             </div>
             <div className="py-8" />
@@ -558,20 +572,20 @@ export default function Apps(props: { params: Promise<{ teamId: string }> }) {
             <div className="py-8" />
             <div className="flex items-center gap-2">
               <p className="font-display text-xl max-w-6xl">
-                Change Error Thresholds
+                {tr("Change Error Thresholds")}
               </p>
               <InfoTooltip
                 content={
                   <>
-                    Error rate thresholds affect dashboard overview error-rate
-                    status and daily summary email/Slack status icons. Anything
-                    below{" "}
+                    {tr(
+                      "Error rate thresholds affect dashboard overview error-rate status and daily summary email/Slack status icons. Anything below",
+                    )}{" "}
                     <span className="text-yellow-600 dark:text-yellow-500 font-bold">
-                      Caution
+                      {tr("Caution")}
                     </span>{" "}
-                    level is considered{" "}
+                    {tr("level is considered")}{" "}
                     <span className="text-red-600 dark:text-red-500 font-bold">
-                      Poor
+                      {tr("Poor")}
                     </span>
                     .
                   </>
@@ -587,19 +601,20 @@ export default function Apps(props: { params: Promise<{ teamId: string }> }) {
             )}
             {thresholdPrefsStatus === "error" && (
               <p className="font-body text-sm">
-                Error fetching app threshold preferences, please refresh page to
-                try again
+                {tr(
+                  "Error fetching app threshold preferences, please refresh page to try again",
+                )}
               </p>
             )}
             {thresholdPrefsStatus === "success" && (
               <div className="flex flex-col items-start mt-6 gap-3 w-full">
                 <div className="flex flex-col items-start gap-2 md:flex-row md:items-center">
                   <p className="font-body text-sm md:w-84">
-                    Error rates{" "}
+                    {tr("Error rates")}{" "}
                     <span className="text-green-600 dark:text-green-500 font-bold">
-                      Good
+                      {tr("Good")}
                     </span>{" "}
-                    threshold (%)
+                    {tr("threshold (%)")}
                   </p>
                   <SdkConfigNumericInput
                     value={currentThresholdPrefs.error_good_threshold}
@@ -624,11 +639,11 @@ export default function Apps(props: { params: Promise<{ teamId: string }> }) {
                 </div>
                 <div className="flex flex-col items-start gap-2 md:flex-row md:items-center">
                   <p className="font-body text-sm md:w-84">
-                    Error rates{" "}
+                    {tr("Error rates")}{" "}
                     <span className="text-yellow-600 dark:text-yellow-500 font-bold">
-                      Caution
+                      {tr("Caution")}
                     </span>{" "}
-                    threshold (%)
+                    {tr("threshold (%)")}
                   </p>
                   <SdkConfigNumericInput
                     value={currentThresholdPrefs.error_caution_threshold}
@@ -653,15 +668,14 @@ export default function Apps(props: { params: Promise<{ teamId: string }> }) {
                 </div>
                 <div className="flex flex-col items-start gap-2 md:flex-row md:items-center mt-6">
                   <p className="font-body text-sm md:w-84">
-                    Minimum error count to trigger a spike alert{" "}
+                    {tr("Minimum error count to trigger a spike alert")}{" "}
                     <InfoTooltip
                       className="inline-block align-middle mt-0"
                       content={
                         <>
-                          An error alert is triggered when an error group
-                          reaches the configured minimum error count and the
-                          percentage of sessions it impacts meets or exceeds the
-                          spike threshold within an hour.
+                          {tr(
+                            "An error alert is triggered when an error group reaches the configured minimum error count and the percentage of sessions it impacts meets or exceeds the spike threshold within an hour.",
+                          )}
                         </>
                       }
                     />
@@ -690,7 +704,7 @@ export default function Apps(props: { params: Promise<{ teamId: string }> }) {
                 </div>
                 <div className="flex flex-col items-start gap-2 md:flex-row md:items-center">
                   <p className="font-body text-sm md:w-84">
-                    Spike alert threshold (%)
+                    {tr("Spike alert threshold (%)")}
                   </p>
                   <SdkConfigNumericInput
                     value={currentThresholdPrefs.error_spike_min_rate_threshold}
@@ -722,10 +736,10 @@ export default function Apps(props: { params: Promise<{ teamId: string }> }) {
                     !appThresholdValuesChanged
                   }
                   loading={updateThresholdPrefsMutation.isPending}
-                  aria-label="Save thresholds"
+                  aria-label={tr("Save thresholds")}
                   onClick={handleUpdateAppThresholdPrefs}
                 >
-                  Save
+                  {tr("Save")}
                 </Button>
               </div>
             )}
@@ -733,13 +747,14 @@ export default function Apps(props: { params: Promise<{ teamId: string }> }) {
               <>
                 <div className="py-8" />
                 <p className="font-display text-xl max-w-6xl">
-                  Configure Data Retention
+                  {tr("Configure Data Retention")}
                 </p>
                 <div className="flex flex-row items-center mt-2">
                   <DropdownSelect
+                    translateLabels
                     disabled={!canChangeRetention}
                     type={DropdownSelectType.SingleString}
-                    title="Data Retention Period"
+                    title={tr("Data Retention Period")}
                     items={Array.from(retentionPeriodToDisplayTextMap.values())}
                     initialSelected={retentionPeriodToDisplayTextMap.get(
                       (appRetention ?? emptyAppRetention).retention!,
@@ -762,13 +777,15 @@ export default function Apps(props: { params: Promise<{ teamId: string }> }) {
                       setAppRetentionPeriodConfirmationDialogOpen(true)
                     }
                   >
-                    Save
+                    {tr("Save")}
                   </Button>
                 </div>
               </>
             )}
             <div className="py-8" />
-            <p className="font-display text-xl max-w-6xl">Change App Name</p>
+            <p className="font-display text-xl max-w-6xl">
+              {tr("Change App Name")}
+            </p>
             <div className="flex flex-row items-center mt-2">
               <Input
                 id="change-app-name-input"
@@ -795,13 +812,15 @@ export default function Apps(props: { params: Promise<{ teamId: string }> }) {
                 loading={changeAppNameMutation.isPending}
                 onClick={() => setAppNameConfirmationDialogOpen(true)}
               >
-                Save
+                {tr("Save")}
               </Button>
             </div>
             <div className="py-8" />
-            <p className="font-display text-xl max-w-6xl">Rotate API key</p>
+            <p className="font-display text-xl max-w-6xl">
+              {tr("Rotate API key")}
+            </p>
             <div className="flex flex-row items-center mt-2">
-              <p className="text-sm">API key</p>
+              <p className="text-sm">{tr("API key")}</p>
               <div className="px-3" />
               <Input
                 type="text"
@@ -816,7 +835,7 @@ export default function Apps(props: { params: Promise<{ teamId: string }> }) {
                 loading={changeAppApiKeyMutation.isPending}
                 onClick={() => setAppApiKeyConfirmationDialogOpen(true)}
               >
-                Rotate
+                {tr("Rotate")}
               </Button>
             </div>
           </div>

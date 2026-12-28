@@ -1,3 +1,4 @@
+import { useTranslate } from "@/app/i18n/provider";
 import { ChevronDown, Loader2 } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -26,17 +27,19 @@ export default function OnboardingWaiting({
   apiKey,
   apiUrl,
 }: OnboardingWaitingProps) {
+  const tr = useTranslate();
+
   const tips: { id: string; content: ReactNode }[] = [
     {
       id: "restart",
-      content: <>Restart the app.</>,
+      content: <>{tr("Restart the app.")}</>,
     },
     {
       id: "api-key",
       content: (
         <>
-          Check that your app uses the API key <Code>{apiKey}</Code> and API URL{" "}
-          <Code>{apiUrl}</Code>.
+          {tr("Check that your app uses the API key")} <Code>{apiKey}</Code>{" "}
+          {tr("and API URL")} <Code>{apiUrl}</Code>.
         </>
       ),
     },
@@ -44,8 +47,9 @@ export default function OnboardingWaiting({
       id: "native-integration",
       content: (
         <>
-          If this is a React Native, Flutter or Kotlin Multiplatform app, make
-          sure you’ve completed the native integration steps.
+          {tr(
+            "If this is a React Native, Flutter or Kotlin Multiplatform app, make sure you’ve completed the native integration steps.",
+          )}
         </>
       ),
     },
@@ -53,7 +57,7 @@ export default function OnboardingWaiting({
       id: "network",
       content: (
         <>
-          Check that a firewall, VPN or network policy does not block{" "}
+          {tr("Check that a firewall, VPN or network policy does not block")}{" "}
           <Code>{apiUrl}</Code>.
         </>
       ),
@@ -62,11 +66,16 @@ export default function OnboardingWaiting({
       id: "logging",
       content: (
         <>
-          On Android, enable logging with <Code>enableLogging = true</Code> in{" "}
-          <Code>MeasureConfig</Code>, then check the <Code>Measure</Code> tag in
-          Logcat. On iOS, enable it with <Code>enableLogging: true</Code> in{" "}
-          <Code>BaseMeasureConfig</Code>, then check the Xcode console. Look for
-          errors about the SDK starting or sending data.
+          {tr("On Android, enable logging with")}{" "}
+          <Code>enableLogging = true</Code> {tr("in")}{" "}
+          <Code>MeasureConfig</Code>
+          {tr(", then check the")} <Code>Measure</Code>{" "}
+          {tr("tag in Logcat. On iOS, enable it with")}{" "}
+          <Code>enableLogging: true</Code> {tr("in")}{" "}
+          <Code>BaseMeasureConfig</Code>
+          {tr(
+            ", then check the Xcode console. Look for errors about the SDK starting or sending data.",
+          )}
         </>
       ),
     },
@@ -74,13 +83,13 @@ export default function OnboardingWaiting({
       id: "support",
       content: (
         <>
-          Still having trouble?{" "}
+          {tr("Still having trouble?")}{" "}
           <Link
             href={SUPPORT_URL}
             target="_blank"
             className={underlineLinkStyle}
           >
-            Contact us
+            {tr("Contact us")}
           </Link>
           .
         </>
@@ -93,12 +102,12 @@ export default function OnboardingWaiting({
       <div className="flex flex-row items-center gap-3 p-5">
         <Loader2 className="size-5 shrink-0 animate-spin text-muted-foreground" />
         <p className="font-display text-lg">
-          Waiting for your first crash to show up…
+          {tr("Waiting for your first crash to show up…")}
         </p>
       </div>
       <Collapsible className="border-t border-border bg-muted/30">
         <CollapsibleTrigger className="group flex flex-row w-full items-center justify-between px-5 py-3 text-sm text-muted-foreground hover:text-foreground cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring/50">
-          No crash yet?
+          {tr("No crash yet?")}
           <ChevronDown className="size-4 transition-transform group-data-panel-open:rotate-180" />
         </CollapsibleTrigger>
         <CollapsibleContent>

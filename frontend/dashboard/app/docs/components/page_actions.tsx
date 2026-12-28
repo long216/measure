@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import { Menu } from "@base-ui/react/menu";
 import { buttonVariants } from "fumadocs-ui/components/ui/button";
 import { useCopyButton } from "fumadocs-ui/utils/use-copy-button";
@@ -20,6 +21,8 @@ import { deriveDocSection } from "./docs_tracking";
 const markdownCache = new Map<string, Promise<string>>();
 
 export function LLMCopyButton({ markdownUrl }: { markdownUrl: string }) {
+  const tr = useTranslate();
+
   const [isLoading, setLoading] = useState(false);
   const docSection = deriveDocSection(usePathname());
   const [checked, onClick] = useCopyButton(async () => {
@@ -35,7 +38,9 @@ export function LLMCopyButton({ markdownUrl }: { markdownUrl: string }) {
     try {
       const promise = fetch(markdownUrl).then((res) => {
         if (!res.ok) {
-          throw new Error(`Fetching ${markdownUrl} failed: ${res.status}`);
+          throw new Error(
+            tr("Fetching {0} failed: {1}", markdownUrl, res.status),
+          );
         }
         return res.text();
       });
@@ -61,7 +66,7 @@ export function LLMCopyButton({ markdownUrl }: { markdownUrl: string }) {
       )}
     >
       {checked ? <Check /> : <Copy />}
-      Copy Markdown
+      {tr("Copy Markdown")}
     </button>
   );
 }
@@ -73,6 +78,8 @@ export function ViewOptions({
   markdownUrl: string;
   githubUrl: string;
 }) {
+  const tr = useTranslate();
+
   const docSection = deriveDocSection(usePathname());
   const items = useMemo(() => {
     // The prompt points the assistant at the raw markdown URL, which it
@@ -83,7 +90,10 @@ export function ViewOptions({
       typeof window === "undefined"
         ? markdownUrl
         : String(new URL(markdownUrl, window.location.origin));
-    const q = `Read ${absoluteMarkdownUrl}, I want to ask questions about it.`;
+    const q = tr(
+      "Read {0}, I want to ask questions about it.",
+      absoluteMarkdownUrl,
+    );
 
     return [
       {
@@ -111,7 +121,7 @@ export function ViewOptions({
         icon: <PerplexityIcon />,
       },
     ];
-  }, [githubUrl, markdownUrl]);
+  }, [githubUrl, markdownUrl, tr]);
 
   return (
     <Menu.Root>
@@ -121,7 +131,7 @@ export function ViewOptions({
           "gap-2 data-popup-open:bg-fd-accent data-popup-open:text-fd-accent-foreground",
         )}
       >
-        Open
+        {tr("Open")}
         <ChevronDown className="size-3.5 text-fd-muted-foreground" />
       </Menu.Trigger>
       <Menu.Portal className="relative z-50">
@@ -146,7 +156,7 @@ export function ViewOptions({
                 className="text-sm p-2 rounded-lg inline-flex items-center gap-2 outline-hidden data-highlighted:text-fd-accent-foreground data-highlighted:bg-fd-accent [&_svg]:size-4"
               >
                 {item.icon}
-                {item.title}
+                {tr(item.title)}
                 <ExternalLinkIcon className="text-fd-muted-foreground size-3.5 ms-auto" />
               </Menu.Item>
             ))}

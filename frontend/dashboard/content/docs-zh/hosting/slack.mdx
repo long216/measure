@@ -1,0 +1,137 @@
+---
+title: "配置 Slack"
+seoTitle: "为自部署的 Measure 配置 Slack"
+description: "为自部署的 Measure 实例设置 Slack 集成。配置 Slack 应用的 OAuth、斜杠命令和事件，用于接收崩溃告警和使用查询助手。"
+---
+
+按照本指南配置 Slack 集成，即可在 Slack 中接收 Measure 告警通知，并向 Measure 查询助手提问。
+
+## 首次安装时配置 Slack [#configure-slack-settings-for-new-installation]
+
+1. **创建 Slack 应用**。按照 [Slack 官方指南](https://docs.slack.dev/quickstart/)创建应用。应用名称、徽标和描述可以自行设置。
+
+2. **基本信息**。打开 `Basic Information` 页面，复制客户端 ID、客户端密钥和签名密钥，按提示粘贴到相应位置。如果你正在升级已有的 Measure 实例，请将这些值粘贴到环境变量文件中，详见下文针对已有实例的配置说明。
+
+3. **OAuth 和权限**。打开应用的 `OAuth & Permissions` 页面，在 `Redirect URLs` 中添加 Measure 的 Slack 身份验证回调地址，例如 `https://[measure.yourcompany.com]/auth/callback/slack`。将 **`[measure.yourcompany.com]`** 替换为 Measure 控制台的实际域名。
+
+4. 在同一 `OAuth & Permissions` 页面的 `Scopes` 中申请以下权限。
+
+    - **app_mentions:read**
+    - **assistant:write**
+    - **chat:write**
+    - **chat:write.public**
+    - **channels:read**
+    - **channels:history**
+    - **groups:read**
+    - **groups:history**
+    - **im:history**
+    - **im:write**
+    - **commands**
+    - **files:write**
+    - **links:read**
+    - **links:write**
+    - **reactions:read**
+    - **reactions:write**
+    - **users:read**
+    - **users:read.email**
+
+<Callout type="info">
+
+以下步骤请使用 **Measure API 域名**，注意与 Measure 控制台域名区分。
+
+如果此地址不正确，将 Measure 团队连接到 Slack 工作区时会收到 `dispatch_failure` 错误。
+
+假设 API 域名为 `measure-api.yourcompany.com`，则下方步骤中的地址应填写 `https://[measure-api.yourcompany.com]/slack/events`。
+
+将 **`[measure-api.yourcompany.com]`** 替换为实际的 Measure API 域名。
+
+</Callout>
+
+5. **订阅事件**。打开 `Event Subscriptions` 页面，启用事件，并将请求地址设为 `https://[measure-api.yourcompany.com]/slack/events`。Slack 会立即验证该地址，因此保存时 Measure API 服务必须可以访问。然后在 `Subscribe to bot events` 下添加以下事件。
+
+    - **app_mention** — 用户在频道中通过 @ 提及机器人并提问
+    - **app_home_opened** — 用户打开与机器人的私信时，机器人可发送问候和建议的提问
+    - **message.channels** — 接收公开频道会话串中的后续消息，用户无需再次提及机器人即可继续对话
+    - **message.groups** — 在私密频道中实现相同的功能
+    - **message.im** — 用户向机器人发送的私信提问
+
+6. **启用 Agent**。进入应用设置的 `Agent` 页面并启用此功能。新建 Slack 应用默认使用 Slack 的 Agent 消息体验。启用后，用户既可以在频道中通过 @ 提及 Measure 应用，也可以通过私信与助手对话。
+
+7. **斜杠命令**。进入 `Slash Commands` 页面，按照下表创建命令。
+
+| 命令              | 请求地址                                        | 简短说明                                                   |
+| -------------------- | -------------------------------------------------- | ------------------------------------------------------------------- |
+| /subscribe-alerts    | https://[measure-api.yourcompany.com]/slack/events | 为当前频道订阅告警通知            |
+| /stop-alerts         | https://[measure-api.yourcompany.com]/slack/events | 取消当前频道的告警通知订阅            |
+| /list-alert-channels | https://[measure-api.yourcompany.com]/slack/events | 列出当前已订阅告警通知的频道  |
+
+将每个请求地址中的 **[measure-api.yourcompany.com]** 替换为实际的 Measure API 域名。
+
+## 为已有实例配置 Slack [#configure-slack-settings-for-existing-installation]
+
+如果你已在早期版本的 Measure 中配置了 Slack 集成，当时的 Slack 应用尚不具备查询助手所需的权限、事件订阅和设置。请按照以下说明更新现有 Slack 应用。如果当前版本为 v0.8.2 或更早版本，还需更新环境变量。
+
+<Callout type="info">
+
+Slack 无法直接向本地开发环境发送事件和 OAuth 回调。在本地开发或测试 Slack 集成时，请使用 [ngrok](https://ngrok.com) 或 [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/) 等隧道服务，通过其提供的 URL 将请求代理到本机。
+
+详情参见[开发指南](https://docs.slack.dev/tools/node-slack-sdk/tutorials/local-development/#using-a-local-request-url-for-development)。
+
+</Callout>
+
+### 更新 Slack 应用 [#update-your-slack-app]
+
+1. **新增权限**。在 [api.slack.com/apps](https://api.slack.com/apps) 打开已有应用，进入 `OAuth & Permissions` 页面，在 `Scopes` 中保留已有权限，并添加以下权限。
+
+    - **app_mentions:read**
+    - **assistant:write**
+    - **chat:write.public**
+    - **channels:history**
+    - **groups:history**
+    - **im:history**
+    - **im:write**
+    - **files:write**
+    - **links:read**
+    - **links:write**
+    - **reactions:read**
+    - **reactions:write**
+    - **users:read**
+    - **users:read.email**
+
+    现在，应用应已拥有上方[首次安装指南](#configure-slack-settings-for-new-installation)第 4 步列出的全部权限。
+
+2. **订阅事件**。仅配置告警的旧版应用没有此部分配置，需要首次添加。请按照[首次安装指南](#configure-slack-settings-for-new-installation)第 5 步启用事件、设置请求地址并订阅机器人事件。
+
+3. **启用 Agent**。请按照[首次安装指南](#configure-slack-settings-for-new-installation)第 6 步启用助手。
+
+4. **重新安装应用**。新增权限在重新安装应用后才会生效。添加权限后，Slack 会显示横幅提示重新安装。打开 `Install App` 页面，将应用重新安装到工作区。原有的机器人令牌仍然有效，并会获得新增权限，因此无需在 Measure 控制台中重新连接 Slack。
+
+### 更新环境变量 [#update-environment-variables]
+
+如果从 `v0.8.2` 或更早版本升级，请手动将 Slack 凭据添加到环境变量中，无需在终端提示时输入。如果从 `v0.10.0` 升级，请将环境变量 `SLACK_OAUTH_STATE_SALT` 重命名为 `SLACK_OAUTH_STATE_SECRET`。
+
+1. **Slack 客户端凭据**。打开 `self-host/.env` 文件，添加以下环境变量。相应的值可在 Slack 应用页面获取。
+
+    ```sh
+    SLACK_CLIENT_ID=your-slack-client-id                # change this
+    SLACK_CLIENT_SECRET=your-slack-client-secret        # change this
+    SLACK_SIGNING_SECRET=your-slack-signing-secret      # change this
+    ```
+
+2. **状态密钥**。运行 `openssl rand -hex 22` 命令，生成一个长度为 44 个字符的随机密钥。
+
+    ```sh
+    SLACK_OAUTH_STATE_SECRET=your-slack-oauth-state-secret  # change this
+    ```
+
+3. **停止服务**。运行以下命令停止所有服务。
+
+    ```sh
+    sudo docker compose -f compose.yml -f compose.prod.yml --profile migrate down
+    ```
+
+4. **启动服务**。最后运行 `install.sh` 脚本，使配置生效。
+
+    ```sh
+    sudo ./install.sh
+    ```

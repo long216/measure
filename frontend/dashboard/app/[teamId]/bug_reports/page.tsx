@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale, useTranslate } from "@/app/i18n/provider";
 import { emptyBugReportsOverviewResponse } from "@/app/api/api_calls";
 import { filterExprIssuesIn } from "@/app/api/api_error";
 import BugReportsOverviewPlot from "@/app/components/bug_reports_overview_plot";
@@ -34,6 +35,9 @@ const PAGINATION_LIMIT = 5;
 export default function BugReportsOverview(props: {
   params: Promise<{ teamId: string }>;
 }) {
+  const locale = useLocale();
+  const tr = useTranslate();
+
   const params = use(props.params);
   const router = useRouter();
 
@@ -84,7 +88,7 @@ export default function BugReportsOverview(props: {
       <FilterBar
         entity="bug_reports"
         teamId={params.teamId}
-        placeholder="Filter bug reports…"
+        placeholder={tr("Filter bug reports…")}
         value={value}
         apps={apps}
         keys={keys}
@@ -107,8 +111,9 @@ export default function BugReportsOverview(props: {
         status === "error" &&
         filterExprIssues === null && (
           <p className="text-lg font-display">
-            Error fetching list of bug reports, please change filters, refresh
-            page or select a different app to try again
+            {tr(
+              "Error fetching list of bug reports, please change filters, refresh page or select a different app to try again",
+            )}
           </p>
         )}
 
@@ -146,12 +151,14 @@ export default function BugReportsOverview(props: {
                 <Table className="font-display select-none max-lg:min-w-140">
                   <TableHeader>
                     <TableRow>
-                      <TableHead className="w-[60%]">Bug Report</TableHead>
+                      <TableHead className="w-[60%]">
+                        {tr("Bug Report")}
+                      </TableHead>
                       <TableHead className="w-[20%] text-center">
-                        Time
+                        {tr("Time")}
                       </TableHead>
                       <TableHead className="w-[20%] text-right">
-                        Status
+                        {tr("Status")}
                       </TableHead>
                     </TableRow>
                   </TableHeader>
@@ -187,19 +194,21 @@ export default function BugReportsOverview(props: {
                                 href={bugReportHref}
                                 className="absolute inset-0 z-10 cursor-pointer"
                                 tabIndex={-1}
-                                aria-label={`ID: ${event_id}`}
+                                aria-label={tr("ID: {0}", event_id)}
                                 style={{ display: "block" }}
                               />
                               <div className="pointer-events-none p-4">
                                 <p className="truncate text-xs text-muted-foreground select-none">
-                                  ID: {event_id}
+                                  {tr("ID:")} {event_id}
                                 </p>
                                 <div className="py-1" />
                                 <p
                                   data-testid="bug-report-row-description"
                                   className="truncate select-none"
                                 >
-                                  {description ? description : "No Description"}
+                                  {description
+                                    ? description
+                                    : tr("No Description")}
                                 </p>
                                 <div className="py-1" />
                                 <p className="text-xs truncate text-muted-foreground select-none">
@@ -208,7 +217,7 @@ export default function BugReportsOverview(props: {
                                     attribute.app_build +
                                     "), " +
                                     (attribute.os_name === "android"
-                                      ? "Android API Level"
+                                      ? tr("Android API Level")
                                       : attribute.os_name === "ios"
                                         ? "iOS"
                                         : attribute.os_name === "ipados"
@@ -233,11 +242,17 @@ export default function BugReportsOverview(props: {
                               />
                               <div className="pointer-events-none p-4">
                                 <p className="truncate select-none">
-                                  {formatDateToHumanReadableDate(timestamp)}
+                                  {formatDateToHumanReadableDate(
+                                    timestamp,
+                                    locale,
+                                  )}
                                 </p>
                                 <div className="py-1" />
                                 <p className="text-xs truncate select-none">
-                                  {formatDateToHumanReadableTime(timestamp)}
+                                  {formatDateToHumanReadableTime(
+                                    timestamp,
+                                    locale,
+                                  )}
                                 </p>
                               </div>
                             </TableCell>

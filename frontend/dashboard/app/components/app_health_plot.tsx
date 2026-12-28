@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import { Activity } from "lucide-react";
 import { DateTime } from "luxon";
 import React, { useMemo } from "react";
@@ -140,6 +141,8 @@ const AppHealthPlot: React.FC<AppHealthPlotProps> = ({
   startDate,
   endDate,
 }) => {
+  const tr = useTranslate();
+
   const chartColor = useChartColor();
   const plotTimeGroup = getPlotTimeGroupForRange(startDate, endDate);
 
@@ -159,15 +162,16 @@ const AppHealthPlot: React.FC<AppHealthPlotProps> = ({
       {status === "pending" && <SkeletonPlot />}
       {status === "error" && (
         <p className="text-lg font-display text-center p-4">
-          Error fetching plot, please change filters or refresh page to try
-          again
+          {tr(
+            "Error fetching plot, please change filters or refresh page to try again",
+          )}
         </p>
       )}
       {status === "success" && (plot === null || plot === undefined) && (
         <EmptyState
           icon={Activity}
-          title="No sessions found"
-          description="Try a wider time range or different filters"
+          title={tr("No sessions found")}
+          description={tr("Try a wider time range or different filters")}
           className="h-full"
         />
       )}
@@ -183,7 +187,7 @@ const AppHealthPlot: React.FC<AppHealthPlotProps> = ({
             integerTicks
             colors={(id) => colorMap[id as keyof typeof colorMap] || "#888"}
             formatTooltip={(seriesId, datum) =>
-              `${seriesId} - ${numberToKMB(Number(datum.y))}`
+              `${tr(String(seriesId))} - ${numberToKMB(Number(datum.y))}`
             }
           />
         </div>

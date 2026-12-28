@@ -1,0 +1,104 @@
+---
+title: "`v0.16.x` 迁移指南"
+seoTitle: "自部署 Measure v0.16.x 迁移指南"
+description: "自部署 Measure v0.16.x 迁移指南。升级消息队列前，先处理完队列中等待处理的会话。"
+---
+
+本指南仅适用于当前版本低于 `v0.16.0` 且准备升级到 `v0.16.x` 的实例。
+
+<Callout type="warn">
+
+执行本文中的步骤会导致服务中断。
+
+</Callout>
+
+升级到 `0.16.x` 时，请按以下步骤操作。`v0.16.x` 将消息队列升级到不兼容旧队列数据的版本。请务必在升级前处理完队列中的会话，否则这些数据将丢失。升级期间会有一段停机时间，SDK 发送会话数据时会收到 `503 Service Unavailable` 响应。升级完成后，数据接收应恢复正常，SDK 会自动重试发送尚未送达的会话数据。
+
+<Callout type="error">
+
+`v0.16.x` 会永久删除已弃用的 `navigation` 和 `string` 事件数据。会话时间线将不再显示这些事件，会话搜索也不再匹配其中的文本。请使用[日志事件](/docs/logs)替代 `string` 事件。此操作无法撤销，即使回退到旧版本也无法恢复数据。
+
+</Callout>
+
+## 1. 获取升级版本 [#1-fetch-the-upgrade]
+
+在此步骤中，Measure 会保持运行。
+
+在[版本发布页](https://github.com/measure-sh/measure/releases)查找符合 `v[MAJOR].[MINOR].[PATCH]` 格式的最新标签，例如 `v0.16.0`。
+
+通过 SSH 登录部署了 Measure 的虚拟机。
+
+```sh
+cd ~/measure
+```
+
+```sh
+git reset --hard # only applies if you have local modifications
+```
+
+```sh
+git fetch --tags
+```
+
+```sh
+# replace <git-tag> with the chosen tag. example: v0.16.0
+git checkout <git-tag>
+```
+
+## 2. 检查应用名称 [#2-check-app-names]
+
+`v0.16.x` 将应用名称长度限制为 256 个字符。升级前请检查是否有超出限制的名称。
+
+```sh
+cd ~/measure/self-host
+```
+
+```sh
+sudo docker compose exec postgres psql -U postgres -d measure -c "select app_name from measure.apps where char_length(app_name) > 256;"
+```
+
+如果命令列出了应用，请先在控制台中将相关应用名称缩短至 256 个字符以内，然后继续。
+
+## 3. 处理完队列中的会话 [#3-drain-the-queue]
+
+此操作会停止接收新会话，并等待队列中的会话处理完毕。除了数据接收服务之外，其他 Measure 服务会继续运行。队列清空后，脚本会正常退出。运行脚本时，Measure 必须仍在运行旧版本，否则脚本会执行失败并输出启动方法。
+
+```sh
+cd ~/measure/self-host
+```
+
+```sh
+sudo ./migrations/v0.16.x-drain-iggy.sh
+```
+
+如果队列在 10 分钟内仍未清空，脚本会执行失败。请确认所有服务均处于健康状态后重试。需要延长等待时间时，请设置 `DRAIN_TIMEOUT`，单位为秒。
+
+```sh
+sudo DRAIN_TIMEOUT=1800 ./migrations/v0.16.x-drain-iggy.sh
+```
+
+## 4. 停止所有 Measure 服务 [#4-shutdown-all-measure-services]
+
+```sh
+sudo docker compose -f compose.yml -f compose.prod.yml --profile migrate down --remove-orphans
+```
+
+## 5. 启动 Measure 服务 [#5-start-measure-services]
+
+```sh
+sudo ./install.sh
+```
+
+## 6. 删除旧队列数据 [#6-remove-the-old-queue-data]
+
+确认 Measure 正常运行且已恢复接收会话数据后，再删除旧队列数据。
+
+```sh
+sudo docker volume rm measure_iggy-data
+```
+
+## 回滚 [#rollback]
+
+只有在执行第 5 步“启动 Measure 服务”之前，才能回退到旧版本。请切换回之前的 Git 标签，并再次运行 `sudo ./install.sh`。
+
+一旦 `v0.16.x` 启动，数据库变更将无法撤销，旧版本也将无法继续使用。

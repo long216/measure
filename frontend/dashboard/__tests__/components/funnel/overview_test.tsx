@@ -2,6 +2,7 @@ import type { Funnel } from "@/app/api/api_calls";
 import { ApiError } from "@/app/api/api_error";
 import type FunnelEditor from "@/app/components/funnel/editor";
 import FunnelsOverview from "@/app/components/funnel/overview";
+import { LocaleProvider } from "@/app/i18n/provider";
 import type FunnelPinnedCard from "@/app/components/funnel/pinned_card";
 import type { FunnelPinButton } from "@/app/components/funnel/pinned_card";
 import {
@@ -569,6 +570,24 @@ describe("FunnelsOverview pinned funnels", () => {
 });
 
 describe("FunnelsOverview pinning", () => {
+  it.each([
+    ["Signup", "置顶漏斗失败：boom"],
+    ["Checkout flow", "取消置顶漏斗失败：boom"],
+  ])("localizes the pin action when saving %s fails", async (name, message) => {
+    mockSetPinnedMutateAsync.mockRejectedValueOnce(new Error("boom"));
+    render(
+      <LocaleProvider initialLocale="zh-CN">
+        <FunnelsOverview teamId="team-1" />
+      </LocaleProvider>,
+    );
+
+    await act(async () => {
+      fireEvent.click(within(row(name)).getByRole("button"));
+    });
+
+    expect(mockToastNegative).toHaveBeenCalledWith(message);
+  });
+
   it("flips the pin of the funnel whose row button is clicked", async () => {
     renderOverview();
 

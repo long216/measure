@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import { type App } from "../../api/api_calls";
 import DropdownSelect, { DropdownSelectType } from "../dropdown_select";
 
@@ -12,9 +13,11 @@ export default function AppSelect({
   selected: App;
   onChange: (app: App) => void;
 }) {
+  const tr = useTranslate();
+
   return (
     <DropdownSelect
-      title="App Name"
+      title={tr("App Name")}
       type={DropdownSelectType.SingleString}
       items={apps.map((app: App) => app.name)}
       initialSelected={selected.name}

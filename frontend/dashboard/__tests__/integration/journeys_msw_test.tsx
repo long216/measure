@@ -72,12 +72,14 @@ beforeAll(() => server.listen({ onUnhandledFrame: "warn" }));
 afterEach(() => {
   server.resetHandlers();
   mockRouterPush.mockClear();
+  document.cookie = "measure_locale=; Max-Age=0; Path=/";
 });
 afterAll(() => server.close());
 
 // --- Store/component imports ---
 import JourneysPage from "@/app/[teamId]/journeys/page";
 import { layOut, linkPath } from "@/app/components/journey/graph_layout";
+import { LanguageSwitch, LocaleProvider } from "@/app/i18n/provider";
 import { queryClient } from "@/app/query/query_client";
 import { createFiltersStore } from "@/app/stores/filters_store";
 import { createOnboardingStore } from "@/app/stores/onboarding_store";
@@ -184,6 +186,49 @@ describe("Journeys page (MSW integration)", () => {
       expect(screen.getByText("search_submitted")).toBeTruthy();
       expect(screen.getByText("CartActivity")).toBeTruthy();
       expect(nodeGroup("Fatal error")).toBeTruthy();
+    });
+
+    it("preserves the graph transform and selected link across language changes", async () => {
+      const source = "sh.measure.demo.ProductListActivity";
+      mockRouter.setUrl(`js=${source}&jt=fatal`);
+      const sent = recordJourneyRequests();
+      renderWithProviders(
+        <LocaleProvider initialLocale="zh-CN">
+          <LanguageSwitch />
+          <JourneysPage params={promiseParams({ teamId: "test-team" })} />
+        </LocaleProvider>,
+      );
+      await waitForChart();
+      expect(nodeGroup("致命错误")).toBeTruthy();
+      expect(screen.getByText("ProductListActivity → 致命错误")).toBeTruthy();
+
+      const transform = () =>
+        nodeGroup("MainActivity").parentElement!.getAttribute("transform");
+      const fitted = transform();
+      fireEvent.wheel(nodeGroup("MainActivity"), {
+        ctrlKey: true,
+        clientX: 135,
+        clientY: 70,
+        deltaY: -50,
+      });
+      const moved = transform();
+      expect(moved).not.toBe(fitted);
+
+      fireEvent.click(screen.getByLabelText("Switch to English"));
+      expect(transform()).toBe(moved);
+      expect(nodeGroup("Fatal error")).toBeTruthy();
+      expect(nodeGroup("search_submitted")).toBeTruthy();
+      expect(
+        screen.getByText("ProductListActivity → Fatal error"),
+      ).toBeTruthy();
+      expect(lastWrittenUrl().get("js")).toBe(source);
+      expect(lastWrittenUrl().get("jt")).toBe("fatal");
+
+      document.cookie = "measure_locale=zh-CN; Path=/";
+      fireEvent(window, new Event("focus"));
+      expect(transform()).toBe(moved);
+      expect(nodeGroup("致命错误")).toBeTruthy();
+      expect(sent).toHaveLength(1);
     });
 
     it("asks for the journey over the range it settled on", async () => {

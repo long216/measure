@@ -1,0 +1,27 @@
+---
+title: "网络连接变化"
+seoTitle: "在 Android、iOS、Flutter 和 React Native 上追踪网络连接变化"
+description: "追踪应用何时连接网络、断开连接、在 Wi-Fi 和蜂窝网络之间切换或更换运营商。"
+---
+
+Measure 会记录设备网络状态的变化，包括连接类型（如 Wi-Fi、蜂窝网络）、网络运营商（如 Airtel、T-Mobile）和移动网络制式（如 2G、3G、4G）。接入 SDK 后就会自动追踪。具体采集内容取决于平台和应用已有的权限。
+
+## Android [#android]
+
+只有在应用具备 `ACCESS_NETWORK_STATE` 权限且运行于 Android M（API 23）及以上版本时，才会开启网络连接追踪。Measure 只使用应用已有的权限，不会自行添加权限。
+
+采集蜂窝网络制式需要 [`READ_PHONE_STATE`](https://developer.android.com/reference/android/Manifest.permission#READ_PHONE_STATE) 运行时权限。如果用户拒绝授权，SDK 就不会记录网络制式。在 Android Tiramisu（API 33）及以上版本中，只需 [`READ_BASIC_PHONE_STATE`](https://developer.android.com/reference/android/Manifest.permission#READ_BASIC_PHONE_STATE) 权限即可，无需在运行时向用户申请。
+
+## iOS [#ios]
+
+在支持此功能的 iOS 版本上，SDK 会自动采集网络连接变化。
+
+<Callout type="warn">
+
+从 iOS 16.4 起，操作系统不再提供 `network_provider`。
+
+</Callout>
+
+## Flutter 和 React Native [#flutter-and-react-native]
+
+在 Flutter 和 React Native 上，网络连接追踪沿用上述 Android 和 iOS 原生实现，所需权限和限制也相同。

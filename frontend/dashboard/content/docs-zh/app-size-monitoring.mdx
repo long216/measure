@@ -1,0 +1,25 @@
+---
+title: "应用包体积监控"
+seoTitle: "监控 APK、AAB 和 IPA 构建产物的大小"
+description: "追踪每次构建的 Android APK、AAB 或 iOS IPA 大小，在发布前发现包体积增长。"
+---
+
+Measure 会追踪各版本应用包体积的变化。
+
+## Android [#android]
+
+每次成功执行 `assemble<Variant>` 或 `bundle<Variant>` 任务后，[Gradle 插件](/docs/getting-started/android#3-add-the-gradle-plugin)都会上传应用包大小。APK 和 AAB 均受支持。
+
+APK 大小通过 apkanalyzer 的 [download-size](https://developer.android.com/tools/apkanalyzer#commands) 命令计算。Android Studio 也使用此工具。该值表示最终用户预计需要下载的数据量。
+
+AAB 大小通过 bundletool 的 [get-size total](https://developer.android.com/tools/bundletool) 命令计算，表示从此应用包生成的 APK 的最大体积。
+
+## iOS [#ios]
+
+使用任一[上传脚本](/docs/error-monitoring/upload-symbols#ios)上传 dSYM 文件时，Measure 会记录对应版本的 IPA 大小。
+
+<Callout type="info">
+
+记录的是构建生成的 `.ipa` 文件大小，与 App Store 上显示的下载大小可能不同。
+
+</Callout>

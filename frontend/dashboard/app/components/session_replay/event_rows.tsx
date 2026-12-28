@@ -1,5 +1,9 @@
 "use client";
 
+import { networkLabel } from "@/app/i18n/telemetry";
+import type { Locale } from "@/app/i18n/locale";
+import { translate, type Translate } from "@/app/i18n/translate";
+import { useLocale, useTranslate } from "@/app/i18n/provider";
 import Link from "next/link";
 import { memo } from "react";
 import { errorGroupPath } from "@/app/utils/error_utils";
@@ -99,20 +103,23 @@ function titleFrom(parts: unknown[], separator: string): string {
     .join(separator);
 }
 
-function appHangTitle(eventDetails: any): string {
+function appHangTitle(eventDetails: any, tr: Translate = translate.en): string {
   const ms = Number(eventDetails?.duration);
   const duration = Number.isFinite(ms) && ms > 0 ? formatHangDuration(ms) : "";
   const recovered = eventDetails?.state !== "killed";
 
   if (!duration) {
-    return recovered
-      ? "Main thread blocked"
-      : "Main thread blocked, app killed";
+    return tr(
+      recovered ? "Main thread blocked" : "Main thread blocked, app killed",
+    );
   }
 
-  return recovered
-    ? `Main thread blocked for ${duration}`
-    : `Main thread blocked for ${duration}, app killed`;
+  return tr(
+    recovered
+      ? "Main thread blocked for {0}"
+      : "Main thread blocked for {0}, app killed",
+    duration,
+  );
 }
 
 function formatHangDuration(ms: number): string {
@@ -122,15 +129,50 @@ function formatHangDuration(ms: number): string {
   return `${rounded}s`;
 }
 
+// Translate only SDK-defined statuses. User data, such as screen names or log
+// messages, can match a label in the UI catalog and must stay unchanged.
+const lifecycleLabels = new Set([
+  "Created",
+  "Started",
+  "Resumed",
+  "Paused",
+  "Stopped",
+  "Destroyed",
+  "Attached",
+  "Detached",
+  "Foreground",
+  "Background",
+  "Terminated",
+  "viewDidLoad",
+  "viewWillAppear",
+  "viewDidAppear",
+  "viewWillDisappear",
+  "viewDidDisappear",
+  "didReceiveMemoryWarning",
+  "initWithNibName",
+  "initWithCoder",
+  "loadView",
+  "vcDeinit",
+  "on_appear",
+  "on_disappear",
+]);
+const profileTriggers = new Set([
+  "anr",
+  "app_fully_drawn",
+  "oom",
+  "cold_start",
+  "kill_excessive_cpu_usage",
+]);
 export function sessionEventTitle(
   eventType: string,
   eventDetails: any,
+  tr: Translate = translate.en,
 ): string {
   if (eventType === "error" || eventType === "anr") {
     return titleFrom([eventDetails?.type, eventDetails?.message], ": ");
   }
   if (eventType === "app_hang") {
-    return appHangTitle(eventDetails);
+    return appHangTitle(eventDetails, tr);
   }
   if (eventType === "bug_report") {
     return String(
@@ -163,35 +205,36 @@ export function sessionEventTitle(
       " ",
     );
   }
-  if (
-    eventType === "lifecycle_activity" ||
-    eventType === "lifecycle_fragment"
-  ) {
-    return titleFrom(
-      [
-        formatToCamelCase(String(eventDetails?.type ?? "")),
-        String(eventDetails?.class_name ?? "")
-          .split(".")
-          .pop(),
-      ],
-      ": ",
-    );
-  }
-  if (
-    eventType === "lifecycle_view_controller" ||
-    eventType === "lifecycle_swift_ui"
-  ) {
-    return titleFrom([eventDetails?.class_name, eventDetails?.type], ": ");
-  }
-  if (eventType === "lifecycle_app") {
-    return formatToCamelCase(String(eventDetails?.type ?? ""));
+  if (eventType.startsWith("lifecycle_")) {
+    const raw = String(eventDetails?.type ?? "");
+    const ios =
+      eventType === "lifecycle_view_controller" ||
+      eventType === "lifecycle_swift_ui";
+    const type = ios ? raw : formatToCamelCase(raw);
+    const label = lifecycleLabels.has(type) ? tr(type) : type;
+    if (ios) return titleFrom([eventDetails?.class_name, label], ": ");
+    if (eventType === "lifecycle_app") return label;
+    if (
+      eventType === "lifecycle_activity" ||
+      eventType === "lifecycle_fragment"
+    ) {
+      return titleFrom(
+        [
+          label,
+          String(eventDetails?.class_name ?? "")
+            .split(".")
+            .pop(),
+        ],
+        ": ",
+      );
+    }
   }
   if (eventType === "app_exit") {
     return String(eventDetails?.reason ?? "");
   }
   if (eventType === "network_change") {
     const named = (type: unknown, generation: unknown) => {
-      const name = String(type ?? "") || "unknown";
+      const name = networkLabel(String(type ?? "") || "unknown", tr);
       const band = String(generation ?? "");
       return band === "" || band === "unknown" ? name : `${name} (${band})`;
     };
@@ -203,7 +246,7 @@ export function sessionEventTitle(
         ),
         named(eventDetails?.network_type, eventDetails?.network_generation),
       ],
-      " to ",
+      tr(" to "),
     );
   }
   if (eventType === "screen_view" || eventType === "custom") {
@@ -223,7 +266,8 @@ export function sessionEventTitle(
     return String(eventDetails?.trace_name ?? "");
   }
   if (eventType === "profile") {
-    return String(eventDetails?.trigger ?? "");
+    const trigger = String(eventDetails?.trigger ?? "");
+    return profileTriggers.has(trigger) ? tr(trigger) : trigger;
   }
   return "";
 }
@@ -233,7 +277,11 @@ const detailLinkClass = cn(
   "justify-center w-fit",
 );
 
-function detailRows(eventType: string, eventDetails: any): [string, unknown][] {
+function detailRows(
+  eventType: string,
+  eventDetails: any,
+  locale: Locale,
+): [string, unknown][] {
   const rows: [string, unknown][] = [];
   Object.entries(eventDetails).forEach(([key, value]) => {
     if (key === "stacktrace" || key === "attachments") {
@@ -257,7 +305,7 @@ function detailRows(eventType: string, eventDetails: any): [string, unknown][] {
     }
     if (key === "user_defined_attribute") {
       if (Object.keys(record).length > 0) {
-        rows.push(["custom attributes", value]);
+        rows.push([translate[locale]("custom attributes"), value]);
       }
       return;
     }
@@ -266,7 +314,10 @@ function detailRows(eventType: string, eventDetails: any): [string, unknown][] {
       return;
     }
     if (key === "timestamp" || key === "start_time" || key === "end_time") {
-      rows.push([key, formatDateToHumanReadableDateTime(String(value))]);
+      rows.push([
+        key,
+        formatDateToHumanReadableDateTime(String(value), locale),
+      ]);
       return;
     }
     if (key === "duration") {
@@ -291,6 +342,9 @@ function ReplayEventDetails({
   eventDetails: any;
   demo: boolean;
 }) {
+  const tr = useTranslate();
+  const locale = useLocale();
+
   const stacktrace =
     typeof eventDetails.stacktrace === "string" &&
     eventDetails.stacktrace !== ""
@@ -300,25 +354,28 @@ function ReplayEventDetails({
   const link = (() => {
     if (eventType === "error" || eventType === "anr") {
       return {
-        label: `View ${eventType === "error" ? "Error" : "ANR"} Details`,
+        label: tr(
+          "View {0} Details",
+          eventType === "error" ? tr("Error") : "ANR",
+        ),
         href: `${errorGroupPath(teamId, appId, eventDetails.group_id)}?from=session_replay_details`,
       };
     }
     if (eventType === "app_hang") {
       return {
-        label: "View App Hang Details",
+        label: tr("View App Hang Details"),
         href: `${errorGroupPath(teamId, appId, eventDetails.group_id)}?from=session_replay_details`,
       };
     }
     if (eventType === "trace") {
       return {
-        label: "View Trace Details",
+        label: tr("View Trace Details"),
         href: `/${teamId}/traces/${appId}/${eventDetails.trace_id}`,
       };
     }
     if (eventType === "bug_report") {
       return {
-        label: "View Bug Report Details",
+        label: tr("View Bug Report Details"),
         href: `/${teamId}/bug_reports/${appId}/${eventDetails.bug_report_id}`,
       };
     }
@@ -333,7 +390,7 @@ function ReplayEventDetails({
   return (
     <div className="flex flex-col gap-3 font-display wrap-break-word">
       <div className="flex flex-col">
-        {detailRows(eventType, eventDetails).map(([key, value]) => (
+        {detailRows(eventType, eventDetails, locale).map(([key, value]) => (
           <div
             key={key}
             className="flex flex-col gap-0.5 px-3 py-2 border-b border-border/40 last:border-b-0"
@@ -355,7 +412,7 @@ function ReplayEventDetails({
         {stacktrace && (
           <div className="flex flex-col gap-0.5 px-3 py-2 border-b border-border/40 last:border-b-0">
             <p className="text-[10px] uppercase tracking-wide text-muted-foreground select-none">
-              STACKTRACE
+              {tr("STACKTRACE")}
             </p>
             <CodeBlock
               language="java"
@@ -381,7 +438,9 @@ function ReplayEventDetails({
             <div key={attachment.key} className="flex flex-wrap gap-3">
               {attachment.type.startsWith("perfetto_") &&
                 (demo ? (
-                  <div className={detailLinkClass}>Open in Perfetto</div>
+                  <div className={detailLinkClass}>
+                    {tr("Open in Perfetto")}
+                  </div>
                 ) : (
                   <button
                     type="button"
@@ -392,7 +451,7 @@ function ReplayEventDetails({
                         attachment.name,
                       ).catch((error) =>
                         toastNegative(
-                          "Failed to open trace in Perfetto",
+                          tr("Failed to open trace in Perfetto"),
                           error instanceof Error
                             ? error.message
                             : String(error),
@@ -400,11 +459,11 @@ function ReplayEventDetails({
                       )
                     }
                   >
-                    Open in Perfetto
+                    {tr("Open in Perfetto")}
                   </button>
                 ))}
               {demo ? (
-                <div className={detailLinkClass}>Download</div>
+                <div className={detailLinkClass}>{tr("Download")}</div>
               ) : (
                 <a
                   href={attachment.location}
@@ -413,7 +472,7 @@ function ReplayEventDetails({
                   rel="noopener noreferrer"
                   className={detailLinkClass}
                 >
-                  Download
+                  {tr("Download")}
                 </a>
               )}
             </div>
@@ -449,6 +508,8 @@ export const ReplayEventRow = memo(function ReplayEventRow({
   onSelect: (index: number, key: string) => void;
   registerRow: (index: number, el: HTMLDivElement | null) => void;
 }) {
+  const tr = useTranslate();
+  const severity = event.eventType === "log" ? logSeverity(event.details) : "";
   return (
     <div ref={(el) => registerRow(index, el)}>
       <button
@@ -476,7 +537,9 @@ export const ReplayEventRow = memo(function ReplayEventRow({
             type={row.pillType}
             className="shrink-0 w-20 text-[10px] px-1 py-0 block truncate text-center"
           >
-            {row.pillText}
+            {severity
+              ? tr("Log: {0}", tr(formatToCamelCase(severity)))
+              : row.pillText}
           </Pill>
           {/* This width fits "main" and numbered thread names; longer names
               are truncated. Events without a thread name keep an empty span
@@ -493,7 +556,9 @@ export const ReplayEventRow = memo(function ReplayEventRow({
           )}
           {row.title && (
             <span className="text-xs line-clamp-1 grow min-w-0 break-all">
-              {row.title}
+              {tr === translate.en
+                ? row.title
+                : sessionEventTitle(event.eventType, event.details, tr)}
             </span>
           )}
         </div>

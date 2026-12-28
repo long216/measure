@@ -1,0 +1,47 @@
+---
+title: "自定义主题"
+seoTitle: "自定义 Android 和 iOS 内置问题报告页面的主题"
+description: "调整 Android 和 iOS 内置问题报告页面的颜色、字号和间距。"
+---
+
+内置问题报告界面提供默认样式。在 Android 和 iOS 上，你可以调整颜色、字号和间距，使问题报告页面与应用其他页面的风格一致。
+
+<Tabs groupId="platform" items={["Android", "iOS"]} persist>
+<Tab value="Android">
+
+问题报告页面使用 `Theme.MsrBugReport` 主题，颜色来自命名颜色资源。Android 按名称解析这些资源，并允许应用覆盖它们。因此，在应用的 `colors.xml` 中重新定义 `msr_background`、`msr_text_primary` 或其他颜色资源，即可改变问题报告页面的样式。
+
+Measure 分别提供浅色和深色两套配色。请在 `res/values/colors.xml` 中设置浅色模式的颜色，在 `res/values-night/colors.xml` 中设置深色模式的颜色。
+
+```xml
+<!-- res/values/colors.xml (light) -->
+<color name="msr_background">#FFFFFF</color>
+<color name="msr_text_primary">#101010</color>
+
+<!-- res/values-night/colors.xml (dark) -->
+<color name="msr_background">#101010</color>
+<color name="msr_text_primary">#FFFFFF</color>
+```
+
+字号、圆角半径等样式参数在主题本身中定义。完整列表见 [themes.xml](https://github.com/measure-sh/measure/blob/main/android/measure-android/measure/src/main/res/values/themes.xml)，覆盖方法见 Android [主题指南](https://developer.android.com/develop/ui/views/theming/themes#CustomizeTheme)。
+
+</Tab>
+<Tab value="iOS">
+
+将 `BugReportConfig` 传给 `launchBugReport`。从默认配置开始，使用 `update` 覆盖需要更改的颜色，并通过 `MsrDimensions` 调整间距。
+
+```swift
+let colors = BugReportConfig.default.colors.update(
+    darkBackground: UIColor(white: 0.1, alpha: 1),
+    darkText: .white,
+    badgeColor: .systemOrange,
+    isDarkMode: true
+)
+let config = BugReportConfig(colors: colors, dimensions: MsrDimensions(topPadding: 24))
+Measure.launchBugReport(takeScreenshot: true, bugReportConfig: config)
+```
+
+根据用户偏好设置 `isDarkMode`。`BugReportConfig` 还包含 `text` 和 `fonts`，方便你在同一对象中本地化标签和更换字体。所有可配置的样式参数见 [BugReportConfig](https://github.com/measure-sh/measure/blob/main/ios/Sources/MeasureSDK/Swift/BugReport/BugReportConfig)。
+
+</Tab>
+</Tabs>

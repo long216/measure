@@ -1,0 +1,156 @@
+---
+title: "导航跟踪"
+seoTitle: "跟踪移动应用的页面浏览和生命周期"
+description: "在用户浏览应用时，跟踪页面浏览和生命周期事件。"
+---
+
+导航跟踪记录用户访问的页面、组件生命周期事件，以及应用切换到前台或后台的时间。这些信息均可在会话回放中查看。
+
+## 手动跟踪页面浏览 [#track-screen-views-manually]
+
+使用自定义导航等无法自动跟踪页面的方案时，请调用 `trackScreenView`。
+
+<Tabs groupId="platform" items={["Android", "iOS", "Flutter", "React Native", "Kotlin Multiplatform"]} persist>
+<Tab value="Android">
+
+```kotlin
+import sh.measure.android.Measure
+
+Measure.trackScreenView("Checkout")
+```
+
+</Tab>
+<Tab value="iOS">
+
+```swift
+import Measure
+
+Measure.trackScreenView("Checkout", attributes: nil)
+```
+
+</Tab>
+<Tab value="Flutter">
+
+```dart
+import 'package:measure_flutter/measure_flutter.dart';
+
+Measure.instance.trackScreenViewEvent(name: "Checkout");
+```
+
+</Tab>
+<Tab value="React Native">
+
+```typescript
+import { Measure } from '@measuresh/react-native';
+
+Measure.trackScreenView({ screenName: "Checkout" });
+```
+
+</Tab>
+<Tab value="Kotlin Multiplatform">
+
+```kotlin
+import sh.measure.kmp.Measure
+
+Measure.trackScreenView("Checkout")
+```
+
+</Tab>
+</Tabs>
+
+`trackScreenView` 也支持自定义属性。示例见 API 参考中的[跟踪页面浏览](/docs/api-reference#track-screen-views)。
+
+## 自动采集 [#automatic-collection]
+
+用户每次进入新页面，SDK 都会记录一次页面浏览。
+
+### Android [#android]
+
+如果应用使用 [AndroidX Navigation](https://developer.android.com/guide/navigation)（包括 Compose）进行导航，每次到达新目的地都会记录一次页面浏览。[Gradle 插件](/docs/getting-started/android#3-add-the-gradle-plugin)会在构建时插桩，无需修改代码。
+
+<Callout type="warn">
+
+支持 `androidx.navigation:navigation-compose` 的 `2.4.0` 至 `2.9.8` 版本。其他版本不会插桩。
+
+</Callout>
+
+### iOS [#ios]
+
+iOS 不会自动记录页面浏览。请在导航代码中调用 [`trackScreenView`](#track-screen-views-manually)。
+
+### Flutter [#flutter]
+
+将 `MsrNavigatorObserver` 添加到应用的导航观察器列表中，即可在每次路由变化时记录一次页面浏览。
+
+```dart
+@override
+Widget build(BuildContext context) {
+  return MaterialApp(
+    navigatorObservers: [MsrNavigatorObserver()],
+    home: HomeScreen(),
+  );
+}
+```
+
+观察器会等到路由转场结束后再跟踪页面，确保事件中的[布局快照](/docs/session-replay/layout-snapshots)显示转场后的实际页面。事件时间仍为导航发生的时刻。
+
+### React Native [#react-native]
+
+由于 React Native 应用使用的导航库各不相同，SDK 不会自动记录页面浏览。对于 [React Navigation](https://reactnavigation.org/)，请接入 `NavigationContainer` 的 `onStateChange` 回调。
+
+```typescript
+import { Measure } from '@measuresh/react-native';
+import { NavigationContainer } from '@react-navigation/native';
+
+function App() {
+  return (
+    <NavigationContainer
+      onStateChange={(state) => {
+        const currentRoute = state?.routes[state.index];
+        if (currentRoute?.name) {
+          Measure.trackScreenView({ screenName: currentRoute.name });
+        }
+      }}
+    >
+      <RootNavigator />
+    </NavigationContainer>
+  );
+}
+```
+
+## 生命周期事件 [#lifecycle-events]
+
+SDK 无需配置即可跟踪生命周期事件。Flutter 和 React Native 应用同样可以获取下列原生 Android 和 iOS 事件。
+
+### Android [#android-1]
+
+Activity 会上报创建、恢复、暂停和销毁事件。Fragment 会上报附加、恢复、暂停和分离事件。
+
+### iOS [#ios-1]
+
+视图控制器会上报以下事件。
+
+- `viewDidLoad`
+- `viewWillAppear`
+- `viewDidAppear`
+- `viewWillDisappear`
+- `viewDidDisappear`
+- `didReceiveMemoryWarning`
+
+若还要采集 `loadView` 和 `deinit`，请继承 `MsrViewController`（Objective-C 中为 `MSRViewController`）。
+
+```swift
+class CheckoutViewController: MsrViewController {
+}
+```
+
+使用 SwiftUI 时，可以用 `MsrMonitorView` 包裹视图，或使用 `monitorWithMsr` 扩展来记录 `onAppear` 和 `onDisappear`。
+
+```swift
+struct CheckoutView: View {
+    var body: some View {
+        CheckoutForm()
+            .monitorWithMsr("Checkout")
+    }
+}
+```

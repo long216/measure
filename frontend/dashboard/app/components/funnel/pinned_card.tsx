@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import { ResponsiveBarCanvas } from "@nivo/bar";
 import {
   ArrowDown,
@@ -82,12 +83,18 @@ export function FunnelPinButton({
   disabled: boolean;
   onClick: () => void;
 }) {
+  const tr = useTranslate();
+
   return (
-    <SimpleTooltip content={pinned ? "Unpin" : "Pin"} side="top" align="center">
+    <SimpleTooltip
+      content={pinned ? tr("Unpin") : tr("Pin")}
+      side="top"
+      align="center"
+    >
       <Button
         variant="ghost"
         size="icon-sm"
-        aria-label={pinned ? "Unpin funnel" : "Pin funnel"}
+        aria-label={pinned ? tr("Unpin funnel") : tr("Pin funnel")}
         aria-pressed={pinned}
         disabled={disabled}
         onClick={onClick}
@@ -138,9 +145,11 @@ function WeekChange({
   current: number;
   previous: number;
 }) {
+  const tr = useTranslate();
+
   const change = Number((current - previous).toFixed(1));
   if (change === 0) {
-    return <span className="block truncate">Same as week before</span>;
+    return <span className="block truncate">{tr("Same as week before")}</span>;
   }
   const better = change > 0;
   const Icon = better ? TrendingUp : TrendingDown;
@@ -152,7 +161,7 @@ function WeekChange({
       <Icon className="w-3.5 h-3.5 shrink-0" />
       <span className="truncate">
         {better ? "+" : ""}
-        {change} pts vs week before
+        {change} {tr("pts vs week before")}
       </span>
     </span>
   );
@@ -165,6 +174,8 @@ function WeeklyConversionPlot({
   points: TrendPoint[];
   href: string | null;
 }) {
+  const tr = useTranslate();
+
   const router = useRouter();
   const tooltipTaps = useTooltipTaps();
   const { resolvedTheme } = useTheme();
@@ -224,25 +235,25 @@ function WeeklyConversionPlot({
           tooltip={({ data, index, color }) => (
             <PlotTooltip className="px-4 py-2" tapKey={String(index)}>
               <p className="p-2">
-                Week of{" "}
+                {tr("Week of")}{" "}
                 {DateTime.fromISO(String(data.datetime)).toFormat(
-                  "d MMM, yyyy",
+                  tr("d MMM, yyyy"),
                 )}
-                {points[index].complete ? "" : " · Still converting"}
+                {points[index].complete ? "" : tr(" · Still converting")}
               </p>
               <div className="flex flex-row items-center p-2">
                 <PlotTooltipSwatch color={color} />
                 <span className="px-2">
                   {data.entered === 0
-                    ? "No users entered"
-                    : `${data.conversion}% conversion`}
+                    ? tr("No users entered")
+                    : tr("{0}% conversion", data.conversion)}
                 </span>
               </div>
               <p className="p-2">
-                Users entered: {numberToKMB(Number(data.entered))}
+                {tr("Users entered:")} {numberToKMB(Number(data.entered))}
               </p>
               <p className="p-2 text-muted-foreground">
-                Click to open this week
+                {tr("Click to open this week")}
               </p>
             </PlotTooltip>
           )}
@@ -275,6 +286,8 @@ export default function FunnelPinnedCard({
   onMoveDown: () => void;
   onUnpin: () => void;
 }) {
+  const tr = useTranslate();
+
   // While the user reorders the pinned funnels, the card has no link, so a
   // click cannot leave the page and lose the unsaved order.
   const href = reordering
@@ -295,17 +308,19 @@ export default function FunnelPinnedCard({
       ? biggestDropOff(trendQuery.data.event_names, latest)
       : null;
 
-  let conversionDetail: React.ReactNode = "No week has finished converting yet";
+  let conversionDetail: React.ReactNode = tr(
+    "No week has finished converting yet",
+  );
   if (latest && conversion === null) {
-    conversionDetail = "No users entered";
+    conversionDetail = tr("No users entered");
   } else if (previous && previousConversion === null) {
-    conversionDetail = "No users entered the week before";
+    conversionDetail = tr("No users entered the week before");
   } else if (conversion !== null && previousConversion !== null) {
     conversionDetail = (
       <WeekChange current={conversion} previous={previousConversion} />
     );
   } else if (latest) {
-    conversionDetail = "No earlier week to compare";
+    conversionDetail = tr("No earlier week to compare");
   }
 
   return (
@@ -324,11 +339,17 @@ export default function FunnelPinnedCard({
             <div className="flex flex-wrap items-center gap-2 min-w-0">
               <FunnelSteps funnel={funnel} />
               <Pill>
-                {`Conversion window: ${formatConversionWindow(funnel.conversion_window_seconds)}`}
+                {tr(
+                  "Conversion window: {0}",
+                  formatConversionWindow(funnel.conversion_window_seconds, tr),
+                )}
               </Pill>
               {trendQuery.data && (
                 <Pill>
-                  {`Sampled at: ${formatSamplePercent(trendQuery.data.sample_percent)}`}
+                  {tr(
+                    "Sampled at: {0}",
+                    formatSamplePercent(trendQuery.data.sample_percent),
+                  )}
                 </Pill>
               )}
             </div>
@@ -338,7 +359,7 @@ export default function FunnelPinnedCard({
               <Button
                 variant="ghost"
                 size="icon-sm"
-                aria-label={`Move ${funnel.name} up`}
+                aria-label={tr("Move {0} up", funnel.name)}
                 disabled={isFirst}
                 onClick={onMoveUp}
               >
@@ -347,7 +368,7 @@ export default function FunnelPinnedCard({
               <Button
                 variant="ghost"
                 size="icon-sm"
-                aria-label={`Move ${funnel.name} down`}
+                aria-label={tr("Move {0} down", funnel.name)}
                 disabled={isLast}
                 onClick={onMoveDown}
               >
@@ -378,8 +399,12 @@ export default function FunnelPinnedCard({
         {trendQuery.isError && (
           <p className="text-sm text-muted-foreground">
             {isQueryOverLimit(trendQuery.error)
-              ? "This funnel is too large to show here. Click it to see details and adjust the date range."
-              : "Error fetching weekly conversion, please refresh page to try again"}
+              ? tr(
+                  "This funnel is too large to show here. Click it to see details and adjust the date range.",
+                )
+              : tr(
+                  "Error fetching weekly conversion, please refresh page to try again",
+                )}
           </p>
         )}
 
@@ -389,23 +414,29 @@ export default function FunnelPinnedCard({
               bold
               label={
                 latest
-                  ? `Conversion · Week of ${DateTime.fromISO(latest.datetime).toFormat("d MMM")}`
-                  : "Conversion"
+                  ? tr(
+                      "Conversion · Week of {0}",
+                      DateTime.fromISO(latest.datetime).toFormat(tr("d MMM")),
+                    )
+                  : tr("Conversion")
               }
               value={conversion === null ? "–" : `${conversion}%`}
               detail={conversionDetail}
             />
             <Metric
-              label="Users entered"
+              label={tr("Users entered")}
               value={latest ? numberToKMB(latest.steps[0].users) : "–"}
               detail={
                 latest
-                  ? `${numberToKMB(latest.steps[latest.steps.length - 1].users)} converted`
+                  ? tr(
+                      "{0} converted",
+                      numberToKMB(latest.steps[latest.steps.length - 1].users),
+                    )
                   : undefined
               }
             />
             <Metric
-              label="Time to convert"
+              label={tr("Time to convert")}
               value={
                 latest?.median_seconds_to_convert != null
                   ? formatMillisToHumanReadable(
@@ -413,18 +444,20 @@ export default function FunnelPinnedCard({
                     )
                   : "–"
               }
-              detail="Median"
+              detail={tr("Median")}
             />
             <Metric
-              label="Biggest drop-off"
+              label={tr("Biggest drop-off")}
               value={dropOff === null ? "–" : `${dropOff.share.toFixed(0)}%`}
               detail={
-                dropOff === null ? undefined : `before ${dropOff.eventName}`
+                dropOff === null
+                  ? undefined
+                  : tr("before {0}", dropOff.eventName)
               }
             />
             <div className="flex flex-col gap-1 min-w-0 col-span-2 @3xl:col-span-1">
               <p className="font-display text-xs text-muted-foreground">
-                Weekly conversion
+                {tr("Weekly conversion")}
               </p>
               <WeeklyConversionPlot points={points} href={href} />
             </div>

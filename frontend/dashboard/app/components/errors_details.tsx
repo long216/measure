@@ -1,5 +1,7 @@
 "use client";
 
+import { deviceLabel, networkLabel } from "@/app/i18n/telemetry";
+import { Message, useLocale, useTranslate } from "@/app/i18n/provider";
 import { emptyErrorGroupDetails } from "@/app/api/api_calls";
 import { type FilterExprIssue, filterExprIssuesIn } from "@/app/api/api_error";
 import FilterBar from "@/app/components/filter_bar/filter_bar";
@@ -202,7 +204,8 @@ function renderThread(
       className="data-open:border-b-0"
     >
       <AccordionTrigger className="font-display">
-        {"Thread: " + thread.name}
+        <Message id="Thread: " />
+        {thread.name}
       </AccordionTrigger>
       <AccordionContent>
         <CodeBlock
@@ -222,6 +225,8 @@ function MemoryErrorSection({
   memoryError: MemoryError;
   cause: string;
 }): ReactNode {
+  const tr = useTranslate();
+
   return (
     <div
       className={cn(CODE_BLOCK_CARD_CLASS, "flex flex-col gap-2 pt-3.5")}
@@ -229,7 +234,7 @@ function MemoryErrorSection({
     >
       <div className="flex flex-col gap-1 px-4 font-body">
         <p className="font-display text-base">
-          Memory error caught by {memoryErrorToolName(memoryError.tool)}
+          {tr("Memory error caught by")} {memoryErrorToolName(memoryError.tool)}
         </p>
         {cause && <p className="text-sm">{cause}</p>}
       </div>
@@ -314,6 +319,9 @@ export const ErrorsDetailsView: React.FC<ErrorsDetailsViewProps> = ({
   demo = false,
   hideDemoTitle = false,
 }) => {
+  const locale = useLocale();
+  const tr = useTranslate();
+
   const searchParams = useSearchParams();
 
   const [imageErrors, setImageErrors] = useState<Set<string>>(new Set());
@@ -336,7 +344,7 @@ export const ErrorsDetailsView: React.FC<ErrorsDetailsViewProps> = ({
 
   // An exception falls back to the thread name attribute.
   const topThreadValue =
-    "Thread: " +
+    tr("Thread: ") +
     (firstResult?.anr?.blamed_thread ||
       firstResult?.app_hang?.thread_name ||
       firstResult?.attribute.thread_name ||
@@ -422,7 +430,7 @@ export const ErrorsDetailsView: React.FC<ErrorsDetailsViewProps> = ({
         <>
           {!hideDemoTitle && (
             <p className="font-display font-normal text-4xl max-w-6xl text-center">
-              Error Details
+              {tr("Error Details")}
             </p>
           )}
           <div className="py-4" />
@@ -450,15 +458,16 @@ export const ErrorsDetailsView: React.FC<ErrorsDetailsViewProps> = ({
 
         {status === "error" && filterExprIssues === null && (
           <p className="font-body text-sm">
-            Error fetching list of errors, please change filters, refresh page
-            or select a different app to try again
+            {tr(
+              "Error fetching list of errors, please change filters, refresh page or select a different app to try again",
+            )}
           </p>
         )}
 
         {(status === "success" || status === "pending") && (
           <div className="flex flex-col">
             <div className="flex flex-col md:flex-row md:items-center w-full">
-              <p className="font-body text-3xl"> Stack traces</p>
+              <p className="font-body text-3xl"> {tr("Stack traces")}</p>
               <div className="grow" />
               {!noStackTraces && (
                 <Paginator
@@ -486,8 +495,8 @@ export const ErrorsDetailsView: React.FC<ErrorsDetailsViewProps> = ({
             {noStackTraces && (
               <EmptyState
                 icon={FileCode}
-                title="No stack traces found"
-                description="Try a wider time range or different filters"
+                title={tr("No stack traces found")}
+                description={tr("Try a wider time range or different filters")}
                 className="mt-4 h-48"
               />
             )}
@@ -499,7 +508,7 @@ export const ErrorsDetailsView: React.FC<ErrorsDetailsViewProps> = ({
                   className="font-display text-xl"
                 >
                   {" "}
-                  Id: {firstResult.id}
+                  {tr("Id:")} {firstResult.id}
                 </p>
                 <div
                   data-testid="exception-detail-pills"
@@ -534,28 +543,44 @@ export const ErrorsDetailsView: React.FC<ErrorsDetailsViewProps> = ({
                   {firstResult.exception?.memory_error && (
                     <Pill type={PillType.MemoryError} />
                   )}
-                  <Pill
-                    data-testid="exception-detail-timestamp"
-                    tooltip
-                  >{`Time: ${formatDateToHumanReadableDateTime(firstResult.timestamp)}`}</Pill>
+                  <Pill data-testid="exception-detail-timestamp" tooltip>
+                    {tr(
+                      "Time: {0}",
+                      formatDateToHumanReadableDateTime(
+                        firstResult.timestamp,
+                        locale,
+                      ),
+                    )}
+                  </Pill>
                   {firstResult.app_hang && (
-                    <Pill
-                      data-testid="exception-detail-duration"
-                      tooltip
-                    >{`Duration: ${formatMillisToHumanReadable(firstResult.app_hang.duration)}`}</Pill>
+                    <Pill data-testid="exception-detail-duration" tooltip>
+                      {tr(
+                        "Duration: {0}",
+                        formatMillisToHumanReadable(
+                          firstResult.app_hang.duration,
+                        ),
+                      )}
+                    </Pill>
                   )}
-                  <Pill
-                    data-testid="exception-detail-app-version"
-                    tooltip
-                  >{`App version: ${firstResult.attribute.app_version}`}</Pill>
-                  <Pill
-                    data-testid="exception-detail-device"
-                    tooltip
-                  >{`Device: ${firstResult.attribute.device_manufacturer + firstResult.attribute.device_model}`}</Pill>
-                  <Pill
-                    data-testid="exception-detail-network-type"
-                    tooltip
-                  >{`Network type: ${firstResult.attribute.network_type}`}</Pill>
+                  <Pill data-testid="exception-detail-app-version" tooltip>
+                    {tr("App version: {0}", firstResult.attribute.app_version)}
+                  </Pill>
+                  <Pill data-testid="exception-detail-device" tooltip>
+                    {tr(
+                      "Device: {0}",
+                      deviceLabel(
+                        firstResult.attribute.device_manufacturer,
+                        firstResult.attribute.device_model,
+                        tr,
+                      ),
+                    )}
+                  </Pill>
+                  <Pill data-testid="exception-detail-network-type" tooltip>
+                    {tr(
+                      "Network type: {0}",
+                      networkLabel(firstResult.attribute.network_type, tr),
+                    )}
+                  </Pill>
                 </div>
                 {firstResult.attachments?.length > 0 && (
                   <div className="flex mt-8 flex-wrap gap-8 items-center">
@@ -569,7 +594,7 @@ export const ErrorsDetailsView: React.FC<ErrorsDetailsViewProps> = ({
                           width={200}
                           height={200}
                           unoptimized={true}
-                          alt={`Screenshot ${index}`}
+                          alt={tr("Screenshot {0}", index)}
                           onError={() => handleImageError(attachment.key)}
                         />
                       ))}
@@ -584,7 +609,7 @@ export const ErrorsDetailsView: React.FC<ErrorsDetailsViewProps> = ({
                         "justify-center w-fit",
                       )}
                     >
-                      View Session Replay
+                      {tr("View Session Replay")}
                     </div>
                   ) : (
                     firstResult.has_replay && (
@@ -596,7 +621,7 @@ export const ErrorsDetailsView: React.FC<ErrorsDetailsViewProps> = ({
                           "justify-center w-fit",
                         )}
                       >
-                        View Session Replay
+                        {tr("View Session Replay")}
                       </Link>
                     )
                   )}
@@ -683,6 +708,8 @@ export const ErrorsDetails: React.FC<ErrorsDetailsProps> = ({
   appId,
   errorGroupId,
 }) => {
+  const tr = useTranslate();
+
   const {
     value,
     apps,
@@ -779,7 +806,7 @@ export const ErrorsDetails: React.FC<ErrorsDetailsProps> = ({
       <FilterBar
         entity="error_group_events"
         teamId={teamId}
-        placeholder="Filter events…"
+        placeholder={tr("Filter events…")}
         value={value}
         apps={apps}
         keys={keys}

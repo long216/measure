@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import type { DashboardListItem } from "@/app/api/api_calls";
 import { DateRange, toDateSelection } from "@/app/components/date_range_select";
 import { useDashboardTileDataQuery } from "@/app/query/hooks";
@@ -25,12 +26,18 @@ export function DashboardPinButton({
   disabled: boolean;
   onClick: () => void;
 }) {
+  const tr = useTranslate();
+
   return (
-    <SimpleTooltip content={pinned ? "Unpin" : "Pin"} side="top" align="center">
+    <SimpleTooltip
+      content={pinned ? tr("Unpin") : tr("Pin")}
+      side="top"
+      align="center"
+    >
       <Button
         variant="ghost"
         size="icon-sm"
-        aria-label={pinned ? "Unpin dashboard" : "Pin dashboard"}
+        aria-label={pinned ? tr("Unpin dashboard") : tr("Pin dashboard")}
         aria-pressed={pinned}
         disabled={disabled}
         onClick={onClick}
@@ -49,6 +56,8 @@ function PreviewPlot({
   dashboard: DashboardListItem;
   href: string | null;
 }) {
+  const tr = useTranslate();
+
   const router = useRouter();
   const tile = dashboard.preview_tile;
   // Compute the range once so renders don't create a new query key as time moves.
@@ -74,15 +83,15 @@ function PreviewPlot({
       <EmptyState
         className="h-full"
         icon={LayoutDashboard}
-        title="No tiles yet"
-        description="Open the dashboard to add a tile."
+        title={tr("No tiles yet")}
+        description={tr("Open the dashboard to add a tile.")}
       />
     );
   }
   return (
     <div className="flex h-full flex-col gap-1">
       <p className="font-display text-xs text-muted-foreground truncate">
-        {tile.name} · {range.dateRange}
+        {tile.name} · {tr(range.dateRange)}
       </p>
       {/* The plot is raised above the card link so hovering shows its tooltip.
           A click on the plot opens the dashboard like the rest of the card. */}
@@ -130,6 +139,8 @@ export default function DashboardPinnedCard({
   onMoveDown: () => void;
   onUnpin: () => void;
 }) {
+  const tr = useTranslate();
+
   // While the user reorders the pinned dashboards, the card has no link, so a
   // click cannot leave the page and lose the unsaved order.
   const href = reordering
@@ -155,7 +166,7 @@ export default function DashboardPinnedCard({
               <Button
                 variant="ghost"
                 size="icon-sm"
-                aria-label={`Move ${dashboard.name} up`}
+                aria-label={tr("Move {0} up", dashboard.name)}
                 disabled={isFirst}
                 onClick={onMoveUp}
               >
@@ -164,7 +175,7 @@ export default function DashboardPinnedCard({
               <Button
                 variant="ghost"
                 size="icon-sm"
-                aria-label={`Move ${dashboard.name} down`}
+                aria-label={tr("Move {0} down", dashboard.name)}
                 disabled={isLast}
                 onClick={onMoveDown}
               >

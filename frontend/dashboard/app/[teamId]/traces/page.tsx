@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale, useTranslate } from "@/app/i18n/provider";
 import { emptySpansResponse } from "@/app/api/api_calls";
 import { filterExprIssuesIn } from "@/app/api/api_error";
 import FilterBar from "@/app/components/filter_bar/filter_bar";
@@ -32,6 +33,9 @@ const PAGINATION_LIMIT = 5;
 export default function TracesOverview(props: {
   params: Promise<{ teamId: string }>;
 }) {
+  const locale = useLocale();
+  const tr = useTranslate();
+
   const params = use(props.params);
   const router = useRouter();
 
@@ -78,7 +82,7 @@ export default function TracesOverview(props: {
       <FilterBar
         entity="spans"
         teamId={params.teamId}
-        placeholder="Filter traces…"
+        placeholder={tr("Filter traces…")}
         value={value}
         apps={apps}
         keys={keys}
@@ -100,7 +104,7 @@ export default function TracesOverview(props: {
 
       {readyValue !== null && readyValue.spanName === null && (
         <p className="text-lg font-display">
-          No traces received for this app yet
+          {tr("No traces received for this app yet")}
         </p>
       )}
 
@@ -108,8 +112,9 @@ export default function TracesOverview(props: {
         status === "error" &&
         filterExprIssues === null && (
           <p className="text-lg font-display">
-            Error fetching list of traces, please change filters, refresh page
-            or select a different app to try again
+            {tr(
+              "Error fetching list of traces, please change filters, refresh page or select a different app to try again",
+            )}
           </p>
         )}
 
@@ -143,15 +148,15 @@ export default function TracesOverview(props: {
                 <Table className="font-display select-none max-lg:min-w-180">
                   <TableHeader>
                     <TableRow>
-                      <TableHead className="w-[60%]">Trace</TableHead>
+                      <TableHead className="w-[60%]">{tr("Trace")}</TableHead>
                       <TableHead className="w-[20%] text-center">
-                        Start Time
+                        {tr("Start Time")}
                       </TableHead>
                       <TableHead className="w-[10%] text-center">
-                        Duration
+                        {tr("Duration")}
                       </TableHead>
                       <TableHead className="w-[10%] text-right">
-                        Status
+                        {tr("Status")}
                       </TableHead>
                     </TableRow>
                   </TableHeader>
@@ -193,19 +198,19 @@ export default function TracesOverview(props: {
                                 href={traceHref}
                                 className="absolute inset-0 z-10 cursor-pointer"
                                 tabIndex={-1}
-                                aria-label={`ID: ${trace_id}`}
+                                aria-label={tr("ID: {0}", trace_id)}
                                 style={{ display: "block" }}
                               />
                               <div className="pointer-events-none p-4">
                                 <p className="text-xs truncate text-muted-foreground select-none">
-                                  ID: {trace_id}
+                                  {tr("ID:")} {trace_id}
                                 </p>
                                 <div className="py-1" />
                                 <p className="truncate select-none">
                                   {span_name}
                                 </p>
                                 <div className="py-1" />
-                                <p className="text-xs truncate text-muted-foreground select-none">{`${app_version}(${app_build}), ${os_name === "android" ? "Android API Level" : os_name === "ios" ? "iOS" : os_name === "ipados" ? "iPadOS" : os_name} ${os_version}, ${device_manufacturer} ${device_model}`}</p>
+                                <p className="text-xs truncate text-muted-foreground select-none">{`${app_version}(${app_build}), ${os_name === "android" ? tr("Android API Level") : os_name === "ios" ? "iOS" : os_name === "ipados" ? "iPadOS" : os_name} ${os_version}, ${device_manufacturer} ${device_model}`}</p>
                               </div>
                             </TableCell>
                             <TableCell className="w-[20%] text-center relative p-0">
@@ -218,11 +223,17 @@ export default function TracesOverview(props: {
                               />
                               <div className="pointer-events-none p-4">
                                 <p className="truncate select-none">
-                                  {formatDateToHumanReadableDate(start_time)}
+                                  {formatDateToHumanReadableDate(
+                                    start_time,
+                                    locale,
+                                  )}
                                 </p>
                                 <div className="py-1" />
                                 <p className="text-xs truncate select-none">
-                                  {formatDateToHumanReadableTime(start_time)}
+                                  {formatDateToHumanReadableTime(
+                                    start_time,
+                                    locale,
+                                  )}
                                 </p>
                               </div>
                             </TableCell>

@@ -1,0 +1,517 @@
+---
+title: "MCP 服务器"
+seoTitle: "用于移动应用监控的 MCP 服务器"
+description: "将 Measure 接入 Claude Code、OpenAI Codex、Google Antigravity、Cursor 等 AI 编程智能体，在编辑器或智能体工作流中查询崩溃、追踪、会话和问题报告。"
+---
+
+Measure 提供[模型上下文协议](https://modelcontextprotocol.io)（MCP）服务器，让 AI 编程工具可以直接查询应用的崩溃和错误数据。
+
+## 什么是 MCP？ [#what-is-mcp]
+
+[模型上下文协议](https://modelcontextprotocol.io)是一项开放标准，让 AI 工具通过统一接口与外部数据源交互。借助 Measure 的 MCP 服务器，你可以直接在编辑器中请 AI 助手查询崩溃、分析错误趋势和查看堆栈跟踪。
+
+## 配置 [#setup]
+
+使用下列端点即可将任意客户端连接到 Measure 的远程 MCP 服务器。
+
+| 版本 | 端点 |
+| ----------- | ----------------------------------------- |
+| 云版 | `https://agent.measure.sh/mcp` |
+| 自部署版 | `https://[your-measure-agent-domain]/mcp` |
+
+以下示例使用云版端点。如果你自行部署 Measure，请替换为自己的 Agent 域名。
+
+<Tabs items={["Claude Code", "Codex", "Cursor", "VS Code", "Claude Desktop", "Android Studio", "Antigravity", "Zed", "opencode", "Other"]}>
+
+<Tab value="Claude Code">
+
+可以在终端中添加服务器。
+
+```sh
+claude mcp add --transport http measure https://agent.measure.sh/mcp
+```
+
+也可以将以下配置添加到项目的 `.mcp.json` 中。
+
+```json
+{
+  "mcpServers": {
+    "measure": {
+      "type": "http",
+      "url": "https://agent.measure.sh/mcp"
+    }
+  }
+}
+```
+
+</Tab>
+
+<Tab value="Codex">
+
+可以在终端中添加服务器。
+
+```sh
+codex mcp add measure --url https://agent.measure.sh/mcp
+```
+
+也可以将以下配置添加到 `~/.codex/config.toml` 中。
+
+```toml
+[mcp_servers.measure]
+url = "https://agent.measure.sh/mcp"
+```
+
+</Tab>
+
+<Tab value="Cursor">
+
+将服务器添加到 `~/.cursor/mcp.json` 即可全局使用。要将使用范围限定在单个项目，请添加到 `.cursor/mcp.json`。
+
+```json
+{
+  "mcpServers": {
+    "measure": {
+      "url": "https://agent.measure.sh/mcp"
+    }
+  }
+}
+```
+
+</Tab>
+
+<Tab value="VS Code">
+
+将服务器添加到工作区的 `.vscode/mcp.json` 中，或运行 **MCP: Open User Configuration** 命令打开用户配置，在其中添加以下内容。
+
+```json
+{
+  "servers": {
+    "measure": {
+      "type": "http",
+      "url": "https://agent.measure.sh/mcp"
+    }
+  }
+}
+```
+
+</Tab>
+
+<Tab value="Claude Desktop">
+
+打开 **Settings > Connectors**，点击 **Add custom connector**，将名称设为 `measure`，远程 MCP 服务器 URL 填写 `https://agent.measure.sh/mcp`。
+
+</Tab>
+
+<Tab value="Android Studio">
+
+前往 **Settings > Tools > AI > MCP Servers**，选中 **Enable MCP Servers**，然后添加以下配置。
+
+```json
+{
+  "mcpServers": {
+    "measure": {
+      "httpUrl": "https://agent.measure.sh/mcp"
+    }
+  }
+}
+```
+
+</Tab>
+
+<Tab value="Antigravity">
+
+打开 **Settings > Customizations > Installed MCP Servers**，点击 **Manage MCP Servers**，再点击 **View raw config** 并添加以下配置。
+
+```json
+{
+  "mcpServers": {
+    "measure": {
+      "serverUrl": "https://agent.measure.sh/mcp"
+    }
+  }
+}
+```
+
+Antigravity 要求远程服务器使用 `serverUrl` 字段，不支持 `url` 和 `httpUrl`。
+
+</Tab>
+
+<Tab value="Zed">
+
+打开 **Settings > AI > MCP Servers**，点击 **Add Server** 并选择 **Add Remote Server**，也可以直接在 `settings.json` 中添加以下条目。
+
+```json
+{
+  "context_servers": {
+    "measure": {
+      "url": "https://agent.measure.sh/mcp"
+    }
+  }
+}
+```
+
+</Tab>
+
+<Tab value="opencode">
+
+将服务器添加到 `opencode.json` 中。
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "measure": {
+      "type": "remote",
+      "url": "https://agent.measure.sh/mcp",
+      "enabled": true
+    }
+  }
+}
+```
+
+</Tab>
+
+<Tab value="Other">
+
+支持通过流式 HTTP 连接远程 MCP 服务器的客户端，都可以将地址设为 `https://agent.measure.sh/mcp` 来接入。请查阅客户端文档，确认 MCP 配置文件的位置和 URL 字段名。
+
+如果客户端只支持本地 MCP 服务器，可使用 [`mcp-remote`](https://www.npmjs.com/package/mcp-remote) 桥接到远程服务器。
+
+```json
+{
+  "mcpServers": {
+    "measure": {
+      "command": "npx",
+      "args": ["-y", "mcp-remote", "https://agent.measure.sh/mcp"]
+    }
+  }
+}
+```
+
+</Tab>
+
+</Tabs>
+
+首次使用 Measure 工具时，客户端会打开浏览器窗口。请按提示授权该客户端并登录 Measure。后续请求将自动完成认证。
+
+## 可用工具 [#available-tools]
+
+### `ask_question` [#ask_question]
+
+用自然语言提出应用调试问题，让 [Measure Agent](/docs/agent) 根据应用的遥测数据给出答案。
+
+### `list_apps` [#list_apps]
+
+列出当前已认证用户有权访问的所有应用。
+
+### `get_filter_keys` [#get_filter_keys]
+
+列出指定实体可用于编写筛选表达式的键。支持的实体包括 spans、bug_reports、sessions、errors、error_group_events、journeys、network、app_health、memory、devices、funnels 和 builds。
+
+### `get_filter_values` [#get_filter_values]
+
+列出指定应用中某个筛选键的可选值。
+
+### `get_metrics` [#get_metrics]
+
+获取应用指标，包括采用率、未发生崩溃、ANR 或应用卡死的会话，以及启动性能（冷启动、温启动和热启动的 P95 耗时）。
+
+### `get_app_health_over_time` [#get_app_health_over_time]
+
+按时间段统计会话、崩溃（致命异常）、应用无响应（ANR）和应用卡死，获取应用健康状况的时间线。
+
+### `get_errors` [#get_errors]
+
+获取应用的错误分组（崩溃、非致命异常和 ANR），支持按错误类型和严重级别筛选。
+
+### `get_error` [#get_error]
+
+获取指定错误分组中的单条错误事件（异常或 ANR）。
+
+### `get_errors_over_time` [#get_errors_over_time]
+
+获取所有错误分组的发生次数时间序列，支持按错误类型和严重级别筛选。
+
+### `get_error_over_time` [#get_error_over_time]
+
+获取指定错误分组的发生次数时间序列。
+
+### `get_error_distribution` [#get_error_distribution]
+
+获取指定错误分组的属性分布，例如操作系统、设备、版本和国家。
+
+### `get_error_common_path` [#get_error_common_path]
+
+获取用户遇到指定错误分组之前最常经过的导航路径。
+
+### `get_sessions` [#get_sessions]
+
+获取应用的会话，按时间从新到旧排列。
+
+### `get_sessions_over_time` [#get_sessions_over_time]
+
+获取会话数的时间序列。
+
+### `get_session` [#get_session]
+
+获取完整会话及其所有事件。
+
+### `get_memory_usage_over_time` [#get_memory_usage_over_time]
+
+获取内存用量随时间变化的聚合数据，用于比较应用内存使用情况的变化。按应用版本、构建和时间段返回以 KiB 为单位的 P50、P90、P95 和 P99。
+
+### `get_memory_usage_by_device_tier` [#get_memory_usage_by_device_tier]
+
+按设备内存档位查看内存用量。返回以 KiB 为单位的 P50、P90 和 P95，以及采样会话数和样本数。
+
+### `get_high_memory_sessions` [#get_high_memory_sessions]
+
+分页获取内存占用较高的会话。使用 `get_session` 可根据返回的会话 ID 查询用户操作、页面和错误。
+
+### `get_device_sessions_over_time` [#get_device_sessions_over_time]
+
+选出会话数最多的五种设备型号，获取其会话数随时间的变化。
+
+### `get_devices_by_sessions` [#get_devices_by_sessions]
+
+按会话数获取设备型号排名。
+
+### `get_devices_by_errors` [#get_devices_by_errors]
+
+按错误数获取设备型号排名。
+
+### `get_devices_by_launch_time` [#get_devices_by_launch_time]
+
+按应用启动耗时获取设备型号排名。
+
+### `get_devices_by_span_duration` [#get_devices_by_span_duration]
+
+按 Span 耗时获取设备型号排名。
+
+### `get_devices_by_memory_usage` [#get_devices_by_memory_usage]
+
+按内存用量获取设备型号排名。
+
+### `get_bug_reports` [#get_bug_reports]
+
+获取应用的问题报告，按时间从新到旧排列。
+
+### `get_bug_reports_over_time` [#get_bug_reports_over_time]
+
+获取问题报告数量的时间序列。
+
+### `get_bug_report` [#get_bug_report]
+
+获取一份问题报告的完整详情。
+
+### `update_bug_report_status` [#update_bug_report_status]
+
+更新问题报告的状态（打开或关闭）。
+
+### `get_builds` [#get_builds]
+
+获取应用的构建，按上传时间从新到旧排列。
+
+### `get_profiles` [#get_profiles]
+
+获取应用采集的性能剖析记录，按时间从新到旧排列。
+
+### `get_span_names` [#get_span_names]
+
+获取应用的 Span 名称，并标明每个名称是否对应根 Span。默认返回所有 Span 名称，也可以只返回根 Span 名称。
+
+### `get_span_instances` [#get_span_instances]
+
+获取根 Span 或子 Span 的实例。
+
+### `get_span_metrics_over_time` [#get_span_metrics_over_time]
+
+获取根 Span 或子 Span 的 P50、P90、P95 和 P99 耗时随时间的变化。
+
+### `get_trace` [#get_trace]
+
+获取完整追踪及其所有子 Span。
+
+### `get_alerts` [#get_alerts]
+
+获取应用的告警，按时间从新到旧排列。
+
+### `get_journey` [#get_journey]
+
+获取应用的用户旅程，以页面和自定义事件组成的图表示。
+
+### `get_journey_nodes` [#get_journey_nodes]
+
+获取应用用户旅程中的页面、自定义事件以及各自的用户数。可用这些页面和事件筛选 `get_journey` 的结果。
+
+### `get_journey_path_users` [#get_journey_path_users]
+
+获取经过指定旅程路径的用户数。
+
+### `get_journey_errors` [#get_journey_errors]
+
+获取用户在旅程节点或路径上遇到的错误。
+
+### `get_journey_traces` [#get_journey_traces]
+
+获取在旅程节点或路径上记录的根 Span。
+
+### `get_journey_network` [#get_journey_network]
+
+获取在旅程节点或路径上发出的网络请求。
+
+### `get_journey_sessions` [#get_journey_sessions]
+
+获取经过旅程节点或路径的会话。
+
+### `get_funnels` [#get_funnels]
+
+获取应用的漏斗，按最近更新时间倒序排列，可通过搜索漏斗名称缩小范围。
+
+### `get_pinned_funnels` [#get_pinned_funnels]
+
+按置顶顺序获取应用的置顶漏斗。
+
+### `get_funnel` [#get_funnel]
+
+获取单个漏斗的步骤、转化窗口和置顶信息。
+
+### `get_funnel_event_names` [#get_funnel_event_names]
+
+获取应用上报的自定义事件名称，供选择漏斗步骤。
+
+### `get_funnel_conversion` [#get_funnel_conversion]
+
+获取指定时间范围内到达漏斗各步骤的用户，以及步骤之间的耗时中位数。
+
+### `get_funnel_trend` [#get_funnel_trend]
+
+按天、周或月获取漏斗转化情况，可同时获取该时段发布的构建。
+
+### `get_funnel_cadence` [#get_funnel_cadence]
+
+按一周中的每个小时统计进入漏斗和完成转化的用户数。
+
+### `get_funnel_step_errors` [#get_funnel_step_errors]
+
+获取用户从一个漏斗步骤前往下一步时遇到的错误，并统计这些用户中完成转化和流失的人数。
+
+### `get_funnel_step_traces` [#get_funnel_step_traces]
+
+获取用户从一个漏斗步骤前往下一步时记录的根 Span，以及转化用户和流失用户各自的 Span 耗时。
+
+### `get_funnel_step_network` [#get_funnel_step_network]
+
+获取用户从一个漏斗步骤前往下一步时发出的网络请求，以及转化用户和流失用户各自的请求延迟。
+
+### `get_funnel_step_sessions` [#get_funnel_step_sessions]
+
+获取两个漏斗步骤之间完成转化或流失的用户会话。
+
+### `create_funnel` [#create_funnel]
+
+根据名称、有序的自定义事件名称列表和转化窗口创建漏斗。
+
+### `update_funnel` [#update_funnel]
+
+修改漏斗的名称、步骤或转化窗口。
+
+### `delete_funnel` [#delete_funnel]
+
+删除漏斗。
+
+### `set_funnel_pinned` [#set_funnel_pinned]
+
+置顶漏斗或取消置顶。
+
+### `reorder_pinned_funnels` [#reorder_pinned_funnels]
+
+调整应用的置顶漏斗顺序。
+
+### `get_dashboards` [#get_dashboards]
+
+列出应用的自定义仪表盘，按最近更新时间倒序排列，可按名称筛选。
+
+### `get_pinned_dashboards` [#get_pinned_dashboards]
+
+按置顶顺序列出应用的置顶自定义仪表盘。
+
+### `get_dashboard` [#get_dashboard]
+
+获取自定义仪表盘及其图块。每个图块包含名称、定义查询与图表的配置，以及布局信息。
+
+### `get_dashboard_collections` [#get_dashboard_collections]
+
+列出图块可查询的集合，例如错误或 HTTP 请求。
+
+### `get_dashboard_fields` [#get_dashboard_fields]
+
+列出指定集合共有的字段，以及各字段在图块中的可用方式，包括分组、计算、筛选或控件。
+
+### `get_dashboard_field_values` [#get_dashboard_field_values]
+
+列出指定集合中某个字段的建议值，用于图块条件和控件筛选。
+
+### `get_dashboard_tile_data` [#get_dashboard_tile_data]
+
+在指定时间范围内执行图块配置中的查询，可通过控件进一步筛选。
+
+### `preview_dashboard_query` [#preview_dashboard_query]
+
+在指定时间范围内试运行图块配置且不保存，用于在创建或修改图块之前检查结果。
+
+### `create_dashboard` [#create_dashboard]
+
+为应用创建空白自定义仪表盘。
+
+### `update_dashboard` [#update_dashboard]
+
+修改自定义仪表盘的名称或描述。
+
+### `delete_dashboard` [#delete_dashboard]
+
+删除自定义仪表盘及其所有图块。
+
+### `set_dashboard_pinned` [#set_dashboard_pinned]
+
+置顶自定义仪表盘或取消置顶。
+
+### `reorder_pinned_dashboards` [#reorder_pinned_dashboards]
+
+调整应用的置顶自定义仪表盘顺序。
+
+### `create_dashboard_tile` [#create_dashboard_tile]
+
+根据名称、配置和可选的位置参数，向自定义仪表盘添加图块。
+
+### `update_dashboard_tile` [#update_dashboard_tile]
+
+修改图块的名称、描述或配置。
+
+### `delete_dashboard_tile` [#delete_dashboard_tile]
+
+从自定义仪表盘删除图块。
+
+### `set_dashboard_layout` [#set_dashboard_layout]
+
+调整自定义仪表盘中各个图块的位置和大小。
+
+### `get_network_metrics_trends` [#get_network_metrics_trends]
+
+按延迟、错误率和请求频率获取应用排名靠前的网络端点。
+
+### `get_network_status_codes_over_time` [#get_network_status_codes_over_time]
+
+获取应用或指定端点按 HTTP 状态码类别（2xx、3xx、4xx、5xx）统计的请求数时间序列。
+
+### `get_network_endpoint_status_codes_over_time` [#get_network_endpoint_status_codes_over_time]
+
+获取指定端点按具体 HTTP 状态码统计的请求数时间序列。
+
+### `get_network_latency_over_time` [#get_network_latency_over_time]
+
+获取应用或指定端点的 P50、P90、P95 和 P99 延迟时间序列。
+
+### `get_network_timeline` [#get_network_timeline]
+
+获取应用或指定端点每个会话的网络请求数时间序列，按距会话开始的时间分段统计。

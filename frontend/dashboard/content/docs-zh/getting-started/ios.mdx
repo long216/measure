@@ -1,0 +1,108 @@
+---
+title: "iOS"
+seoTitle: "Measure iOS SDK 集成指南"
+description: "在 iOS 应用中集成 Measure SDK。"
+---
+
+### 最低要求 [#minimum-requirements]
+
+| 名称                    | 版本 |
+| ----------------------- | ------- |
+| Xcode                   | 15.0+   |
+| 最低 iOS 部署目标版本 | 15.0+   |
+| Swift 版本           | 5.10+   |
+
+<Accordions>
+<Accordion title="自部署版本兼容性">
+
+| SDK 版本 | 自部署所需的最低版本 |
+| ----------- | ---------------------------------- |
+| >=0.1.0     | 0.6.0                              |
+| >=0.7.0     | 0.9.0                              |
+
+</Accordion>
+</Accordions>
+
+## 1. 获取凭据 [#1-get-the-credentials]
+
+在控制台的 _应用_ 页面创建应用，复制 `API URL` 和 `API Key`。
+
+## 2. 安装 SDK [#2-install-the-sdk]
+
+通过 Swift Package Manager 添加 SDK。
+
+```swift
+// In Package.swift
+.package(url: "https://github.com/measure-sh/measure.git", branch: "ios-v0.19.1")
+```
+
+SDK 已停止向 CocoaPods 发布，`0.18.0` 是该平台上最后一个可用版本。
+
+## 3. 初始化 SDK [#3-initialize-the-sdk]
+
+尽早初始化 SDK，以便捕获启动初期的崩溃，并准确测量启动耗时。
+
+<Tabs items={["Swift", "Objective-C"]}>
+
+<Tab value="Swift">
+
+```swift
+// In your AppDelegate's application(_:didFinishLaunchingWithOptions:)
+import Measure
+
+let clientInfo = ClientInfo(apiKey: "<apiKey>", apiUrl: "<apiUrl>")
+let config = BaseMeasureConfig()
+Measure.initialize(with: clientInfo, config: config)
+```
+
+</Tab>
+
+<Tab value="Objective-C">
+
+```objc
+// In your AppDelegate's application:didFinishLaunchingWithOptions:
+@import Measure;
+
+ClientInfo *clientInfo = [[ClientInfo alloc] initWithApiKey:@"<apiKey>" apiUrl:@"<apiUrl>"];
+BaseMeasureConfig *config = [[BaseMeasureConfig alloc]
+    initWithEnableLogging:YES
+    autoStart:YES
+    requestHeadersProvider:NULL
+    maxDiskUsageInMb:@50
+    enableFullCollectionMode:NO
+    enableDiagnosticMode:NO
+    enableDiagnosticModeGesture:NO];
+[Measure initializeWith:clientInfo config:config];
+```
+
+</Tab>
+
+</Tabs>
+
+## 4. 验证安装 [#4-verify-installation]
+
+在 `Measure.initialize` 之后添加触发测试崩溃的代码。在 Xcode 中停止运行应用，从主屏幕打开应用并等待它崩溃。再次打开应用，将崩溃报告发送到控制台。
+
+```swift
+// In your AppDelegate, after Measure.initialize.
+// Reopen the app after a crash to upload it to Measure.
+// Remove this after the crash appears in your dashboard.
+DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+    fatalError("Test crash from Measure")
+}
+```
+
+<Callout type="warn">
+
+确认控制台显示崩溃报告后，请移除触发测试崩溃的代码。
+
+</Callout>
+
+## 后续步骤 [#next-steps]
+
+- [上传符号文件](/docs/error-monitoring/upload-symbols#ios)，获取可读的堆栈信息
+- [追踪页面浏览](/docs/navigation-tracking)，了解用户在应用中的浏览路径
+- [追踪网络请求](/docs/network-monitoring)，监控 API 延迟和请求失败情况
+- [标识用户](/docs/api-reference#identify-users)，查找特定用户的会话
+- [设置问题报告](/docs/bug-reports)，让用户在应用内反馈问题
+- [追踪已处理的错误](/docs/error-monitoring#track-a-handled-error)，上报应用捕获并已从中恢复的错误

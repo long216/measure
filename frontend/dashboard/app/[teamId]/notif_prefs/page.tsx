@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import { emptyNotifPrefs } from "@/app/api/api_calls";
 import { Button } from "@/app/components/button";
 import { Checkbox } from "@/app/components/checkbox";
@@ -46,6 +47,8 @@ interface PageProps {
 }
 
 export default function Notifications({ params }: PageProps) {
+  const tr = useTranslate();
+
   const { teamId } = use(params);
   const readOnly = isSandboxTeamId(teamId);
   const notifPrefsQuery = useNotifPrefsQuery();
@@ -77,10 +80,10 @@ export default function Notifications({ params }: PageProps) {
       await saveNotifPrefsMutation.mutateAsync({
         notifPrefs: updatedNotifPrefs,
       });
-      toastPositive("Notification preferences saved");
+      toastPositive(tr("Notification preferences saved"));
     } catch (error) {
       toastNegative(
-        "Error saving notification preferences",
+        tr("Error saving notification preferences"),
         error instanceof Error ? error.message : undefined,
       );
     }
@@ -113,48 +116,51 @@ export default function Notifications({ params }: PageProps) {
       )}
       {notifPrefsQuery.isError && (
         <p className="font-body text-sm">
-          Failed to fetch notification preferences. Please refresh page to try
-          again.
+          {tr(
+            "Failed to fetch notification preferences. Please refresh page to try again.",
+          )}
         </p>
       )}
 
       {notifPrefsQuery.isSuccess && (
         <div>
           <p className="font-body text-sm text-muted-foreground">
-            Choose which email notifications you want to receive. This setting
-            applies only to your personal preferences and does not affect your
-            team.
+            {tr(
+              "Choose which email notifications you want to receive. This setting applies only to your personal preferences and does not affect your team.",
+            )}
           </p>
           <div className="py-4" />
           <div className="table font-body">
             <div className="table-header-group">
               <div className="table-row">
-                <div className="table-cell py-2 font-display">Alert type</div>
+                <div className="table-cell py-2 font-display">
+                  {tr("Alert type")}
+                </div>
                 <div className="table-cell px-8 py-2 font-display text-center">
-                  Email
+                  {tr("Email")}
                 </div>
               </div>
             </div>
             <NotifRow
-              rowTitle="Crash Spike email"
+              rowTitle={tr("Crash Spike email")}
               checked={updatedNotifPrefs.fatal_error_spike}
               disabled={readOnly}
               handleChange={() => togglePref("fatal_error_spike")}
             />
             <NotifRow
-              rowTitle="ANR/App Hang Spike email"
+              rowTitle={tr("ANR/App Hang Spike email")}
               checked={updatedNotifPrefs.anr_app_hang_spike}
               disabled={readOnly}
               handleChange={() => togglePref("anr_app_hang_spike")}
             />
             <NotifRow
-              rowTitle="Bug Reports"
+              rowTitle={tr("Bug Reports")}
               checked={updatedNotifPrefs.bug_report}
               disabled={readOnly}
               handleChange={() => togglePref("bug_report")}
             />
             <NotifRow
-              rowTitle="Daily Summary"
+              rowTitle={tr("Daily Summary")}
               checked={updatedNotifPrefs.daily_summary}
               disabled={readOnly}
               handleChange={() => togglePref("daily_summary")}
@@ -167,7 +173,7 @@ export default function Notifications({ params }: PageProps) {
             loading={saveNotifPrefsMutation.isPending}
             onClick={handleSave}
           >
-            Save
+            {tr("Save")}
           </Button>
         </div>
       )}

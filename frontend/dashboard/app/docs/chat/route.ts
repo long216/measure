@@ -3,7 +3,9 @@ import type {
   SearchTool,
 } from "@/app/docs/components/ai/search";
 import { secretFromEnvOrFile } from "@/app/utils/secret_key";
-import { source } from "@/app/utils/docs_source";
+import { searchChatDocs } from "./search";
+import { localeCookie, parseLocale, type Locale } from "@/app/i18n/locale";
+import type { NextRequest } from "next/server";
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import {
   convertToModelMessages,
@@ -13,7 +15,6 @@ import {
   tool,
   toUIMessageStream,
 } from "ai";
-import { Document, type DocumentData } from "flexsearch";
 import { z } from "zod";
 
 // Docs AI chat, adapted from fumadocs' ai-sdk openrouter template; local
@@ -22,53 +23,6 @@ import { z } from "zod";
 // Enabled only when LLM_DOCS_CHAT_KEY (env or secret file) and
 // LLM_MODEL both resolve; the client probes GET before showing
 // the Ask AI trigger.
-
-interface CustomDocument extends DocumentData {
-  url: string;
-  title: string;
-  description: string;
-  content: string;
-}
-
-let searchServer: Promise<Document<CustomDocument>> | undefined;
-
-async function createSearchServer() {
-  const search = new Document<CustomDocument>({
-    document: {
-      id: "url",
-      index: ["title", "description", "content"],
-      store: true,
-    },
-  });
-
-  const docs = await chunkedAll(
-    source.getPages().map(async (page) => {
-      if (!("getText" in page.data)) return null;
-
-      return {
-        title: page.data.title,
-        description: page.data.description,
-        url: page.url,
-        content: await page.data.getText("processed"),
-      } as CustomDocument;
-    }),
-  );
-
-  for (const doc of docs) {
-    if (doc) search.add(doc);
-  }
-
-  return search;
-}
-
-async function chunkedAll<O>(promises: Promise<O>[]): Promise<O[]> {
-  const SIZE = 50;
-  const out: O[] = [];
-  for (let i = 0; i < promises.length; i += SIZE) {
-    out.push(...(await Promise.all(promises.slice(i, i + SIZE))));
-  }
-  return out;
-}
 
 // ── Per-IP rate limiting ────────────────────────────────────────────────
 // In-memory sliding window; bounds LLM spend from a public
@@ -107,21 +61,18 @@ const systemPrompt = [
   "If you cannot find the answer in search results, say you do not know and suggest a better search query.",
 ].join("\n");
 
-const searchTool = tool({
-  description: "Search the docs content and return raw JSON results.",
-  inputSchema: z.object({
-    query: z.string(),
-    limit: z.number().int().min(1).max(100).default(10),
-  }),
-  async execute({ query, limit }) {
-    const search = await (searchServer ??= createSearchServer());
-    return await search.searchAsync(query, {
-      limit,
-      merge: true,
-      enrich: true,
-    });
-  },
-}) satisfies SearchTool;
+function searchTool(locale: Locale) {
+  return tool({
+    description: "Search the docs content and return raw JSON results.",
+    inputSchema: z.object({
+      query: z.string(),
+      limit: z.number().int().min(1).max(100).default(10),
+    }),
+    async execute({ query, limit }) {
+      return searchChatDocs(locale, query, limit);
+    },
+  }) satisfies SearchTool;
+}
 
 // Read once per process, like the Go services read secrets at boot.
 let apiKey: string | undefined;
@@ -143,15 +94,25 @@ export async function GET() {
   return new Response(null, { status: 204 });
 }
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
+  const locale = parseLocale(request.cookies.get(localeCookie)?.value);
+  const zh = locale === "zh-CN";
   const config = chatConfig();
   if (!config) {
-    return new Response("AI chat is not configured.", { status: 503 });
+    return new Response(
+      zh ? "尚未配置 AI 对话。" : "AI chat is not configured.",
+      { status: 503 },
+    );
   }
   if (isRateLimited(request)) {
-    return new Response("Rate limit exceeded, try again in a minute.", {
-      status: 429,
-    });
+    return new Response(
+      zh
+        ? "请求过于频繁，请在一分钟后重试。"
+        : "Rate limit exceeded, try again in a minute.",
+      {
+        status: 429,
+      },
+    );
   }
 
   const provider = createOpenRouter({
@@ -164,10 +125,12 @@ export async function POST(request: Request) {
     model: provider.chat(config.model),
     // ai v7 rejects system-role entries inside `messages`; the system
     // prompt goes through `instructions` instead.
-    instructions: systemPrompt,
+    instructions:
+      systemPrompt +
+      (zh ? "\nAnswer in Simplified Chinese." : "\nAnswer in English."),
     stopWhen: stepCountIs(5),
     tools: {
-      search: searchTool,
+      search: searchTool(locale),
     },
     messages: await convertToModelMessages<ChatUIMessage>(
       reqJson.messages ?? [],

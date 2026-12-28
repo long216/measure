@@ -1,5 +1,8 @@
 "use client";
 
+import type { Translate } from "@/app/i18n/translate";
+
+import { useTranslate, useLocale } from "@/app/i18n/provider";
 import { filterExprIssuesIn, queryErrorMessage } from "@/app/api/api_error";
 import FilterBar, {
   type FilterChange,
@@ -125,27 +128,41 @@ const CADENCE_SPANS = [
 ];
 const DEFAULT_CADENCE_SPAN = CADENCE_SPANS[1];
 
-function formatConversion(entered: number, converted: number): string {
-  return `${formatShare(converted, entered)} converted · ${numberToKMB(converted)} of ${numberToKMB(entered)} users`;
+function formatConversion(
+  tr: Translate,
+  entered: number,
+  converted: number,
+): string {
+  return tr(
+    "{0} converted · {1} of {2} users",
+    formatShare(converted, entered),
+    numberToKMB(converted),
+    numberToKMB(entered),
+  );
 }
 
-function conversionSummary(conversion: FunnelConversion): string {
+function conversionSummary(
+  tr: Translate,
+  conversion: FunnelConversion,
+): string {
   const { steps } = conversion;
-  return formatConversion(steps[0].users, steps[steps.length - 1].users);
+  return formatConversion(tr, steps[0].users, steps[steps.length - 1].users);
 }
 
 // Adds up every period of the trend, so the figure covers its whole span.
-function trendSummary(trend: FunnelTrend): string {
+function trendSummary(tr: Translate, trend: FunnelTrend): string {
   const total = (users: (point: FunnelTrend["points"][number]) => number) =>
     trend.points.reduce((sum, point) => sum + users(point), 0);
   return formatConversion(
+    tr,
     total((point) => point.steps[0].users),
     total((point) => point.steps[point.steps.length - 1].users),
   );
 }
 
-function cadenceSummary(hours: FunnelCadence): string {
+function cadenceSummary(tr: Translate, hours: FunnelCadence): string {
   return formatConversion(
+    tr,
     hours.hours.reduce((sum, cell) => sum + cell.users, 0),
     hours.hours.reduce((sum, cell) => sum + cell.converted, 0),
   );
@@ -164,6 +181,9 @@ function FunnelHeader({
     onDelete: () => void;
   };
 }) {
+  const tr = useTranslate();
+  const locale = useLocale();
+
   if (funnel === undefined) {
     return (
       <div className="flex flex-col gap-3 w-full">
@@ -186,22 +206,22 @@ function FunnelHeader({
         </p>
         {actions && (
           <div className="flex flex-row gap-2 shrink-0">
-            <SimpleTooltip content="Edit funnel" align="end">
+            <SimpleTooltip content={tr("Edit funnel")} align="end">
               <Button
                 variant="outline"
                 size="icon"
-                aria-label="Edit funnel"
+                aria-label={tr("Edit funnel")}
                 disabled={!actions.canChange}
                 onClick={actions.onEdit}
               >
                 <Pencil />
               </Button>
             </SimpleTooltip>
-            <SimpleTooltip content="Delete funnel" align="end">
+            <SimpleTooltip content={tr("Delete funnel")} align="end">
               <Button
                 variant="outline"
                 size="icon"
-                aria-label="Delete funnel"
+                aria-label={tr("Delete funnel")}
                 disabled={!actions.canChange}
                 loading={actions.deleting}
                 onClick={actions.onDelete}
@@ -215,13 +235,19 @@ function FunnelHeader({
       <div className="flex flex-wrap gap-2 items-center">
         <FunnelSteps funnel={funnel} />
         <Pill tooltip>
-          {`Conversion window: ${formatConversionWindow(funnel.conversion_window_seconds)}`}
+          {tr(
+            "Conversion window: {0}",
+            formatConversionWindow(funnel.conversion_window_seconds, tr),
+          )}
         </Pill>
         <Pill tooltip>
-          {`Created by: ${funnel.created_by_email ?? "Deleted user"}`}
+          {tr("Created by: {0}", funnel.created_by_email ?? tr("Deleted user"))}
         </Pill>
         <Pill tooltip>
-          {`Updated: ${formatDateToHumanReadableDateTime(funnel.updated_at)}`}
+          {tr(
+            "Updated: {0}",
+            formatDateToHumanReadableDateTime(funnel.updated_at, locale),
+          )}
         </Pill>
       </div>
     </div>
@@ -242,10 +268,11 @@ function FunnelViewHeader({
   sample?: React.ReactNode;
   summary: string | undefined;
 }) {
+  const tr = useTranslate();
   return (
     <div className="flex flex-wrap w-full items-end justify-between gap-4">
       <div className="flex flex-col">
-        <p className="font-display text-xl whitespace-nowrap">{view}</p>
+        <p className="font-display text-xl whitespace-nowrap">{tr(view)}</p>
         <p className="font-body text-sm text-muted-foreground">
           {summary ?? " "}
         </p>
@@ -320,6 +347,8 @@ export function FunnelDetailsDemo({
 }: {
   hideTitle?: boolean;
 }) {
+  const tr = useTranslate();
+
   const [view, setView] = useState(FunnelView.Breakdown);
   const [metric, setMetric] = useState(FunnelTrendMetric.Conversion);
   const [period, setPeriod] = useState<Period>(DEFAULT_PERIOD);
@@ -348,7 +377,7 @@ export function FunnelDetailsDemo({
   return (
     <div className="flex flex-col items-start w-full">
       <p className="font-display text-4xl max-w-6xl text-center">
-        {hideTitle ? "" : "Funnels"}
+        {hideTitle ? "" : tr("Funnels")}
       </p>
       {!hideTitle && <div className="py-4" />}
       <FunnelHeader funnel={demoFunnel} />
@@ -359,10 +388,10 @@ export function FunnelDetailsDemo({
           onSelectView={setView}
           summary={
             view === FunnelView.Breakdown
-              ? conversionSummary(demoConversion)
+              ? conversionSummary(tr, demoConversion)
               : view === FunnelView.Trend
-                ? trendSummary(trend)
-                : cadenceSummary(cadence)
+                ? trendSummary(tr, trend)
+                : cadenceSummary(tr, cadence)
           }
         />
         <div className="py-2" />
@@ -445,6 +474,8 @@ export default function FunnelDetails({
   appId: string;
   funnelId: string;
 }) {
+  const tr = useTranslate();
+
   const router = useRouter();
   const searchParams = useSearchParams();
   const funnelQuery = useFunnelQuery(appId, funnelId);
@@ -699,11 +730,14 @@ export default function FunnelDetails({
     try {
       await deleteFunnel.mutateAsync({ appId, funnelId });
       trackFunnelEvent("funnel_deleted");
-      toastPositive(`Funnel ${funnel?.name} has been deleted`);
+      toastPositive(tr("Funnel {0} has been deleted", funnel?.name));
       router.push(`/${teamId}/funnels`);
     } catch (error) {
       toastNegative(
-        `Error deleting funnel: ${error instanceof Error ? error.message : "Unknown error"}`,
+        tr(
+          "Error deleting funnel: {0}",
+          error instanceof Error ? error.message : tr("Unknown error"),
+        ),
       );
     }
   };
@@ -713,7 +747,7 @@ export default function FunnelDetails({
       <div className="flex flex-col items-start w-full">
         <div className="py-4" />
         <p className="font-body text-sm">
-          Error fetching funnel, please refresh page to try again
+          {tr("Error fetching funnel, please refresh page to try again")}
         </p>
       </div>
     );
@@ -735,7 +769,7 @@ export default function FunnelDetails({
       <FilterBar
         entity="funnels"
         teamId={teamId}
-        placeholder="Filter funnel…"
+        placeholder={tr("Filter funnel…")}
         value={value}
         apps={apps}
         keys={keys}
@@ -777,15 +811,15 @@ export default function FunnelDetails({
                 view === FunnelView.Breakdown
                   ? conversionQuery.data &&
                     conversionQuery.data.steps[0].users > 0
-                    ? conversionSummary(conversionQuery.data)
+                    ? conversionSummary(tr, conversionQuery.data)
                     : undefined
                   : view === FunnelView.Trend
                     ? trendQuery.data &&
                       trendQuery.data.points.some((p) => p.steps[0].users > 0)
-                      ? trendSummary(trendQuery.data)
+                      ? trendSummary(tr, trendQuery.data)
                       : undefined
                     : cadenceQuery.data && cadenceQuery.data.hours.length > 0
-                      ? cadenceSummary(cadenceQuery.data)
+                      ? cadenceSummary(tr, cadenceQuery.data)
                       : undefined
               }
             />
@@ -803,7 +837,9 @@ export default function FunnelDetails({
                     <p className="text-lg font-display text-center p-4">
                       {queryErrorMessage(
                         conversionQuery.error,
-                        "Error fetching plot. Please refresh page or change filters to try again.",
+                        tr(
+                          "Error fetching plot. Please refresh page or change filters to try again.",
+                        ),
                       )}
                     </p>
                   </div>
@@ -811,8 +847,8 @@ export default function FunnelDetails({
                 {conversionQuery.data?.steps[0].users === 0 && (
                   <EmptyState
                     icon={FunnelIcon}
-                    title="No users entered this funnel"
-                    description="Try different filters"
+                    title={tr("No users entered this funnel")}
+                    description={tr("Try different filters")}
                     className="h-144"
                   />
                 )}
@@ -951,14 +987,14 @@ export default function FunnelDetails({
           <DangerConfirmationDialog
             body={
               <p className="font-body">
-                Delete funnel{" "}
-                <span className="font-display font-bold">{funnel.name}</span>?
-                This cannot be undone.
+                {tr("Delete funnel")}{" "}
+                <span className="font-display font-bold">{funnel.name}</span>
+                {tr("? This cannot be undone.")}
               </p>
             }
             open={deleteOpen}
-            affirmativeText="Delete funnel"
-            cancelText="Cancel"
+            affirmativeText={tr("Delete funnel")}
+            cancelText={tr("Cancel")}
             onAffirmativeAction={handleDelete}
             onCancelAction={() => setDeleteOpen(false)}
           />

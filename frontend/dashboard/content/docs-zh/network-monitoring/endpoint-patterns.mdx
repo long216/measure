@@ -1,0 +1,75 @@
+---
+title: "端点模式"
+seoTitle: "Measure 如何将请求 URL 归为端点模式"
+description: "了解 Measure 如何将相似的请求 URL 归为端点模式、新端点何时出现，以及如何在控制台搜索端点。"
+---
+
+Measure 自动将多个相似的请求 URL 归为一个**端点模式**。例如，对 `/api/users/123/profile` 和 `/api/users/456/profile` 的请求都会归入 `/api/users/*/profile`。你可以查看这个端点汇总后的延迟、错误率和请求量。
+
+## 如何从 URL 生成端点模式 [#how-a-url-becomes-a-pattern]
+
+Measure 使用通配符表示 URL 路径中随请求变化的部分。满足以下两类条件之一时，路径段会被替换为 `*`。
+
+### 已知的动态格式 [#known-dynamic-formats]
+
+Measure 会检查每个路径段是否符合常见的动态值格式。匹配以下任一格式时，该段会被替换为 `*`。
+
+* UUID，例如 `550e8400-e29b-41d4-a716-446655440000`。
+* SHA-1 或 MD5 哈希值。
+* ISO 8601 格式的日期和时间，形如 `2024-01-15T...`。
+* 以 `0x` 开头的十六进制值，例如 `0x1a2b3c`。
+* 含有两个或更多连续数字的路径段。像 `v1` 这样只含一位数字的路径段会保留。
+
+因此，`/api/users/550e8400-e29b-41d4-a716-446655440000/orders/12345` 会变为 `/api/users/*/orders/*`。
+
+### 高基数路径段 [#high-cardinality-segments]
+
+有些变化的路径段不符合任何已知格式，例如商品的 URL 标识或用户名。Measure 会统计路径中每个位置出现的不同取值数量。如果某个位置的不同取值超过 10 个，Measure 也会将其替换为 `*`。因此，`/api/products/aluminium`、`/api/products/copper` 等数十个 URL 都会归入 `/api/products/*`。
+
+当某个端点在一小时内收到超过 50 个请求时，才会显示对应的模式。
+
+<Callout type="info">
+
+刚上线或流量较低的端点可能不会立即出现在[网络监控](/docs/network-monitoring)中。
+
+</Callout>
+
+## 搜索端点 [#searching-for-endpoints]
+
+你可以搜索一个端点，也可以浏览一组相关端点。输入域名、路径或关键词后，选择匹配的结果即可查看图表。
+
+| 搜索方式 | 示例 |
+|--------|---------|
+| 自由文本搜索 | 输入任意文本，例如 `users` |
+| 域名 | `api.example.com` |
+| 指定路径下的全部内容 | `api.example.com/v1/` |
+| 特定端点 | `api.example.com/v1/products/123` |
+| 指定路径下的一级路由 | `api.example.com/v1/*` |
+| 指定路径下的所有路由，包括嵌套路由 | `api.example.com/v1/**` |
+
+搜索不区分大小写。你还可以使用通配符查找一组端点。
+
+* `*` 匹配 URL 路径中的一个路径段。例如，`/v1/*` 可以匹配 `/v1/cart`，但不能匹配 `/v1/products/123`。
+* 在路径末尾使用 `**` 可以包含所有嵌套路由。例如，`/v1/**` 既包含 `/v1/cart`，也包含 `/v1/products/123`。
+
+## 端点排行 [#top-endpoints]
+
+端点排行按以下三个维度汇总应用的 API 端点。
+
+| 排行 | 排序依据 |
+|---------|------------|
+| **最慢** | 按 p95 延迟排序，便于找出影响用户体验的最慢 API。 |
+| **错误率最高** | 按 4xx 和 5xx 响应的占比排序，突出显示不稳定的 API。 |
+| **调用最频繁** | 按请求总数排序，查看调用次数最多的 API。 |
+
+选择一个端点即可打开详情页，查看延迟百分位数（p50、p90、p95、p99）和状态码随时间的变化。
+
+![端点排行](/docs/assets/network-top-endpoints.webp)
+
+## 请求时间线 [#request-timeline]
+
+请求时间线通过热力图展示请求相对于会话开始时间的分布。图中按请求频率列出排名靠前的端点模式，帮助你了解应用启动时会调用哪些 API，以及是否有接口在后台被反复调用。
+
+![请求时间线](/docs/assets/network-request-timeline.webp)
+
+Android 需要 SDK 0.16.2，iOS 需要 SDK 0.9.2。

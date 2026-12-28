@@ -1,0 +1,176 @@
+---
+title: "日志"
+seoTitle: "在 Android、iOS、Flutter 和 React Native 上记录与采集日志"
+description: "按严重程度记录日志，添加自定义属性，并通过控制台管理日志采集。"
+---
+
+日志由纯文本消息及其严重程度组成。自由格式的日志适合在调试时回看上下文，不适合精确查询。你可以手动记录日志，也可以开启自动采集，在无需逐一修改调用点的情况下采集应用已有的日志。
+
+## 记录日志 [#track-a-log]
+
+使用 `logDebug`、`logInfo`、`logWarning`、`logError` 和 `logFatal`，可以按调试、信息、警告、错误、致命五个级别记录消息。控制台支持按级别筛选和排序，请根据消息的重要程度选择合适的级别。正文超过 1,000 个字符时会被截断，建议将后续需要搜索的关键信息放在开头。
+
+<Tabs groupId="platform" items={["Android", "iOS", "Flutter", "React Native", "Kotlin Multiplatform"]} persist>
+<Tab value="Android">
+
+```kotlin
+import sh.measure.android.Measure
+
+Measure.logDebug("Cache miss for key user_42")
+Measure.logInfo("User signed in")
+Measure.logWarning("Payment failed, retrying")
+Measure.logError("Checkout request failed")
+Measure.logFatal("Unrecoverable database error")
+```
+
+</Tab>
+<Tab value="iOS">
+
+```swift
+import Measure
+
+Measure.logDebug("Cache miss for key user_42")
+Measure.logInfo("User signed in")
+Measure.logWarning("Payment failed, retrying")
+Measure.logError("Checkout request failed")
+Measure.logFatal("Unrecoverable database error")
+```
+
+</Tab>
+<Tab value="Flutter">
+
+```dart
+import 'package:measure_flutter/measure_flutter.dart';
+
+Measure.instance.logDebug("Cache miss for key user_42");
+Measure.instance.logInfo("User signed in");
+Measure.instance.logWarning("Payment failed, retrying");
+Measure.instance.logError("Checkout request failed");
+Measure.instance.logFatal("Unrecoverable database error");
+```
+
+</Tab>
+<Tab value="React Native">
+
+```typescript
+import { Measure } from '@measuresh/react-native';
+
+Measure.logDebug({ body: "Cache miss for key user_42" });
+Measure.logInfo({ body: "User signed in" });
+Measure.logWarning({ body: "Payment failed, retrying" });
+Measure.logError({ body: "Checkout request failed" });
+Measure.logFatal({ body: "Unrecoverable database error" });
+```
+
+</Tab>
+<Tab value="Kotlin Multiplatform">
+
+```kotlin
+import sh.measure.kmp.Measure
+
+Measure.logDebug("Cache miss for key user_42")
+Measure.logInfo("User signed in")
+Measure.logWarning("Payment failed, retrying")
+Measure.logError("Checkout request failed")
+Measure.logFatal("Unrecoverable database error")
+```
+
+</Tab>
+</Tabs>
+
+日志是自由格式的文本。对于需要按名称搜索或绘制图表的内容，例如用户操作或功能使用情况，记录[自定义事件](/docs/api-reference#track-custom-events)更便于查询。如果需要捕获错误的堆栈并进行分组，请使用[已处理错误](/docs/error-monitoring) API，避免手动将其写入日志。
+
+## 添加自定义属性 [#add-custom-attributes]
+
+在日志中附加自定义属性，用于记录后续可筛选的上下文，例如页面名称、订单 ID 或重试次数。这些额外信息可以帮助你从数千条日志中找到目标记录。
+
+<Tabs groupId="platform" items={["Android", "iOS", "Flutter", "React Native", "Kotlin Multiplatform"]} persist>
+<Tab value="Android">
+
+```kotlin
+import sh.measure.android.Measure
+import sh.measure.android.attributes.AttributesBuilder
+
+val attributes = AttributesBuilder().put("screen", "Checkout").build()
+Measure.logWarning("Payment failed", attributes)
+```
+
+</Tab>
+<Tab value="iOS">
+
+```swift
+import Measure
+
+Measure.logWarning("Payment failed", attributes: ["screen": .string("Checkout")])
+```
+
+</Tab>
+<Tab value="Flutter">
+
+```dart
+import 'package:measure_flutter/measure_flutter.dart';
+
+final attributes = AttributeBuilder().add("screen", "Checkout").build();
+Measure.instance.logWarning("Payment failed", attributes: attributes);
+```
+
+</Tab>
+<Tab value="React Native">
+
+```typescript
+import { Measure } from '@measuresh/react-native';
+
+Measure.logWarning({ body: "Payment failed", attributes: { screen: "Checkout" } });
+```
+
+</Tab>
+<Tab value="Kotlin Multiplatform">
+
+```kotlin
+import sh.measure.kmp.Measure
+import sh.measure.kmp.attributes.AttributesBuilder
+
+val attributes = AttributesBuilder().put("screen", "Checkout").build()
+Measure.logWarning("Payment failed", attributes)
+```
+
+</Tab>
+</Tabs>
+
+允许使用的键和值见[自定义属性限制](/docs/api-reference#custom-attribute-limits)。
+
+## 自动采集日志 [#collect-logs-automatically]
+
+Measure 可以直接采集应用已有的日志，无需手动将每条日志转发到 SDK。此功能默认关闭。在控制台开启**自动采集日志**即可生效，无需发布新版本。
+
+<Callout type="info">
+
+自动采集仅支持 Android 和 React Native。在 iOS 和 Flutter 上，请接入应用使用的日志框架，将 [swift-log](/docs/logs/ios) 或 [`logging` 包](/docs/logs/flutter)的日志转发给 Measure。
+
+</Callout>
+
+### Android [#android]
+
+Measure 在构建时对 `android.util.Log` 进行插桩。开启该设置后，相关调用就会传到 Measure。默认只采集应用自身包下的日志。如需采集某个库或其他包的日志，请在 `build.gradle.kts` 中通过 `logsAutoCollectPackageNames` 列出对应的包名前缀。前缀会匹配其下的所有包，因此 `androidx.media3` 也包含 `androidx.media3.exoplayer`、`androidx.media3.common` 等子包。
+
+```kotlin
+measure {
+    logsAutoCollectPackageNames = listOf("androidx.media3")
+}
+```
+
+### React Native [#react-native]
+
+开启此设置后，Android 和 iOS 上的 `console` 输出（`console.debug`、`console.log`、`console.info`、`console.warn` 和 `console.error`）都会被采集，无需额外配置。
+
+## 配置选项 [#configuration-options]
+
+通过控制台的[自适应采集](/docs/adaptive-capture)控制要采集的日志，无需发布新版本即可调整采集策略。
+
+| 选项 | 默认值 | 说明 |
+|---|---|---|
+| **自动采集日志** | 关闭 | 采集应用已有的日志，详见[自动采集日志](#collect-logs-automatically)。仅支持 Android 和 React Native。 |
+| **最低日志级别** | 警告 | 需要采集的最低严重程度。低于该级别的日志会在源头丢弃。 |
+| **忽略规则** | （空） | 用于匹配日志正文的正则表达式。正文匹配任意一条规则的日志都会在源头丢弃。 |
+
+完整设置列表见[自适应采集](/docs/adaptive-capture)。

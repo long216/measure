@@ -1,3 +1,4 @@
+import { LanguageSwitch, LocaleProvider } from "@/app/i18n/provider";
 import { promiseParams } from "@/__tests__/helpers/promise_params";
 import McpAuthorize from "@/app/auth/mcp/authorize/page";
 import { beforeEach, describe, expect, it } from "@jest/globals";
@@ -122,6 +123,33 @@ describe("MCP authorize page", () => {
       provider: "github",
     });
     expect(container.querySelectorAll("form")).toHaveLength(2);
+  });
+
+  it("keeps the MCP client name, consent state and OAuth fields when switching languages", async () => {
+    detailsReply({ ...details, client_name: "Save" });
+    const ui = await McpAuthorize({ searchParams: promiseParams(query) });
+    render(
+      <LocaleProvider initialLocale="zh-CN">
+        <LanguageSwitch />
+        {ui}
+      </LocaleProvider>,
+    );
+    try {
+      expect(screen.getByRole("heading")).toHaveTextContent("Save");
+      fireEvent.click(screen.getByText("允许"));
+      expect(screen.getByText("将共享你的姓名和邮箱地址")).toBeInTheDocument();
+      fireEvent.click(
+        screen.getByRole("button", { name: "Switch to English" }),
+      );
+      const form = screen.getByText("Continue with GitHub").closest("form")!;
+      expect(Object.fromEntries(new FormData(form))).toEqual({
+        ...query,
+        provider: "github",
+        decision: "allow",
+      });
+    } finally {
+      document.cookie = "measure_locale=; Max-Age=0; Path=/";
+    }
   });
 
   it("Deny is a form posting decision=deny", async () => {

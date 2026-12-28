@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import Link from "next/link";
 import { type App, type SpanName } from "../../api/api_calls";
 import type { FilterExprIssue } from "../../api/api_error";
@@ -73,12 +74,14 @@ export default function FilterBar({
   showDateRange = true,
   onChange,
 }: FilterBarProps) {
+  const tr = useTranslate();
+
   if (status.kind === "no-apps") {
     return (
       <p className="font-body">
-        Looks like you don&apos;t have any apps yet. Get started by{" "}
+        {tr("Looks like you don't have any apps yet. Get started by")}{" "}
         <Link className={underlineLinkStyle} href="apps">
-          creating your first app!
+          {tr("creating your first app!")}
         </Link>
       </p>
     );
@@ -147,12 +150,12 @@ export default function FilterBar({
           <Skeleton className="h-9 w-37.5" />
         ) : spanNames.length > 0 ? (
           <DropdownSelect
-            title="Span Name"
+            title={tr("Span Name")}
             type={DropdownSelectType.SingleString}
             items={spanNames.map(({ span_name, is_root }) => ({
               value: span_name,
               label: span_name,
-              badge: is_root ? "root" : "child",
+              badge: tr(is_root ? "root" : "child"),
             }))}
             initialSelected={value.spanName ?? spanNames[0].span_name}
             onChangeSelected={(item) => {
@@ -173,7 +176,7 @@ export default function FilterBar({
             spanName: value?.spanName ?? null,
             discarded: value?.discarded ?? false,
           }}
-          placeholder={placeholder}
+          placeholder={tr(placeholder)}
           filterExpr={value?.filterExpr ?? null}
           keys={loading ? null : keys}
           keyGroups={keyGroups}

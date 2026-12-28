@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import { filterExprIssuesIn } from "@/app/api/api_error";
 import EmptyState from "@/app/components/empty_state";
 import FilterBar from "@/app/components/filter_bar/filter_bar";
@@ -29,6 +30,8 @@ interface NetworkDetailsProps {
 }
 
 export default function NetworkDetails({ params }: NetworkDetailsProps) {
+  const tr = useTranslate();
+
   const searchParams = useSearchParams();
   const domain = searchParams.get("domain") ?? "";
   const path = searchParams.get("path") ?? "";
@@ -88,7 +91,7 @@ export default function NetworkDetails({ params }: NetworkDetailsProps) {
       <FilterBar
         entity="network"
         teamId={params.teamId}
-        placeholder="Filter network requests…"
+        placeholder={tr("Filter network requests…")}
         value={value}
         apps={apps}
         keys={keys}
@@ -120,7 +123,7 @@ export default function NetworkDetails({ params }: NetworkDetailsProps) {
           <div className="py-4" />
           <div className="w-full">
             <div className="flex items-center justify-between">
-              <p className="font-display text-xl">Latency</p>
+              <p className="font-display text-xl">{tr("Latency")}</p>
               {shouldRenderLatencyPlot && (
                 <TabSelect
                   items={Object.values(LatencyQuantile)}
@@ -146,14 +149,18 @@ export default function NetworkDetails({ params }: NetworkDetailsProps) {
               {latencyStatus === "nodata" && (
                 <EmptyState
                   icon={ChartLine}
-                  title="No requests found"
-                  description="Try a wider time range or different filters"
+                  title={tr("No requests found")}
+                  description={tr(
+                    "Try a wider time range or different filters",
+                  )}
                   className="h-full"
                 />
               )}
               {latencyStatus === "error" && (
                 <p className="font-body text-sm">
-                  Error fetching latency, please change filters & try again
+                  {tr(
+                    "Error fetching latency, please change filters & try again",
+                  )}
                 </p>
               )}
             </div>
@@ -161,7 +168,7 @@ export default function NetworkDetails({ params }: NetworkDetailsProps) {
 
           <div className="py-8" />
           <div className="w-full">
-            <p className="font-display text-xl">Status Codes</p>
+            <p className="font-display text-xl">{tr("Status Codes")}</p>
             <div className="py-2" />
             <div className="flex font-body items-center justify-center w-full h-64 2xl:h-96">
               {statusCodesStatus === "pending" && <SkeletonPlot />}
@@ -177,15 +184,18 @@ export default function NetworkDetails({ params }: NetworkDetailsProps) {
               {statusCodesStatus === "nodata" && (
                 <EmptyState
                   icon={ChartColumn}
-                  title="No requests found"
-                  description="Try a wider time range or different filters"
+                  title={tr("No requests found")}
+                  description={tr(
+                    "Try a wider time range or different filters",
+                  )}
                   className="h-full"
                 />
               )}
               {statusCodesStatus === "error" && (
                 <p className="font-body text-sm">
-                  Error fetching status distribution, please change filters &
-                  try again
+                  {tr(
+                    "Error fetching status distribution, please change filters & try again",
+                  )}
                 </p>
               )}
             </div>
@@ -194,19 +204,20 @@ export default function NetworkDetails({ params }: NetworkDetailsProps) {
           <div className="py-8" />
           <div className="w-full">
             <div className="flex items-center gap-2">
-              <p className="font-display text-xl">Timeline</p>
+              <p className="font-display text-xl">{tr("Timeline")}</p>
               <InfoTooltip
                 content={
                   <>
-                    Distribution of when this endpoint is typically called in a
-                    session.{" "}
+                    {tr(
+                      "Distribution of when this endpoint is typically called in a session.",
+                    )}{" "}
                     <Link
                       href="/docs/network-monitoring/endpoint-patterns#request-timeline"
                       className={underlineLinkStyle}
                     >
-                      Learn more
+                      {tr("Learn more")}
                     </Link>{" "}
-                    about how the timeline is generated.
+                    {tr("about how the timeline is generated.")}
                   </>
                 }
               />
@@ -222,14 +233,18 @@ export default function NetworkDetails({ params }: NetworkDetailsProps) {
                 {timelineStatus === "nodata" && (
                   <EmptyState
                     icon={ChartGantt}
-                    title="No requests found"
-                    description="Try a wider time range or different filters"
+                    title={tr("No requests found")}
+                    description={tr(
+                      "Try a wider time range or different filters",
+                    )}
                     className="h-full"
                   />
                 )}
                 {timelineStatus === "error" && (
                   <p className="font-body text-sm">
-                    Error fetching timeline, please change filters & try again
+                    {tr(
+                      "Error fetching timeline, please change filters & try again",
+                    )}
                   </p>
                 )}
               </div>

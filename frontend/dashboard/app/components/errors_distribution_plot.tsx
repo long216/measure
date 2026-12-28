@@ -1,5 +1,8 @@
 "use client";
 
+import type { Translate } from "@/app/i18n/translate";
+import { networkLabel } from "@/app/i18n/telemetry";
+import { useTranslate } from "@/app/i18n/provider";
 import { type AttributeDistributionResponse } from "@/app/api/api_calls";
 import {
   type AttributeDistribution,
@@ -107,9 +110,24 @@ function formatShare(count: number, total: number): string {
   return `${share.toFixed(1)}%`;
 }
 
-function otherLabel(distribution: AttributeDistribution): string {
+function otherLabel(
+  distribution: AttributeDistribution,
+  tr: Translate,
+): string {
   const others = distribution.distinctCount - distribution.values.length;
-  return `Other (${others} ${others === 1 ? "value" : "values"})`;
+  return tr(others === 1 ? "Other ({0} value)" : "Other ({0} values)", others);
+}
+
+function displayValue(
+  label: string,
+  attribute: DistributionAttribute,
+  tr: Translate,
+) {
+  if (attribute === "network_type") return networkLabel(label, tr) ?? label;
+  if (label === "Unknown") return tr("Unknown");
+  if (attribute === "os_version")
+    return label.replace(/^Android API Level /, tr("Android API Level") + " ");
+  return label;
 }
 
 // Long names are cut so the rotated labels fit in the bottom margin. The
@@ -190,17 +208,21 @@ const DistributionTooltip: React.FC<DistributionTooltipProps> = ({
   count,
   total,
   color,
-}) => (
-  <PlotTooltip className="px-4 py-2" tapKey={tapKey}>
-    <div className="flex flex-row items-center p-2">
-      <PlotTooltipSwatch color={color} />
-      <span className="px-2">
-        {label} - {numberToKMB(count)} {count === 1 ? "error" : "errors"} (
-        {formatShare(count, total)})
-      </span>
-    </div>
-  </PlotTooltip>
-);
+}) => {
+  const tr = useTranslate();
+  return (
+    <PlotTooltip className="px-4 py-2" tapKey={tapKey}>
+      <div className="flex flex-row items-center p-2">
+        <PlotTooltipSwatch color={color} />
+        <span className="px-2">
+          {label} -{" "}
+          {tr(count === 1 ? "{0} error" : "{0} errors", numberToKMB(count))} (
+          {formatShare(count, total)})
+        </span>
+      </div>
+    </PlotTooltip>
+  );
+};
 
 const otherKey = "other";
 
@@ -222,6 +244,7 @@ interface SummaryChartProps {
 
 // Keys are value ranks, since every attribute has different values.
 const SummaryChart: React.FC<SummaryChartProps> = ({ summary, onSelect }) => {
+  const tr = useTranslate();
   const chartColors = useChartColors();
   const tooltipTaps = useTooltipTaps();
   const ranks = Math.max(
@@ -259,7 +282,7 @@ const SummaryChart: React.FC<SummaryChartProps> = ({ summary, onSelect }) => {
         axisBottom={{
           tickPadding: 10,
           tickRotation: 60,
-          format: (attribute) => byAttribute.get(attribute)?.label ?? "",
+          format: (attribute) => tr(byAttribute.get(attribute)?.label ?? ""),
         }}
         axisLeft={errorInstancesAxis}
         enableLabel={false}
@@ -280,8 +303,12 @@ const SummaryChart: React.FC<SummaryChartProps> = ({ summary, onSelect }) => {
               tapKey={segmentKey(indexValue, id)}
               label={
                 id === otherKey
-                  ? otherLabel(distribution)
-                  : distribution.values[keys.indexOf(String(id))].label
+                  ? otherLabel(distribution, tr)
+                  : displayValue(
+                      distribution.values[keys.indexOf(String(id))].label,
+                      distribution.attribute,
+                      tr,
+                    )
               }
               count={value}
               total={distribution.total}
@@ -301,10 +328,11 @@ interface AttributeChartProps {
 // Bars are indexed by position, because two values can share a label once
 // formatted.
 const AttributeChart: React.FC<AttributeChartProps> = ({ distribution }) => {
+  const tr = useTranslate();
   const chartColors = useChartColors();
   const data = distribution.values.map(({ label, count }, i) => ({
     id: String(i),
-    label,
+    label: displayValue(label, distribution.attribute, tr),
     count,
   }));
 
@@ -359,6 +387,8 @@ const ErrorsDistributionPlot: React.FC<ErrorsDistributionPlotProps> = ({
   onSelect = () => {},
   demo = false,
 }) => {
+  const tr = useTranslate();
+
   const effectiveStatus = demo ? "success" : (query?.status ?? "pending");
   const summary = demo ? demoSummary : query?.data;
   const selectedSummary = summary?.find(
@@ -374,8 +404,9 @@ const ErrorsDistributionPlot: React.FC<ErrorsDistributionPlotProps> = ({
       {effectiveStatus === "pending" && <SkeletonPlot />}
       {effectiveStatus === "error" && (
         <p className="text-lg font-display text-center p-4">
-          Error fetching plot, please change filters or refresh page to try
-          again
+          {tr(
+            "Error fetching plot, please change filters or refresh page to try again",
+          )}
         </p>
       )}
       {effectiveStatus === "success" && summary === null && (
@@ -385,8 +416,8 @@ const ErrorsDistributionPlot: React.FC<ErrorsDistributionPlotProps> = ({
         >
           <EmptyState
             icon={ChartColumn}
-            title="No errors found"
-            description="Try a wider time range or different filters"
+            title={tr("No errors found")}
+            description={tr("Try a wider time range or different filters")}
             className="h-full"
           />
         </div>
@@ -409,8 +440,11 @@ const ErrorsDistributionPlot: React.FC<ErrorsDistributionPlotProps> = ({
             selectedDistribution.distinctCount >
               selectedDistribution.values.length && (
               <p className="absolute left-8 top-0 z-10 flex h-8 items-center text-xs text-muted-foreground">
-                Showing {selectedDistribution.values.length} of{" "}
-                {selectedDistribution.distinctCount} values
+                {tr(
+                  "Showing {0} of {1} values",
+                  selectedDistribution.values.length,
+                  selectedDistribution.distinctCount,
+                )}
               </p>
             )}
           <Button
@@ -420,12 +454,13 @@ const ErrorsDistributionPlot: React.FC<ErrorsDistributionPlotProps> = ({
             onClick={() => onSelect(null)}
           >
             <ArrowLeft />
-            All attributes
+            {tr("All attributes")}
           </Button>
           {attributeQuery.status === "error" && (
             <p className="text-lg font-display text-center p-4">
-              Error fetching values, please change filters or refresh page to
-              try again
+              {tr(
+                "Error fetching values, please change filters or refresh page to try again",
+              )}
             </p>
           )}
           {attributeQuery.status === "pending" && <SkeletonPlot />}

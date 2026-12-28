@@ -1,0 +1,17 @@
+---
+title: "配置 GitHub OAuth"
+seoTitle: "为自部署的 Measure 配置 GitHub OAuth"
+description: "为自部署的 Measure 实例设置 GitHub OAuth 应用，完成注册、凭据配置并连接 Measure。"
+---
+
+1. 访问 GitHub 组织设置页面 https://github.com/organizations/YOUR-ORGANIZATION/settings/profile ，将 `YOUR-ORGANIZATION` 替换为组织名称。
+2. 在左侧边栏底部找到 **Developer Settings**（开发者设置），点击 **OAuth Apps**（OAuth 应用）。
+3. 点击 **New Org OAuth App**（新建组织 OAuth 应用）。
+4. 填写 GitHub OAuth 应用名称。
+5. 输入主页地址，例如 https://measure.yourcompany.com ，将 `yourcompany.com` 替换为你的域名。
+6. 填写合适的应用描述。
+7. 将 **Authorization callback URL**（授权回调地址）设为 https://measure.yourcompany.com/auth/callback/github ，将 `yourcompany.com` 替换为你的域名。
+8. 点击 **Register application**（注册应用），创建 GitHub OAuth 应用。
+9. 点击 **Generate a new client secret**（生成新的客户端密钥）。
+10. 复制 **Client ID**（客户端 ID），看到 `Enter GitHub OAuth app key` 提示时粘贴。
+11. 复制 **Client Secret**（客户端密钥），看到 `Enter GitHub OAuth app secret` 提示时粘贴。

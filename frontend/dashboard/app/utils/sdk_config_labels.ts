@@ -18,20 +18,16 @@ const logSeverityLabels: Record<number, string> = {
 export const maskLevelToDisplay = (maskLevel: string): string =>
   maskLevelLabels[maskLevel];
 
-export const displayToMaskLevel = (display: string): string =>
-  Object.keys(maskLevelLabels).find(
-    (maskLevel) => maskLevelLabels[maskLevel] === display,
-  ) ?? "sensitive_fields_only";
+export const maskLevelOptions = Object.entries(maskLevelLabels).map(
+  ([value, label]) => ({ value, label }),
+);
 
 export const logSeverityNumberToDisplay = (severityNumber: number): string =>
   logSeverityLabels[severityNumber] ?? "Info";
 
-export const displayToLogSeverityNumber = (display: string): number =>
-  Number(
-    Object.keys(logSeverityLabels).find(
-      (severityNumber) => logSeverityLabels[Number(severityNumber)] === display,
-    ) ?? 12,
-  );
+export const logSeverityOptions = Object.entries(logSeverityLabels).map(
+  ([value, label]) => ({ value, label }),
+);
 
 type SdkConfigFieldLabel = {
   label: string;

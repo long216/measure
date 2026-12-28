@@ -1,6 +1,7 @@
 import type { DashboardListItem } from "@/app/api/api_calls";
 import { ApiError } from "@/app/api/api_error";
 import DashboardsOverview from "@/app/components/dashboard/overview";
+import { LocaleProvider } from "@/app/i18n/provider";
 import type DashboardEditor from "@/app/components/dashboard/editor";
 import { afterEach, beforeEach, describe, expect, it } from "@jest/globals";
 import "@testing-library/jest-dom";
@@ -396,6 +397,22 @@ describe("DashboardsOverview permission", () => {
 });
 
 describe("DashboardsOverview pinning", () => {
+  it.each([
+    ["Launches", "置顶仪表盘"],
+    ["Crashes", "取消置顶仪表盘"],
+  ])("localizes the pin action when saving %s fails", async (name, action) => {
+    mockSetPinnedMutateAsync.mockRejectedValueOnce(new Error("boom"));
+    render(
+      <LocaleProvider initialLocale="zh-CN">
+        <DashboardsOverview teamId="team-1" />
+      </LocaleProvider>,
+    );
+
+    await click(within(row(name)).getByRole("button", { name: action }));
+
+    expect(mockToastNegative).toHaveBeenCalledWith(`${action}失败：boom`);
+  });
+
   it("disables the pin button of the dashboard being saved", () => {
     mockSetPinnedState = {
       isPending: true,

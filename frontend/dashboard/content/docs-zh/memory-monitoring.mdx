@@ -1,0 +1,119 @@
+---
+title: "内存监控"
+seoTitle: "Android 和 iOS 应用的内存监控"
+description: "追踪 Android 和 iOS 应用的内存用量，找出内存占用过高的会话。"
+---
+
+Measure 会持续追踪应用的内存用量。你可以在[会话回放](/docs/session-replay)中查看单次采样值，也可以在控制台的**内存**页面比较不同应用版本的内存用量。
+
+新增的**设备总内存**筛选项指设备的 RAM 容量。
+
+<Callout type="info">
+
+内存页面处于测试阶段。需要 Measure Android SDK **0.21.0** 及以上版本，或 Measure iOS SDK **0.14.0** 及以上版本。
+
+</Callout>
+
+## Android [#android]
+
+对于被抽样的会话，应用在前台时每 5 秒采集一次内存数据，在后台时每 10 秒采集一次。你可以通过[自适应采集](/docs/adaptive-capture#memory)更改采集间隔和采样率。
+
+### 内存用量 [#memory-usage]
+
+内存页面追踪 Android vitals 使用的**动态内存**指标。该指标为以下两项之和。
+
+- **匿名 RSS** 指进程占用的、没有文件作为后备存储的 RAM，例如分配给堆和栈的内存。
+- **交换内存（Swap）** 指通过 zRAM 压缩在 RAM 中的内存。由于只能读取压缩前的大小，将其与匿名 RSS 相加得到的总量可能超过设备的 RAM 容量。
+
+这两个值均从 `/proc/self/status` 读取。
+
+SDK 每次采集还会记录以下指标。
+
+| 指标 | 说明 | 来源 |
+| --- | --- | --- |
+| 最大堆大小 | Java 堆的最大容量。分配量超过上限时会抛出 `OutOfMemoryError`。 | `Runtime.maxMemory` |
+| 堆总量和空闲量 | 运行时为 Java 堆预留的内存及其中的空闲部分。 | `Runtime.totalMemory`、`Runtime.freeMemory` |
+| RSS | 进程占用的物理内存，共享页按全额计入。 | `/proc/self/status` |
+| PSS 总量 | 进程占用的物理内存，共享页由使用它们的进程均摊。 | `Debug.getMemoryInfo` |
+| 原生堆总量和空闲量 | 原生堆中的内存总量和空闲量。 | `Debug.getNativeHeapSize`、`Debug.getNativeHeapFreeSize` |
+
+较早版本的 SDK 不采集匿名 RSS 和交换内存，因此内存页面不包含这些版本的采样数据。
+
+### 应用状态 [#app-state]
+
+每条采样记录都包含**应用状态**。Measure 将 Android 的[进程重要性级别](https://developer.android.com/reference/android/app/ActivityManager.RunningAppProcessInfo#importance)归为以下三类。
+
+- `foreground` 表示进程正在运行前台界面或对用户可见，例如位于半透明对话框后面的 Activity。
+- `user_service`（用户可感知的服务）表示进程正在运行前台服务或执行用户能感知的其他任务，例如用户使用其他应用时继续播放音乐。
+- `background` 表示进程正在运行后台服务。
+
+Measure 仅在这三种状态下采集数据。其他重要性级别会被跳过，例如缓存进程或设备休眠时的前台界面。这些状态依据公开的进程重要性 API 划分，与 Android vitals 的状态近似。
+
+### 高内存占用会话 [#high-memory-sessions]
+
+只要有一次采样的内存用量达到下表中目标值的 75%，该会话就会被标记为高内存占用。目标值取决于**设备总内存**和采样时的应用状态，每条记录都按当时的状态与对应目标值比较。
+
+| 设备总内存 | `foreground` | `user_service` / `background` |
+| --- | --- | --- |
+| 0–4 GB | 2 GB | 1 GB |
+| 5–6 GB | 2.25 GB | 1.25 GB |
+| 7–8 GB | 2.25 GB | 1.5 GB |
+| 9–12 GB | 3.25 GB | 1.75 GB |
+| 13–16 GB | 4.25 GB | 2 GB |
+| 17–32 GB | 6 GB | 4 GB |
+| 33 GB 及以上 | 10 GB | 6 GB |
+
+### 延伸阅读 [#further-reading]
+
+- [Android vitals 内存用量](https://developer.android.com/topic/performance/vitals/memory-usage)
+- [Android 内存管理](https://developer.android.com/topic/performance/memory-management)
+
+## iOS [#ios]
+
+在 iOS 和 iPadOS 上，应用位于前台时每 5 秒采集一次内存数据，进入后台后暂停采集。你可以通过[自适应采集](/docs/adaptive-capture#memory)调整采集间隔。
+
+### 内存用量 [#memory-usage-1]
+
+内存页面使用应用的**物理内存占用量**，即计入该应用的内存总量，包括系统已压缩的内存。遇到内存压力时，iOS 会依据该值决定终止哪些应用。
+
+SDK 通过 [`task_info`](https://web.mit.edu/darwin/src/modules/xnu/osfmk/man/task_info.html) 读取物理内存占用量。如果无法读取，则改用常驻内存大小。常驻内存不包含已压缩的内存，因此可能低估实际用量。
+
+在 iOS 和 iPadOS 真机上，SDK 还会通过 [`os_proc_available_memory()`](https://developer.apple.com/documentation/os/os_proc_available_memory) 记录**可用内存**。该值估算应用还能分配多少内存，会随着应用运行而变化。如果系统没有可报告的进程内存上限，就会返回零。SDK 将这类采样值记为未知，避免误判为内存耗尽。
+
+在模拟器和 Mac Catalyst 上不记录可用内存。
+
+### 高内存占用会话 [#high-memory-sessions-1]
+
+如果任意一次采样的用量达到**应用预估内存上限的 75%**，Measure 就会标记该会话。每次采样时，Measure 将应用的物理内存占用量与 iOS 报告的剩余可用内存相加，得到本次预估上限。
+
+```
+estimated memory limit = physical memory footprint + available memory
+utilization = physical memory footprint / estimated memory limit
+```
+
+例如，某次采样显示物理内存占用量为 600 MB，可用内存为 200 MB，预估上限就是 800 MB。使用率达到 75%，因此该会话会被标记。
+
+每次采样都按当次的可用内存值计算使用率。只需有一次达到或超过 75%，会话就会被标记。可用内存未知的记录仍然会显示在用量图表中，但不会参与高内存占用会话的判定。
+
+### 延伸阅读 [#further-reading-1]
+
+- [深入了解 iOS 内存管理](https://developer.apple.com/videos/play/wwdc2018/416/)
+
+## 配置选项 [#configuration-options]
+
+通过控制台的[自适应采集](/docs/adaptive-capture#memory)管理内存数据采集，无需发布应用新版本。
+
+### Android [#android-1]
+
+| 选项 | 默认值 | 说明 |
+|---|---|---|
+| **采集间隔** | 5 秒 | 前台运行时的内存数据采集间隔。 |
+| **后台采集间隔** | 10 秒 | 后台运行时的内存数据采集间隔。 |
+| **会话采样率** | 0.01% | 上报内存采样数据的会话占比。 |
+
+### iOS [#ios-1]
+
+| 选项 | 默认值 | 说明 |
+|---|---|---|
+| **采集间隔** | 5 秒 | 前台运行时的内存数据采集间隔。 |
+| **会话采样率** | 0.01% | 上报内存采样数据的会话占比。 |

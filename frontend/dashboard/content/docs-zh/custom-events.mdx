@@ -1,0 +1,61 @@
+---
+title: "自定义事件"
+seoTitle: "跟踪移动应用中的自定义事件"
+description: "跟踪用户操作、功能使用情况等应用特有的事件，并在会话回放中查看。"
+---
+
+自定义事件可以为自动采集的数据补充应用特有的上下文，例如用户操作、功能使用情况、功能开关，或其他有助于调试的信息。这些事件和会话中的其他事件会一起显示在[会话回放](/docs/session-replay)中。
+
+使用 `trackEvent` 跟踪事件。
+
+<Tabs groupId="platform" items={["Android", "iOS", "Flutter", "React Native", "Kotlin Multiplatform"]} persist>
+<Tab value="Android">
+
+```kotlin
+import sh.measure.android.Measure
+
+Measure.trackEvent("checkout_completed")
+```
+
+</Tab>
+<Tab value="iOS">
+
+```swift
+import Measure
+
+Measure.trackEvent(name: "checkout_completed", attributes: [:])
+```
+
+</Tab>
+<Tab value="Flutter">
+
+```dart
+import 'package:measure_flutter/measure_flutter.dart';
+
+Measure.instance.trackEvent(name: "checkout_completed");
+```
+
+</Tab>
+<Tab value="React Native">
+
+```typescript
+import { Measure } from '@measuresh/react-native';
+
+Measure.trackEvent({ name: "checkout_completed" });
+```
+
+</Tab>
+<Tab value="Kotlin Multiplatform">
+
+```kotlin
+import sh.measure.kmp.Measure
+
+Measure.trackEvent(name = "checkout_completed")
+```
+
+</Tab>
+</Tabs>
+
+事件还支持自定义属性和自定义时间戳。示例和命名规则见 API 参考中的[跟踪自定义事件](/docs/api-reference#track-custom-events)。
+
+跟踪页面浏览和已处理错误时，请优先使用专用方法 [`trackScreenView`](/docs/api-reference#track-screen-views) 和 [`trackError`](/docs/api-reference#track-errors)，确保这些事件在控制台各处的显示方式一致。

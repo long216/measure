@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale, useTranslate } from "@/app/i18n/provider";
 import { emptyAlertsOverviewResponse } from "@/app/api/api_calls";
 import FilterBar from "@/app/components/filter_bar/filter_bar";
 import { useFilterPage } from "@/app/components/filter_bar/use_filter_page";
@@ -30,6 +31,9 @@ const PAGINATION_LIMIT = 5;
 export default function AlertsOverview(props: {
   params: Promise<{ teamId: string }>;
 }) {
+  const locale = useLocale();
+  const tr = useTranslate();
+
   const params = use(props.params);
   const router = useRouter();
 
@@ -92,16 +96,17 @@ export default function AlertsOverview(props: {
 
       {readyValue !== null && status === "error" && (
         <p className="text-lg font-display">
-          Error fetching list of alerts, please change filters, refresh page or
-          select a different app to try again
+          {tr(
+            "Error fetching list of alerts, please change filters, refresh page or select a different app to try again",
+          )}
         </p>
       )}
 
       {readyValue !== null && listEmpty && (
         <EmptyState
           icon={Bell}
-          title="No alerts found"
-          description="Try a wider time range"
+          title={tr("No alerts found")}
+          description={tr("Try a wider time range")}
           className="h-144"
         />
       )}
@@ -125,8 +130,10 @@ export default function AlertsOverview(props: {
           <Table className="font-display select-none max-lg:min-w-125">
             <TableHeader>
               <TableRow>
-                <TableHead className="w-[60%]">Alert</TableHead>
-                <TableHead className="w-[20%] text-right">Time</TableHead>
+                <TableHead className="w-[60%]">{tr("Alert")}</TableHead>
+                <TableHead className="w-[20%] text-right">
+                  {tr("Time")}
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -162,12 +169,12 @@ export default function AlertsOverview(props: {
                           href={url}
                           className="absolute inset-0 z-10 cursor-pointer"
                           tabIndex={-1}
-                          aria-label={`ID: ${id}`}
+                          aria-label={tr("ID: {0}", id)}
                           style={{ display: "block" }}
                         />
                         <div className="pointer-events-none p-4">
                           <p className="truncate text-xs text-muted-foreground select-none">
-                            ID: {id}
+                            {tr("ID:")} {id}
                           </p>
                           <div className="py-1" />
                           <p className="truncate select-none">{message}</p>
@@ -183,11 +190,11 @@ export default function AlertsOverview(props: {
                         />
                         <div className="pointer-events-none p-4">
                           <p className="truncate select-none">
-                            {formatDateToHumanReadableDate(created_at)}
+                            {formatDateToHumanReadableDate(created_at, locale)}
                           </p>
                           <div className="py-1" />
                           <p className="text-xs truncate select-none">
-                            {formatDateToHumanReadableTime(created_at)}
+                            {formatDateToHumanReadableTime(created_at, locale)}
                           </p>
                         </div>
                       </TableCell>

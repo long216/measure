@@ -1,0 +1,126 @@
+---
+title: "热更新（OTA）"
+seoTitle: "对热更新（OTA）中的崩溃进行符号化"
+description: "为每个补丁上传匹配的符号文件，以便对热更新中的崩溃进行符号化。"
+---
+
+通过热更新（OTA），你可以在不发布完整原生应用新版本的情况下交付代码变更。如果打过补丁的代码包发生崩溃，Measure 需要匹配的源码映射文件（Source Map）才能对堆栈进行符号化。
+
+## React Native [#react-native]
+
+每次 OTA 更新都需要独立的源码映射文件，并将其与补丁 ID 关联。这样，Measure 就能准确匹配发生崩溃的代码包。补丁 ID 的设置方式取决于是否使用 Expo。
+
+### 设置补丁版本 [#set-a-patch-version]
+
+除补丁 ID 外，你还可以为 OTA 更新附加可选的补丁版本，作为便于阅读的标签。Measure 内部通过补丁 ID（一个 UUID）将崩溃与源码映射文件匹配。你则可以在控制台通过补丁版本区分各次发布。
+
+每次 OTA 更新时，请在以下两处设置相同的补丁版本。
+
+* 在 `MeasureConfig` 的 `patchVersion` 字段中设置，以便为补丁包产生的每个事件和每次崩溃添加版本标签。
+* 在 `upload_patch.sh` 脚本中通过 `--patch_version` 参数设置，使上传的源码映射文件携带相同的标签。
+
+```typescript
+new MeasureConfig({
+  patchVersion: "v1.2.3-hotfix",
+})
+```
+
+如果使用 Expo，请将补丁版本设为传给 `eas update --message` 的消息。两处使用同一字符串，便于你快速对应 Expo 和 Measure 中的同一次发布。
+
+```sh
+eas update --branch production --message "v1.2.3-hotfix"
+```
+
+### Expo [#expo]
+
+Metro 插件会自动设置补丁 ID。请在导出时生成源码映射文件，并在每次部署后上传。
+
+**第 1 步　将 `withMeasureConfig` 添加到 `metro.config.js`**
+
+插件会在构建时为每个代码包注入补丁 ID，无需更改 SDK 初始化代码。
+
+```js
+const { getDefaultConfig } = require('expo/metro-config');
+const { withMeasureConfig } = require('@measuresh/react-native/metro');
+
+const config = getDefaultConfig(__dirname);
+module.exports = withMeasureConfig(config);
+```
+
+**第 2 步　导出代码包和源码映射文件**
+
+```sh
+npx expo export --platform all --source-maps --output-dir dist
+```
+
+导出后，`dist/_expo/static/js/ios/` 和 `dist/_expo/static/js/android/` 目录下会生成 `.hbc.map` 文件。
+
+**第 3 步　上传源码映射文件**
+
+每次部署 OTA 更新后，运行 SDK 包附带的 `upload_patch.sh`。插件已将补丁 ID 写入代码包，脚本可以直接从源码映射文件中读取。
+
+```sh
+./node_modules/@measuresh/react-native/scripts/upload_patch.sh \
+  --api_key "your-api-key" \
+  --api_url "https://your-measure-url" \
+  --path_to_sourcemap "./dist/_expo/static/js/ios/entry-abc123.hbc.map" \
+  --patch_version "v1.2.3-hotfix"
+```
+
+### 手动配置 [#manual]
+
+如果不使用 Metro 插件，请自行生成补丁 ID 并将其传给 `MeasureConfig`。
+
+**第 1 步　生成补丁 ID**
+
+为补丁生成一个 UUID v4。你可以使用任意 UUID 库，也可以运行以下 shell 命令。
+
+```sh
+uuidgen | tr '[:upper:]' '[:lower:]'
+```
+
+**第 2 步　将补丁 ID 传给 `MeasureConfig`**
+
+```typescript
+import { Measure, MeasureConfig } from '@measuresh/react-native';
+
+Measure.init({
+  config: new MeasureConfig({
+    autoStart: true,
+    patchId: 'your-patch-uuid',
+    patchVersion: 'v1.2.3-hotfix',
+  }),
+});
+```
+
+`patchId` 字段必须与传给上传脚本的 UUID 一致。
+
+**第 3 步　生成源码映射文件**
+
+构建 OTA 代码包时生成 JavaScript 源码映射文件。具体命令取决于 OTA 服务提供商。手动打包 React Native 应用的示例如下。
+
+```sh
+npx react-native bundle \
+  --platform ios \
+  --dev false \
+  --entry-file index.js \
+  --bundle-output main.jsbundle \
+  --sourcemap-output main.jsbundle.map
+```
+
+**第 4 步　上传源码映射文件**
+
+将源码映射文件和已设置的补丁 ID 传给 `upload_patch.sh`。
+
+```sh
+./node_modules/@measuresh/react-native/scripts/upload_patch.sh \
+  --api_key "your-api-key" \
+  --api_url "https://your-measure-url" \
+  --path_to_sourcemap "./path/to/main.jsbundle.map" \
+  --patch_id "your-patch-uuid" \
+  --patch_version "v1.2.3-hotfix"
+```
+
+## Flutter [#flutter]
+
+Flutter 通过 [Shorebird](https://shorebird.dev) 发布热更新。对 Shorebird 补丁的符号化支持即将推出。

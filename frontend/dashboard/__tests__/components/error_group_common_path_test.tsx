@@ -1,4 +1,5 @@
 import ErrorGroupCommonPath from "@/app/components/error_group_common_path";
+import { LocaleProvider } from "@/app/i18n/provider";
 import "@testing-library/jest-dom";
 import { fireEvent, render, screen } from "@testing-library/react";
 
@@ -166,10 +167,40 @@ describe("ErrorGroupCommonPath", () => {
 
     expect(screen.getByText("High step")).toBeInTheDocument();
     expect(screen.queryByText("Low step")).not.toBeInTheDocument();
-    // Threshold count summary: 1 of 2 steps
-    expect(screen.getByText(/1 of\s+2 steps/)).toBeInTheDocument();
     expect(
-      screen.getByText(/Analyzed from latest\s+100 sessions/),
+      screen.getByText("Analyzed from latest 100 sessions | 1 of 2 steps"),
+    ).toBeInTheDocument();
+  });
+
+  it("reports the total and visible steps separately in Chinese as the threshold changes", () => {
+    mockUseErrorGroupCommonPathQuery.mockReturnValue({
+      data: {
+        sessions_analyzed: 50,
+        steps: Array.from({ length: 17 }, (_, i) => ({
+          description: `Step ${i}`,
+          thread_name: "Launch",
+          confidence_pct: i < 3 ? 90 : 50,
+        })),
+      },
+      status: "success",
+      error: null,
+    });
+    render(
+      <LocaleProvider initialLocale="zh-CN">
+        <ErrorGroupCommonPath appId="app-1" groupId="g1" />
+      </LocaleProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "分析共同路径" }));
+    expect(
+      screen.getByText("已分析最近 50 个会话，共 17 步，当前显示 3 步"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getAllByText("线程：Launch，此步骤出现在 90% 的已分析会话中"),
+    ).toHaveLength(3);
+
+    fireEvent.change(screen.getByRole("slider"), { target: { value: "50" } });
+    expect(
+      screen.getByText("已分析最近 50 个会话，共 17 步，当前显示 17 步"),
     ).toBeInTheDocument();
   });
 

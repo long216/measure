@@ -1,5 +1,8 @@
 "use client";
 
+import { DateTime } from "luxon";
+import type { Translate } from "@/app/i18n/translate";
+import { useLocale, useTranslate, Message } from "@/app/i18n/provider";
 import { Button } from "@/app/components/button";
 import { buttonVariants } from "@/app/components/button_variants";
 import EmptyState from "@/app/components/empty_state";
@@ -54,45 +57,61 @@ type AppMonthlyUsage = {
 
 // Renders the "Data" line on the current plan card entirely from BillingInfo,
 // so the caller needs no plan-specific constants.
-function formatDataLine(billingInfo: {
-  bytes_used?: number;
-  bytes_granted?: number;
-  bytes_unlimited?: boolean;
-  bytes_overage_allowed?: boolean;
-}): string {
+function formatDataLine(
+  tr: Translate,
+  billingInfo: {
+    bytes_used?: number;
+    bytes_granted?: number;
+    bytes_unlimited?: boolean;
+    bytes_overage_allowed?: boolean;
+  },
+): string {
   if (billingInfo?.bytes_unlimited) {
-    return "Unlimited";
+    return tr("Unlimited");
   }
   const used = billingInfo?.bytes_used ?? 0;
   const granted = billingInfo?.bytes_granted ?? 0;
-  const base = `${formatBytesSI(used)} of ${formatBytesSI(granted)} used`;
+  const base = tr(
+    "{0} of {1} used",
+    formatBytesSI(used),
+    formatBytesSI(granted),
+  );
   if (billingInfo?.bytes_overage_allowed && used > granted) {
-    return `${base}, ${formatBytesSI(used - granted)} overage`;
+    return tr("{0}, {1} overage", base, formatBytesSI(used - granted));
   }
   return base;
 }
 
 // Mirrors formatDataLine for the "Token credits" line. The caller renders the
 // line only once credits have been used, so a zero total never reaches here.
-function formatTokenCreditsLine(billingInfo: {
-  token_credits_used?: number;
-  token_credits_granted?: number;
-  token_credits_unlimited?: boolean;
-  token_credits_overage_allowed?: boolean;
-}): string {
+function formatTokenCreditsLine(
+  tr: Translate,
+  billingInfo: {
+    token_credits_used?: number;
+    token_credits_granted?: number;
+    token_credits_unlimited?: boolean;
+    token_credits_overage_allowed?: boolean;
+  },
+): string {
   if (billingInfo?.token_credits_unlimited) {
-    return "Unlimited";
+    return tr("Unlimited");
   }
   const used = billingInfo?.token_credits_used ?? 0;
   const granted = billingInfo?.token_credits_granted ?? 0;
   if (granted <= 0) {
-    return `${numberToKMB(used)} used`;
+    return tr("{0} used", numberToKMB(used));
   }
-  const base = `${numberToKMB(used)} of ${numberToKMB(granted)} used`;
+  const base = tr("{0} of {1} used", numberToKMB(used), numberToKMB(granted));
   if (billingInfo?.token_credits_overage_allowed && used > granted) {
-    return `${base}, ${numberToKMB(used - granted)} overage`;
+    return tr("{0}, {1} overage", base, numberToKMB(used - granted));
   }
   return base;
+}
+
+// Billing keys are English "MMM yyyy" values, including in Chinese mode.
+function formatUsageMonth(value: string) {
+  const month = DateTime.fromFormat(value, "MMM yyyy", { locale: "en" });
+  return month.isValid ? month.toFormat("yyyy年M月") : value;
 }
 
 function parseMonths(data: any[]): string[] {
@@ -125,6 +144,9 @@ function parseUsageForMonth(usage: any[], month: string): AppMonthlyUsage[] {
 }
 
 export default function Usage(props: { params: Promise<{ teamId: string }> }) {
+  const tr = useTranslate();
+  const locale = useLocale();
+
   const params = use(props.params);
   const showBilling = isBillingEnabled() && !isSandboxTeamId(params.teamId);
   const { resolvedTheme } = useTheme();
@@ -193,11 +215,16 @@ export default function Usage(props: { params: Promise<{ teamId: string }> }) {
       const canceled = searchParams.get("canceled");
 
       if (success === "true") {
-        toastPositive("Successfully upgraded to Pro! Your plan is now active.");
+        toastPositive(
+          tr("Successfully upgraded to Pro! Your plan is now active."),
+        );
         setAwaitingProConfirmation(true);
         window.history.replaceState({}, "", window.location.pathname);
       } else if (canceled === "true") {
-        toastNegative("Checkout canceled", "You can try again anytime.");
+        toastNegative(
+          tr("Checkout canceled"),
+          tr("You can try again anytime."),
+        );
         window.history.replaceState({}, "", window.location.pathname);
       }
     }, 100);
@@ -240,18 +267,26 @@ export default function Usage(props: { params: Promise<{ teamId: string }> }) {
         onSuccess: (data) => {
           if (data?.already_upgraded) {
             toastPositive(
-              "Your Pro plan is now active! A previous subscription was found and applied.",
+              tr(
+                "Your Pro plan is now active! A previous subscription was found and applied.",
+              ),
             );
             setIsUpgrading(false);
           } else if (data?.checkout_url) {
             navigateTo(data.checkout_url);
           } else {
-            toastNegative("Failed to start checkout", "Please try again.");
+            toastNegative(
+              tr("Failed to start checkout"),
+              tr("Please try again."),
+            );
             setIsUpgrading(false);
           }
         },
         onError: () => {
-          toastNegative("Failed to start checkout", "Please try again.");
+          toastNegative(
+            tr("Failed to start checkout"),
+            tr("Please try again."),
+          );
           setIsUpgrading(false);
         },
       },
@@ -266,12 +301,17 @@ export default function Usage(props: { params: Promise<{ teamId: string }> }) {
       {
         onSuccess: () => {
           toastPositive(
-            "Cancellation scheduled. Pro stays active until the end of the current billing cycle.",
+            tr(
+              "Cancellation scheduled. Pro stays active until the end of the current billing cycle.",
+            ),
           );
           setIsDowngrading(false);
         },
         onError: () => {
-          toastNegative("Failed to schedule cancellation", "Please try again.");
+          toastNegative(
+            tr("Failed to schedule cancellation"),
+            tr("Please try again."),
+          );
           setIsDowngrading(false);
         },
       },
@@ -286,12 +326,15 @@ export default function Usage(props: { params: Promise<{ teamId: string }> }) {
       {
         onSuccess: () => {
           toastPositive(
-            "Cancellation undone. Your Pro plan continues as normal.",
+            tr("Cancellation undone. Your Pro plan continues as normal."),
           );
           setIsUndoingDowngrade(false);
         },
         onError: () => {
-          toastNegative("Failed to undo cancellation", "Please try again.");
+          toastNegative(
+            tr("Failed to undo cancellation"),
+            tr("Please try again."),
+          );
           setIsUndoingDowngrade(false);
         },
       },
@@ -306,7 +349,7 @@ export default function Usage(props: { params: Promise<{ teamId: string }> }) {
     if (result.redirect) {
       navigateTo(result.redirect);
     } else {
-      toastNegative("Failed to open billing portal", result.error);
+      toastNegative(tr("Failed to open billing portal"), result.error);
       setIsLoadingPortal(false);
     }
   };
@@ -341,14 +384,14 @@ export default function Usage(props: { params: Promise<{ teamId: string }> }) {
       {/* Error states */}
       {usageIsError && (
         <p className="font-body text-sm">
-          Error fetching usage data, please refresh page to try again
+          {tr("Error fetching usage data, please refresh page to try again")}
         </p>
       )}
       {usageHasNoData && (
         <EmptyState
           icon={ChartPie}
-          title="No usage found"
-          description="Usage shows up here once your apps send events"
+          title={tr("No usage found")}
+          description={tr("Usage shows up here once your apps send events")}
           className={chartHeight}
         />
       )}
@@ -368,9 +411,16 @@ export default function Usage(props: { params: Promise<{ teamId: string }> }) {
       {usageIsSuccess && (
         <div className="flex flex-col items-start w-full">
           <DropdownSelect
-            title="Month"
+            title={tr("Month")}
             type={DropdownSelectType.SingleString}
-            items={months}
+            items={
+              locale === "en"
+                ? months
+                : months.map((value) => ({
+                    value,
+                    label: formatUsageMonth(value),
+                  }))
+            }
             initialSelected={effectiveMonth!}
             onChangeSelected={(item) => setSelectedMonth(item as string)}
           />
@@ -378,8 +428,8 @@ export default function Usage(props: { params: Promise<{ teamId: string }> }) {
           {monthHasNoUsage && (
             <EmptyState
               icon={ChartPie}
-              title="No usage found"
-              description="Try a different month"
+              title={tr("No usage found")}
+              description={tr("Try a different month")}
               className={chartHeight}
             />
           )}
@@ -425,17 +475,17 @@ export default function Usage(props: { params: Promise<{ teamId: string }> }) {
                         </p>
                         <div className="py-0.5" />
                         <p className="text-xs">
-                          Sessions: {numberToKMB(value)}
+                          {tr("Sessions:")} {numberToKMB(value)}
                         </p>
                         <p className="text-xs">
-                          Events:{" "}
+                          {tr("Events:")}{" "}
                           {numberToKMB(
                             selectedMonthUsage?.find((i) => i.id === id)!
                               .events!,
                           )}
                         </p>
                         <p className="text-xs">
-                          Spans:{" "}
+                          {tr("Spans:")}{" "}
                           {numberToKMB(
                             selectedMonthUsage?.find((i) => i.id === id)!.spans,
                           )}
@@ -450,13 +500,13 @@ export default function Usage(props: { params: Promise<{ teamId: string }> }) {
                   this box aligned with the pie's center. */}
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 pointer-events-none font-display font-semibold text-center">
                 <p className="text-base md:text-2xl">
-                  Sessions: {numberToKMB(totals.sessions)}
+                  {tr("Sessions:")} {numberToKMB(totals.sessions)}
                 </p>
                 <p className="text-xs md:text-sm">
-                  Events: {numberToKMB(totals.events)}
+                  {tr("Events:")} {numberToKMB(totals.events)}
                 </p>
                 <p className="text-xs md:text-sm">
-                  Spans: {numberToKMB(totals.spans)}
+                  {tr("Spans:")} {numberToKMB(totals.spans)}
                 </p>
               </div>
             </div>
@@ -484,13 +534,17 @@ export default function Usage(props: { params: Promise<{ teamId: string }> }) {
       {showBilling && (
         <div className="flex flex-col items-start py-4 w-full">
           <div className="py-4" />
-          <p className="font-display text-3xl max-w-6xl text-center">Billing</p>
+          <p className="font-display text-3xl max-w-6xl text-center">
+            {tr("Billing")}
+          </p>
           <div className="py-2" />
 
           {/* Error states */}
           {billingInfoStatus === "error" && (
             <p className="font-body text-sm">
-              Error fetching billing data, please refresh page to try again
+              {tr(
+                "Error fetching billing data, please refresh page to try again",
+              )}
             </p>
           )}
 
@@ -531,30 +585,30 @@ export default function Usage(props: { params: Promise<{ teamId: string }> }) {
                 {billingInfo?.plan === "free" && (
                   <section className="w-full md:w-1/2 flex flex-col rounded-2xl border-2 border-border bg-card text-card-foreground p-8">
                     <div className="flex items-center justify-between gap-4">
-                      <h2 className="font-display text-2xl">Free</h2>
+                      <h2 className="font-display text-2xl">{tr("Free")}</h2>
                       {showCurrentPlanBadge()}
                     </div>
                     <p className="mt-6 flex items-baseline gap-2 font-display">
                       <span className="text-6xl">$0</span>{" "}
                       <span className="text-lg text-muted-foreground">
-                        per month
+                        {tr("per month")}
                       </span>
                     </p>
                     <p className="mt-2 font-body text-muted-foreground">
-                      {FREE_GB} GB of data
+                      {FREE_GB} {tr("GB of data")}
                     </p>
                     <ul className="mt-8 pt-8 border-t border-border space-y-3 font-body">
                       <li>
-                        Data:{" "}
+                        {tr("Data:")}{" "}
                         <span className="font-semibold">
-                          {formatDataLine(billingInfo)}
+                          {formatDataLine(tr, billingInfo)}
                         </span>
                       </li>
                       {(billingInfo?.token_credits_used ?? 0) > 0 && (
                         <li>
-                          Token credits:{" "}
+                          {tr("Token credits:")}{" "}
                           <span className="font-semibold">
-                            {formatTokenCreditsLine(billingInfo)}
+                            {formatTokenCreditsLine(tr, billingInfo)}
                           </span>
                         </li>
                       )}
@@ -570,7 +624,7 @@ export default function Usage(props: { params: Promise<{ teamId: string }> }) {
                     className={`${billingInfo?.plan === "pro" ? "w-full" : "w-full md:w-1/2"} flex flex-col rounded-2xl border-2 border-primary bg-card text-card-foreground p-8`}
                   >
                     <div className="flex items-center justify-between gap-4">
-                      <h2 className="font-display text-2xl">Pro</h2>
+                      <h2 className="font-display text-2xl">{tr("Pro")}</h2>
                       {billingInfo?.plan === "pro" && showCurrentPlanBadge()}
                     </div>
                     <p className="mt-6 flex items-baseline gap-2 font-display">
@@ -578,22 +632,25 @@ export default function Usage(props: { params: Promise<{ teamId: string }> }) {
                         ${MINIMUM_PRICE_AFTER_FREE_TIER}
                       </span>{" "}
                       <span className="text-lg text-muted-foreground">
-                        per month
+                        {tr("per month")}
                       </span>
                     </p>
                     <p className="mt-2 font-body text-muted-foreground">
-                      {INCLUDED_PRO_GB} GB of data, then $
-                      {PRICE_PER_GB_MONTH.toFixed(2)} per GB
+                      {INCLUDED_PRO_GB} {tr("GB of data, then $")}
+                      {PRICE_PER_GB_MONTH.toFixed(2)} {tr("per GB")}
                     </p>
                     {billingInfo?.plan !== "pro" && (
                       <ul className="mt-8 pt-8 border-t border-border space-y-3 font-body">
                         <PlanFeature>
-                          {PRO_RETENTION_DAYS} days retention
+                          {PRO_RETENTION_DAYS} {tr("days retention")}
                         </PlanFeature>
-                        <PlanFeature>MCP server and Measure Agent</PlanFeature>
                         <PlanFeature>
-                          Agent usage at provider token rates + a percentage
-                          markup for compute
+                          {tr("MCP server and Measure Agent")}
+                        </PlanFeature>
+                        <PlanFeature>
+                          {tr(
+                            "Agent usage at provider token rates + a percentage markup for compute",
+                          )}
                         </PlanFeature>
                       </ul>
                     )}
@@ -602,44 +659,44 @@ export default function Usage(props: { params: Promise<{ teamId: string }> }) {
                       billingInfo.status && (
                         <ul className="mt-8 pt-8 border-t border-border space-y-3 font-body">
                           <li>
-                            Status:{" "}
+                            {tr("Status:")}{" "}
                             <span className="font-semibold capitalize">
                               {billingInfo.status}
                             </span>
                           </li>
                           <li>
-                            Current billing cycle:{" "}
+                            {tr("Current billing cycle:")}{" "}
                             <span className="font-semibold">
                               {new Date(
                                 billingInfo.current_period_start * 1000,
-                              ).toLocaleDateString()}{" "}
+                              ).toLocaleDateString(locale)}{" "}
                               –{" "}
                               {new Date(
                                 billingInfo.current_period_end * 1000,
-                              ).toLocaleDateString()}
+                              ).toLocaleDateString(locale)}
                             </span>
                           </li>
                           {!cancellationScheduled && (
                             <li>
-                              Next invoice:{" "}
+                              {tr("Next invoice:")}{" "}
                               <span className="font-semibold">
                                 {new Date(
                                   billingInfo.current_period_end * 1000,
-                                ).toLocaleDateString()}
+                                ).toLocaleDateString(locale)}
                               </span>
                             </li>
                           )}
                           <li>
-                            Data:{" "}
+                            {tr("Data:")}{" "}
                             <span className="font-semibold">
-                              {formatDataLine(billingInfo)}
+                              {formatDataLine(tr, billingInfo)}
                             </span>
                           </li>
                           {(billingInfo?.token_credits_used ?? 0) > 0 && (
                             <li>
-                              Token credits:{" "}
+                              {tr("Token credits:")}{" "}
                               <span className="font-semibold">
-                                {formatTokenCreditsLine(billingInfo)}
+                                {formatTokenCreditsLine(tr, billingInfo)}
                               </span>
                             </li>
                           )}
@@ -652,7 +709,9 @@ export default function Usage(props: { params: Promise<{ teamId: string }> }) {
                           onClick={onUpgrade}
                           disabled={!currentUserCanChangePlan || isUpgrading}
                         >
-                          {isUpgrading ? "Redirecting..." : "Upgrade to Pro"}
+                          {isUpgrading
+                            ? tr("Redirecting...")
+                            : tr("Upgrade to Pro")}
                         </Button>
                       )}
                       {billingInfo?.plan === "pro" && (
@@ -669,8 +728,8 @@ export default function Usage(props: { params: Promise<{ teamId: string }> }) {
                             }
                           >
                             {isLoadingPortal
-                              ? "Redirecting..."
-                              : "Manage Billing"}
+                              ? tr("Redirecting...")
+                              : tr("Manage Billing")}
                           </Button>
                           {cancellationScheduled ? (
                             <Button
@@ -684,8 +743,8 @@ export default function Usage(props: { params: Promise<{ teamId: string }> }) {
                               }
                             >
                               {isUndoingDowngrade
-                                ? "Undoing..."
-                                : "Undo Cancellation"}
+                                ? tr("Undoing...")
+                                : tr("Undo Cancellation")}
                             </Button>
                           ) : (
                             <Button
@@ -701,17 +760,17 @@ export default function Usage(props: { params: Promise<{ teamId: string }> }) {
                               }
                             >
                               {isDowngrading
-                                ? "Scheduling..."
-                                : "Downgrade to Free"}
+                                ? tr("Scheduling...")
+                                : tr("Downgrade to Free")}
                             </Button>
                           )}
                           {cancellationScheduled &&
                             billingInfo.current_period_end && (
                               <p className="font-body text-sm text-muted-foreground pt-2">
-                                Cancellation scheduled for{" "}
+                                {tr("Cancellation scheduled for")}{" "}
                                 {new Date(
                                   billingInfo.current_period_end * 1000,
-                                ).toLocaleDateString()}
+                                ).toLocaleDateString(locale)}
                               </p>
                             )}
                         </div>
@@ -726,44 +785,46 @@ export default function Usage(props: { params: Promise<{ teamId: string }> }) {
                 {billingInfo?.plan === "enterprise" && (
                   <section className="w-full flex flex-col rounded-2xl border-2 border-primary bg-card text-card-foreground p-8">
                     <div className="flex items-center justify-between gap-4">
-                      <h2 className="font-display text-2xl">Enterprise</h2>
+                      <h2 className="font-display text-2xl">
+                        {tr("Enterprise")}
+                      </h2>
                       {showCurrentPlanBadge()}
                     </div>
                     <ul className="mt-8 pt-8 border-t border-border space-y-3 font-body">
                       <li>
-                        Data:{" "}
+                        {tr("Data:")}{" "}
                         <span className="font-semibold">
-                          {formatDataLine(billingInfo)}
+                          {formatDataLine(tr, billingInfo)}
                         </span>
                       </li>
                       {(billingInfo?.token_credits_used ?? 0) > 0 ? (
                         <li>
-                          Token credits:{" "}
+                          {tr("Token credits:")}{" "}
                           <span className="font-semibold">
-                            {formatTokenCreditsLine(billingInfo)}
+                            {formatTokenCreditsLine(tr, billingInfo)}
                           </span>
                         </li>
                       ) : null}
                       {billingInfo?.retention_days ? (
                         <li>
-                          Retention:{" "}
+                          {tr("Retention:")}{" "}
                           <span className="font-semibold">
-                            {billingInfo.retention_days} days
+                            {billingInfo.retention_days} {tr("days")}
                           </span>
                         </li>
                       ) : null}
                       {billingInfo?.current_period_start &&
                       billingInfo?.current_period_end ? (
                         <li>
-                          Plan period:{" "}
+                          {tr("Plan period:")}{" "}
                           <span className="font-semibold">
                             {new Date(
                               billingInfo.current_period_start * 1000,
-                            ).toLocaleDateString()}{" "}
+                            ).toLocaleDateString(locale)}{" "}
                             –{" "}
                             {new Date(
                               billingInfo.current_period_end * 1000,
-                            ).toLocaleDateString()}
+                            ).toLocaleDateString(locale)}
                           </span>
                         </li>
                       ) : null}
@@ -775,7 +836,9 @@ export default function Usage(props: { params: Promise<{ teamId: string }> }) {
                         onClick={onManageBilling}
                         disabled={!currentUserCanChangePlan || isLoadingPortal}
                       >
-                        {isLoadingPortal ? "Redirecting..." : "Manage Billing"}
+                        {isLoadingPortal
+                          ? tr("Redirecting...")
+                          : tr("Manage Billing")}
                       </Button>
                     </div>
                   </section>
@@ -786,14 +849,14 @@ export default function Usage(props: { params: Promise<{ teamId: string }> }) {
                 <p
                   className={`text-sm text-card-foreground font-body mt-8 p-4 w-full text-center`}
                 >
-                  Have large data volumes or need custom retention?{" "}
+                  {tr("Have large data volumes or need custom retention?")}{" "}
                   <Link
                     href="mailto:hello@measure.sh"
                     className={underlineLinkStyle}
                   >
-                    Contact us
+                    {tr("Contact us")}
                   </Link>{" "}
-                  for personalised plans.
+                  {tr("for personalised plans.")}
                 </p>
               )}
             </div>
@@ -805,24 +868,32 @@ export default function Usage(props: { params: Promise<{ teamId: string }> }) {
         body={
           <div className="font-body">
             <p>
-              Are you sure you want to downgrade to the{" "}
-              <span className="font-display font-bold">Free</span> plan?
+              {tr("Are you sure you want to downgrade to the")}{" "}
+              <span className="font-display font-bold">{tr("Free")}</span>{" "}
+              {tr("plan?")}
             </p>
             <ul className="list-disc list-inside pt-2 text-sm">
               <li>
-                Pro stays active until the end of the current billing cycle
+                {tr(
+                  "Pro stays active until the end of the current billing cycle",
+                )}
               </li>
-              <li>At cycle end, you&apos;ll be moved to the Free plan</li>
-              <li>App retention will be reset to {FREE_RETENTION_DAYS} days</li>
-              <li>Data will be limited to {FREE_GB} GB per month</li>
-              <li>You will lose access to Measure Agent</li>
-              <li>You can undo this anytime before the cycle ends</li>
+              <li>{tr("At cycle end, you'll be moved to the Free plan")}</li>
+              <li>
+                {tr("App retention will be reset to")} {FREE_RETENTION_DAYS}{" "}
+                {tr("days")}
+              </li>
+              <li>
+                {tr("Data will be limited to")} {FREE_GB} {tr("GB per month")}
+              </li>
+              <li>{tr("You will lose access to Measure Agent")}</li>
+              <li>{tr("You can undo this anytime before the cycle ends")}</li>
             </ul>
           </div>
         }
         open={downgradeConfirmationDialogOpen}
-        affirmativeText="Yes, schedule cancellation"
-        cancelText="Cancel"
+        affirmativeText={tr("Yes, schedule cancellation")}
+        cancelText={tr("Cancel")}
         onAffirmativeAction={() => {
           setDowngradeConfirmationDialogOpen(false);
           onDowngrade();
@@ -836,7 +907,7 @@ export default function Usage(props: { params: Promise<{ teamId: string }> }) {
 function showCurrentPlanBadge() {
   return (
     <div className="bg-primary text-primary-foreground text-xs font-display px-2 py-1 rounded">
-      Current Plan
+      <Message id={"Current Plan"} />
     </div>
   );
 }

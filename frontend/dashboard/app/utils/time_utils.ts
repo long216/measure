@@ -1,3 +1,4 @@
+import type { Locale } from "@/app/i18n/locale";
 import { DateTime } from "luxon";
 
 export function getTimeZoneForServer(): string {
@@ -51,7 +52,10 @@ export function formatMillisToHumanReadable(millis: number) {
   return parts.join(" ");
 }
 
-export function formatDateToHumanReadableDateTime(timestamp: string): string {
+export function formatDateToHumanReadableDateTime(
+  timestamp: string,
+  locale: Locale = "en",
+): string {
   const utcDateTime = DateTime.fromISO(timestamp);
 
   if (!utcDateTime.isValid) {
@@ -60,10 +64,15 @@ export function formatDateToHumanReadableDateTime(timestamp: string): string {
 
   const localDateTime = utcDateTime.toLocal();
 
-  return localDateTime.toFormat("d MMM, yyyy, h:mm:ss a");
+  return localDateTime.toFormat(
+    locale === "zh-CN" ? "yyyy年M月d日 HH:mm:ss" : "d MMM, yyyy, h:mm:ss a",
+  );
 }
 
-export function formatDateToHumanReadableDate(timestamp: string): string {
+export function formatDateToHumanReadableDate(
+  timestamp: string,
+  locale: Locale = "en",
+): string {
   const utcDateTime = DateTime.fromISO(timestamp);
 
   if (!utcDateTime.isValid) {
@@ -72,10 +81,15 @@ export function formatDateToHumanReadableDate(timestamp: string): string {
 
   const localDateTime = utcDateTime.toLocal();
 
-  return localDateTime.toFormat("d MMM, yyyy");
+  return localDateTime.toFormat(
+    locale === "zh-CN" ? "yyyy年M月d日" : "d MMM, yyyy",
+  );
 }
 
-export function formatDateToHumanReadableTime(timestamp: string): string {
+export function formatDateToHumanReadableTime(
+  timestamp: string,
+  locale: Locale = "en",
+): string {
   const utcDateTime = DateTime.fromISO(timestamp);
 
   if (!utcDateTime.isValid) {
@@ -84,7 +98,7 @@ export function formatDateToHumanReadableTime(timestamp: string): string {
 
   const localDateTime = utcDateTime.toLocal();
 
-  return localDateTime.toFormat("h:mm:ss a");
+  return localDateTime.toFormat(locale === "zh-CN" ? "HH:mm:ss" : "h:mm:ss a");
 }
 
 export function formatTimestampToChartFormat(timestamp: string): string {
@@ -101,6 +115,7 @@ export function formatTimestampToChartFormat(timestamp: string): string {
 
 export function formatChartFormatTimestampToHumanReadable(
   timestamp: string,
+  locale: Locale = "en",
 ): string {
   const localDateTime = DateTime.fromFormat(
     timestamp,
@@ -111,6 +126,10 @@ export function formatChartFormatTimestampToHumanReadable(
     throw localDateTime.invalidReason;
   }
 
+  if (locale === "zh-CN")
+    return localDateTime
+      .setLocale(locale)
+      .toFormat("yyyy年M月d日 ccc HH:mm:ss.SSS");
   const dayOfWeek = localDateTime.weekdayShort;
   const month = localDateTime.monthShort;
   const year = localDateTime.year;
@@ -221,13 +240,17 @@ export function getPlotTimeGroupNivoConfig(
 // Ticks fall on round times, so each label shows only what changes at its
 // tick: the month for month-grouped ranges, otherwise the date at midnight and
 // the time within a day.
-export function formatTimeTick(value: Date, plotTimeGroup: PlotTimeGroup) {
+export function formatTimeTick(
+  value: Date,
+  plotTimeGroup: PlotTimeGroup,
+  locale: Locale = "en",
+) {
   const date = DateTime.fromJSDate(value);
   if (plotTimeGroup === "months") {
-    return date.toFormat("MMM yyyy");
+    return date.toFormat(locale === "zh-CN" ? "yyyy年M月" : "MMM yyyy");
   }
   if (date.hour === 0 && date.minute === 0) {
-    return date.toFormat("MMM dd");
+    return date.toFormat(locale === "zh-CN" ? "M月d日" : "MMM dd");
   }
   return date.toFormat("HH:mm");
 }
@@ -235,6 +258,7 @@ export function formatTimeTick(value: Date, plotTimeGroup: PlotTimeGroup) {
 export function formatPlotTooltipDate(
   value: string,
   plotTimeGroup: PlotTimeGroup,
+  locale: Locale = "en",
 ): string {
   const dt = DateTime.fromISO(value);
 
@@ -245,11 +269,13 @@ export function formatPlotTooltipDate(
   switch (plotTimeGroup) {
     case "minutes":
     case "hours":
-      return dt.toFormat("d MMM, yyyy, h:mm a");
+      return dt.toFormat(
+        locale === "zh-CN" ? "yyyy年M月d日 HH:mm" : "d MMM, yyyy, h:mm a",
+      );
     case "months":
-      return dt.toFormat("MMM, yyyy");
+      return dt.toFormat(locale === "zh-CN" ? "yyyy年M月" : "MMM, yyyy");
     case "days":
     default:
-      return dt.toFormat("d MMM, yyyy");
+      return dt.toFormat(locale === "zh-CN" ? "yyyy年M月d日" : "d MMM, yyyy");
   }
 }

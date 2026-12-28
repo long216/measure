@@ -8,6 +8,7 @@
     "build": "node ./scripts/extract_sdk_versions.js && node ./scripts/generate_api_docs.mjs && node ./scripts/generate_sitemap.js && next build",
     "start": "next start",
     "lint": "eslint .",
+    "i18n:check": "node scripts/check_ui_i18n.mjs --review && node scripts/check_docs_i18n.mjs",
     "format": "prettier --write \"**/*.{ts,tsx,js,jsx,mjs,cjs}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,mjs,cjs}\"",
     "generate:sitemap": "node ./scripts/generate_sitemap.js",

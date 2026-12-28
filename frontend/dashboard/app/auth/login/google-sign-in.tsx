@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import { encodeOAuthState } from "@/app/auth/oauth";
 import { Button } from "@/app/components/button";
 import { navigateTo } from "@/app/utils/navigation";
@@ -8,6 +9,8 @@ import Image from "next/image";
 const googleClientID = process.env.NEXT_PUBLIC_OAUTH_GOOGLE_KEY;
 
 export default function GoogleSignIn() {
+  const tr = useTranslate();
+
   const doGoogleLogin = async () => {
     const { origin } = new URL(window.location.href);
     const state = encodeOAuthState("");
@@ -41,9 +44,9 @@ export default function GoogleSignIn() {
         width={24}
         height={24}
         className="w-4 h-4"
-        alt={"Google logo"}
+        alt={tr("Google logo")}
       />
-      <span> Sign in with Google</span>
+      <span> {tr("Sign in with Google")}</span>
     </Button>
   );
 }

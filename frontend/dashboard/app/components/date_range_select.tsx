@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import { DateTime, type DurationLikeObject } from "luxon";
 import DropdownSelect, { DropdownSelectType } from "./dropdown_select";
 import { cn } from "../utils/shadcn_utils";
@@ -124,12 +125,15 @@ export default function DateRangeSelect({
   onChange: (selection: DateSelection) => void;
   className?: string;
 }) {
+  const tr = useTranslate();
+
   const { dateRange, startDate, endDate } = selection;
 
   return (
     <div className={cn("flex flex-row items-center", className)}>
       <DropdownSelect
-        title="Date Range"
+        translateLabels
+        title={tr("Date Range")}
         type={DropdownSelectType.SingleString}
         items={Object.values(DateRange)}
         initialSelected={dateRange}
@@ -167,7 +171,7 @@ export default function DateRangeSelect({
             max={endDate}
             onChange={(start) => onChange({ ...selection, startDate: start })}
           />
-          <p className="font-display px-2">to</p>
+          <p className="font-display px-2">{tr("until")}</p>
           <CustomDateTimeInput
             timestamp={endDate}
             min={startDate}

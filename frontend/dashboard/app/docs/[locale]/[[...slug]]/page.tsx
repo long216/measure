@@ -1,6 +1,10 @@
 import JsonLd from "@/app/components/json_ld";
 import { openapi } from "@/app/utils/openapi_source";
-import { source } from "@/app/utils/docs_source";
+import {
+  docsParams,
+  docsRoute,
+  type DocsRouteParams,
+} from "@/app/utils/docs_source";
 import { breadcrumbJsonLd, techArticleJsonLd } from "@/app/utils/json_ld";
 import { pageMetadata } from "@/app/utils/metadata";
 import { getBreadcrumbItems } from "fumadocs-core/breadcrumb";
@@ -13,16 +17,17 @@ import {
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { OpenAPIPageProps_Preloaded } from "fumadocs-openapi/ui";
-import { ImproveDocsCta } from "../components/improve_docs_cta";
-import { OpenAPIPage } from "../components/openapi_page";
-import { LLMCopyButton, ViewOptions } from "../components/page_actions";
-import { getMDXComponents } from "../mdx_components";
+import { ImproveDocsCta } from "../../components/improve_docs_cta";
+import { OpenAPIPage } from "../../components/openapi_page";
+import { LLMCopyButton, ViewOptions } from "../../components/page_actions";
+import { getMDXComponents } from "../../mdx_components";
 
 interface PageParams {
-  params: Promise<{ slug?: string[] }>;
+  params: Promise<DocsRouteParams>;
 }
 
-type DocPage = NonNullable<ReturnType<typeof source.getPage>>;
+type DocRoute = ReturnType<typeof docsRoute>;
+type DocPage = NonNullable<DocRoute["page"]>;
 
 const GITHUB_BLOB =
   "https://github.com/measure-sh/measure/blob/main/frontend/dashboard";
@@ -44,7 +49,7 @@ function githubSourceUrl(page: DocPage) {
  * TechArticle plus, for pages below the docs root, a BreadcrumbList built
  * from the page tree.
  */
-function docsJsonLd(page: DocPage) {
+function docsJsonLd(page: DocPage, { docs, locale }: DocRoute) {
   const nodes: Record<string, unknown>[] = [
     techArticleJsonLd({
       headline: page.data.seoTitle ?? page.data.title,
@@ -56,8 +61,8 @@ function docsJsonLd(page: DocPage) {
   if (page.slugs.length > 0) {
     nodes.push(
       breadcrumbJsonLd([
-        { name: "Docs", url: "/docs" },
-        ...getBreadcrumbItems(page.url, source.pageTree, {
+        { name: locale === "en" ? "Docs" : "文档", url: "/docs" },
+        ...getBreadcrumbItems(page.url, docs.pageTree, {
           includePage: true,
         }),
       ]),
@@ -78,25 +83,29 @@ function docsJsonLd(page: DocPage) {
 type OpenAPIPageMdxProps = Omit<OpenAPIPageProps_Preloaded, "preloaded">;
 
 export default async function Page(props: PageParams) {
-  const params = await props.params;
-  const page = source.getPage(params.slug);
+  const route = docsRoute(await props.params);
+  const { page, locale, fallback } = route;
   if (!page) {
     notFound();
   }
 
   const MDX = page.data.body;
+  const markdownUrl = `${page.url}.md?locale=${locale}`;
 
   return (
     <DocsPage toc={page.data.toc} full={page.data.full}>
-      <JsonLd data={docsJsonLd(page)} />
+      <JsonLd data={docsJsonLd(page, route)} />
+      {fallback && (
+        <p role="status">这篇文档的中文译文尚未发布，暂时显示英文原文。</p>
+      )}
       <DocsTitle>{page.data.title}</DocsTitle>
       <DocsDescription className="mb-2">
         {page.data.description}
       </DocsDescription>
       <div className="flex flex-row flex-wrap items-center gap-2 border-b pb-6">
-        <LLMCopyButton markdownUrl={`${page.url}.md`} />
+        <LLMCopyButton markdownUrl={markdownUrl} />
         <ViewOptions
-          markdownUrl={`${page.url}.md`}
+          markdownUrl={markdownUrl}
           githubUrl={githubSourceUrl(page)}
         />
       </div>
@@ -122,12 +131,11 @@ export default async function Page(props: PageParams) {
 export const dynamicParams = false;
 
 export async function generateStaticParams() {
-  return source.generateParams();
+  return docsParams();
 }
 
 export async function generateMetadata(props: PageParams): Promise<Metadata> {
-  const params = await props.params;
-  const page = source.getPage(params.slug);
+  const { page, locale } = docsRoute(await props.params);
   if (!page) {
     notFound();
   }
@@ -136,8 +144,11 @@ export async function generateMetadata(props: PageParams): Promise<Metadata> {
   // visible page heading and sidebar label.
   const title = page.data.seoTitle ?? page.data.title;
 
-  return pageMetadata(
+  const metadata = pageMetadata(
     { title, description: page.data.description, path: page.url },
     { addMeasureSuffixToTitle: false },
   );
+  if (locale === "zh-CN" && metadata.openGraph)
+    metadata.openGraph.locale = "zh_CN";
+  return metadata;
 }

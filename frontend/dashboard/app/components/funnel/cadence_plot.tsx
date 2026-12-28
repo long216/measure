@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate, useLocale } from "@/app/i18n/provider";
 import { type LineCustomCanvasLayer, ResponsiveLineCanvas } from "@nivo/line";
 import { Clock } from "lucide-react";
 import { DateTime } from "luxon";
@@ -74,7 +75,8 @@ function hourKey(weekday: string | number, hour: number): string {
   return `${weekday}:${hour}`;
 }
 
-function hourLabel(hour: number): string {
+function hourLabel(hour: number, locale: string): string {
+  if (locale === "zh-CN") return String(hour % 24).padStart(2, "0") + ":00";
   return DateTime.fromObject({ hour: hour % 24 })
     .toFormat("ha")
     .toLowerCase();
@@ -95,6 +97,9 @@ function HourLines({
   controls: ReactNode;
   heightClassName: string;
 }) {
+  const tr = useTranslate();
+  const locale = useLocale();
+
   const canvasTheme = useChartCanvasTheme();
   const gridOpacity = useChartGridOpacity();
   const colors = useChartColors();
@@ -201,8 +206,9 @@ function HourLines({
     <div className="flex flex-col w-full">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
         <DropdownSelect
+          translateLabels
           type={DropdownSelectType.MultiString}
-          title="Select Days"
+          title={tr("Select Days")}
           items={WEEKDAYS.map((weekdayName, index) => ({
             value: weekdayName,
             label: weekdayName,
@@ -225,7 +231,7 @@ function HourLines({
       <div className={`relative w-full ${heightClassName} cursor-pointer`}>
         {series.length === 0 && (
           <p className="absolute inset-0 flex items-center justify-center text-sm text-muted-foreground pointer-events-none">
-            No days selected
+            {tr("No days selected")}
           </p>
         )}
         <PlotTooltipArea taps={tooltipTaps}>
@@ -249,8 +255,8 @@ function HourLines({
               tickSize: CHART_TICK_SIZE,
               tickPadding: CHART_TICK_PADDING,
               tickValues: LABELED_HOURS,
-              format: (value) => hourLabel(Number(value)),
-              legend: "Hour of Day",
+              format: (value) => hourLabel(Number(value), locale),
+              legend: tr("Hour of Day"),
               legendOffset: bottomMargin - CHART_TEXT_SIZE / 2,
               legendPosition: "middle",
             }}
@@ -259,7 +265,7 @@ function HourLines({
               tickPadding: CHART_TICK_PADDING,
               tickValues: CHART_VALUE_TICK_COUNT,
               format: (value) => `${value}%`,
-              legend: "Conversion",
+              legend: tr("Conversion"),
               legendOffset: -(leftMargin - CHART_TEXT_SIZE / 2),
               legendPosition: "middle",
             }}
@@ -281,20 +287,28 @@ function HourLines({
                 <div className="flex flex-row items-center px-4 py-3">
                   <PlotTooltipSwatch color={point.seriesColor} />
                   <span className="px-2">
-                    {point.seriesId} -{" "}
+                    {tr(String(point.seriesId))} -{" "}
                     {formatShare(point.data.converted, point.data.users)}
                   </span>
                 </div>
                 <Separator />
                 <div className="px-4 py-3 flex flex-col gap-2">
                   <p>
-                    Hour: {hourLabel(point.data.x)} to{" "}
-                    {hourLabel(point.data.x + 1)}
+                    {tr("Hour:")} {hourLabel(point.data.x, locale)}
+                    {tr(" to ")}
+                    {hourLabel(point.data.x + 1, locale)}
                   </p>
-                  <p>Users entered: {numberToKMB(point.data.users)}</p>
-                  <p>Users converted: {numberToKMB(point.data.converted)}</p>
+                  <p>
+                    {tr("Users entered:")} {numberToKMB(point.data.users)}
+                  </p>
+                  <p>
+                    {tr("Users converted:")} {numberToKMB(point.data.converted)}
+                  </p>
                   <p className="text-muted-foreground">
-                    Click to open last {point.seriesId} in Breakdown view
+                    {tr(
+                      "Click to open last {0} in Breakdown view",
+                      tr(String(point.seriesId)),
+                    )}
                   </p>
                 </div>
               </PlotTooltip>
@@ -322,6 +336,8 @@ export default function FunnelCadencePlot({
   // Uses the large-screen height at every width, matching FunnelTrendPlot.
   demo?: boolean;
 }) {
+  const tr = useTranslate();
+
   // The unselected weekdays live here because the lines unmount while a new span
   // or filter loads.
   const [unselectedWeekdays, setUnselectedWeekdays] = useState<Set<string>>(
@@ -348,7 +364,9 @@ export default function FunnelCadencePlot({
           <p className="text-lg font-display text-center p-4">
             {queryErrorMessage(
               error,
-              "Error fetching plot. Please refresh page or change filters to try again.",
+              tr(
+                "Error fetching plot. Please refresh page or change filters to try again.",
+              ),
             )}
           </p>
         </div>
@@ -356,8 +374,8 @@ export default function FunnelCadencePlot({
       {status === "success" && hours?.hours.length === 0 && (
         <EmptyState
           icon={Clock}
-          title="No users entered this funnel"
-          description="Try different filters"
+          title={tr("No users entered this funnel")}
+          description={tr("Try different filters")}
           className={plotHeight}
         />
       )}

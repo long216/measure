@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import { filterExprIssuesIn, queryErrorMessage } from "@/app/api/api_error";
 import type { Journey, JourneySelection } from "@/app/api/api_calls";
 import DropdownSelect, {
@@ -41,6 +42,8 @@ import {
 const EMPTY_JOURNEY: Journey = { nodes: [], links: [], sample_percent: 100 };
 
 export function JourneysDemo({ hideTitle = false }: { hideTitle?: boolean }) {
+  const tr = useTranslate();
+
   const [selection, setSelection] = useState<JourneySelection | null>(
     demoSelection,
   );
@@ -51,7 +54,7 @@ export function JourneysDemo({ hideTitle = false }: { hideTitle?: boolean }) {
   return (
     <div className="flex flex-col items-start w-full">
       <p className="font-display text-4xl max-w-6xl text-center">
-        {hideTitle ? "" : "User Journeys"}
+        {hideTitle ? "" : tr("User Journeys")}
       </p>
       {!hideTitle && <div className="py-4" />}
       <div className="w-full h-120 2xl:h-180">
@@ -87,6 +90,8 @@ export function JourneysDemo({ hideTitle = false }: { hideTitle?: boolean }) {
 }
 
 export default function JourneysOverview({ teamId }: { teamId: string }) {
+  const tr = useTranslate();
+
   const {
     value,
     apps,
@@ -220,7 +225,7 @@ export default function JourneysOverview({ teamId }: { teamId: string }) {
   const nodePicker = (
     <DropdownSelect
       type={DropdownSelectType.MultiString}
-      title="Select Nodes"
+      title={tr("Select Nodes")}
       items={selectable.map((node) => ({
         value: node.id,
         label: shortName(node.name),
@@ -244,7 +249,9 @@ export default function JourneysOverview({ teamId }: { teamId: string }) {
       <p className="p-4 text-lg font-display">
         {queryErrorMessage(
           journeyQuery.error,
-          "Error fetching journey. Please refresh page or change filters to try again.",
+          tr(
+            "Error fetching journey. Please refresh page or change filters to try again.",
+          ),
         )}
       </p>
     );
@@ -252,8 +259,8 @@ export default function JourneysOverview({ teamId }: { teamId: string }) {
     canvasPlaceholder = (
       <EmptyState
         icon={Waypoints}
-        title="No journeys found"
-        description="Try a wider time range or different filters"
+        title={tr("No journeys found")}
+        description={tr("Try a wider time range or different filters")}
         className="h-full border-none"
       />
     );
@@ -261,8 +268,8 @@ export default function JourneysOverview({ teamId }: { teamId: string }) {
     canvasPlaceholder = (
       <EmptyState
         icon={Waypoints}
-        title="No nodes shown"
-        description="Select the screens and custom events to show"
+        title={tr("No nodes shown")}
+        description={tr("Select the screens and custom events to show")}
         className="h-full border-none"
       />
     );
@@ -275,7 +282,7 @@ export default function JourneysOverview({ teamId }: { teamId: string }) {
       <FilterBar
         entity="journeys"
         teamId={teamId}
-        placeholder="Filter journeys…"
+        placeholder={tr("Filter journeys…")}
         value={value}
         apps={apps}
         keys={keys}
@@ -306,9 +313,11 @@ export default function JourneysOverview({ teamId }: { teamId: string }) {
               summary={[
                 <Pill
                   key="nodes"
-                  tooltip="The graph shows only selected screens and custom events in the journey. Use Select Nodes to adjust."
+                  tooltip={tr(
+                    "The graph shows only selected screens and custom events in the journey. Use Select Nodes to adjust.",
+                  )}
                 >
-                  {`${shownIds.length} of ${selectable.length} nodes`}
+                  {tr("{0} of {1} nodes", shownIds.length, selectable.length)}
                 </Pill>,
                 <SamplePercent
                   key="sample"

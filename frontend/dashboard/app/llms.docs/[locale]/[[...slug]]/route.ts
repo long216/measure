@@ -1,5 +1,9 @@
 import { renderPageMarkdown } from "@/app/utils/llms/page_markdown";
-import { source } from "@/app/utils/docs_source";
+import {
+  docsParams,
+  docsRoute,
+  type DocsRouteParams,
+} from "@/app/utils/docs_source";
 
 // Public URLs are the page URL with a .md suffix (/docs/foo.md).
 // The proxy rewrites them to this route, along with requests for /docs/*
@@ -11,10 +15,9 @@ export const dynamicParams = false;
 
 export async function GET(
   _req: Request,
-  { params }: { params: Promise<{ slug?: string[] }> },
+  { params }: { params: Promise<DocsRouteParams> },
 ) {
-  const { slug } = await params;
-  const page = source.getPage(slug);
+  const { page, fallback } = docsRoute(await params);
   if (!page) {
     return new Response("Not found\n", {
       status: 404,
@@ -22,15 +25,21 @@ export async function GET(
     });
   }
 
-  return new Response(await renderPageMarkdown(page), {
-    headers: {
-      "Content-Type": "text/markdown; charset=utf-8",
-      Vary: "Accept",
-      "Cache-Control": "public, max-age=300, s-maxage=600",
+  const text = await renderPageMarkdown(page);
+  return new Response(
+    fallback
+      ? "> 这篇文档的中文译文尚未发布，暂时显示英文原文。\n\n" + text
+      : text,
+    {
+      headers: {
+        "Content-Type": "text/markdown; charset=utf-8",
+        Vary: "Accept, Cookie",
+        "Cache-Control": "private, no-store",
+      },
     },
-  });
+  );
 }
 
 export function generateStaticParams() {
-  return source.generateParams();
+  return docsParams();
 }

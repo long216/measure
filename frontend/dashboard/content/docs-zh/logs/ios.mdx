@@ -1,0 +1,42 @@
+---
+title: "iOS"
+seoTitle: "在 iOS 上将 swift-log 日志转发到 Measure"
+description: "使用自定义 LogHandler 将 swift-log 记录转发到 Measure。"
+---
+
+在 iOS 上，Measure 无法自动采集日志。Apple 的统一日志系统（`os.Logger`、`os_log` 和 `NSLog`）将日志写入进程外的系统守护进程，没有公开的监听接口，因此 SDK 无法拦截这些调用。如果使用 [swift-log](https://github.com/apple/swift-log)，请注册一个 `LogHandler`，将每条记录转发给 Measure。在记录任何日志之前，执行一次以下初始化操作。
+
+```swift
+import Logging
+import Measure
+
+struct MeasureLogHandler: LogHandler {
+    var metadata = Logger.Metadata()
+    var logLevel: Logger.Level = .info
+
+    subscript(metadataKey key: String) -> Logger.Metadata.Value? {
+        get { metadata[key] }
+        set { metadata[key] = newValue }
+    }
+
+    func log(level: Logger.Level, message: Logger.Message, metadata: Logger.Metadata?,
+             source: String, file: String, function: String, line: UInt) {
+        Measure.log("\(message)", severity: level.measureSeverity)
+    }
+}
+
+private extension Logger.Level {
+    var measureSeverity: LogSeverity {
+        switch self {
+        case .trace, .debug: return .debug
+        case .info, .notice: return .info
+        case .warning: return .warning
+        case .error: return .error
+        case .critical: return .fatal
+        }
+    }
+}
+
+// Call once during startup, e.g. in your AppDelegate.
+LoggingSystem.bootstrap { _ in MeasureLogHandler() }
+```

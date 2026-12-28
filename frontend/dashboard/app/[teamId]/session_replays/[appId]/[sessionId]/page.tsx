@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import SessionReplay from "@/app/components/session_replay/player";
 import { Skeleton } from "@/app/components/skeleton";
 import { useSessionReplayQuery } from "@/app/query/hooks";
@@ -10,6 +11,8 @@ import { use, useEffect } from "react";
 export default function Session(props: {
   params: Promise<{ teamId: string; appId: string; sessionId: string }>;
 }) {
+  const tr = useTranslate();
+
   const params = use(props.params);
   const { data: session, status } = useSessionReplayQuery(
     params.appId,
@@ -73,7 +76,9 @@ export default function Session(props: {
 
       {status === "error" && (
         <p className="font-body text-sm">
-          Error fetching session replay, please refresh page to try again
+          {tr(
+            "Error fetching session replay, please refresh page to try again",
+          )}
         </p>
       )}
 

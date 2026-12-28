@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import type {
   Journey,
   JourneyNode,
@@ -14,7 +15,13 @@ import {
   PlotTooltipSwatch,
   useTooltipTaps,
 } from "../plot_tooltip";
-import { formatUsers, KIND_LABELS, shortName, useKindColours } from "./format";
+import {
+  formatUsers,
+  KIND_LABELS,
+  nodeName,
+  shortName,
+  useKindColours,
+} from "./format";
 import { extendSelection, highlightOf } from "./highlight";
 import {
   fit,
@@ -52,17 +59,18 @@ type Hover =
 type Drag = { startX: number; startY: number; view: View; dragged: boolean };
 
 function Gesture({ keys, action }: { keys: string[]; action: string }) {
+  const tr = useTranslate();
   return (
     <span className="flex items-center gap-1">
       {keys.map((key, i) => (
         <Fragment key={key}>
           {i > 0 && "+"}
           <kbd className="rounded border bg-muted px-1 font-body text-[0.65rem] leading-4 text-foreground">
-            {key}
+            {tr(key)}
           </kbd>
         </Fragment>
       ))}
-      {` ${action}`}
+      {` ${tr(action)}`}
     </span>
   );
 }
@@ -96,6 +104,8 @@ export default function JourneyGraph({
   // Shown in the footer before the gestures the graph supports.
   summary?: React.ReactNode[];
 }) {
+  const tr = useTranslate();
+
   const chartColor = useChartColor();
   const kindColours = useKindColours();
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -273,7 +283,7 @@ export default function JourneyGraph({
             variant="outline"
             size="icon"
             type="button"
-            aria-label="Clear selection"
+            aria-label={tr("Clear selection")}
             onClick={() => onSelect(null)}
           >
             <X className="h-4 w-4" />
@@ -285,7 +295,7 @@ export default function JourneyGraph({
             variant="outline"
             size="icon"
             type="button"
-            aria-label="Zoom in"
+            aria-label={tr("Zoom in")}
             onClick={() => zoomAt(size.width / 2, size.height / 2, 1.25)}
           >
             <ZoomIn className="h-4 w-4" />
@@ -294,7 +304,7 @@ export default function JourneyGraph({
             variant="outline"
             size="icon"
             type="button"
-            aria-label="Zoom out"
+            aria-label={tr("Zoom out")}
             onClick={() => zoomAt(size.width / 2, size.height / 2, 0.8)}
           >
             <ZoomOut className="h-4 w-4" />
@@ -303,7 +313,7 @@ export default function JourneyGraph({
             variant="outline"
             size="icon"
             type="button"
-            aria-label="Fit to view"
+            aria-label={tr("Fit to view")}
             onClick={() => setMoved(null)}
           >
             <Maximize className="h-4 w-4" />
@@ -444,6 +454,7 @@ export default function JourneyGraph({
                   </g>
                 ))}
                 {[...layout.boxes.values()].map(({ node, x, y }) => {
+                  const name = nodeName(node, tr);
                   const colour = kindColours[node.kind];
                   const isSelected = highlight.isSelectedNode(node.id);
                   const stepLabel = pathSteps.get(node.id)?.join(",");
@@ -517,7 +528,7 @@ export default function JourneyGraph({
                         fill="var(--foreground)"
                         className="font-body"
                       >
-                        {label(node.name)}
+                        {label(name)}
                       </text>
                       <text
                         x={12}
@@ -531,7 +542,7 @@ export default function JourneyGraph({
                         fillOpacity={isLit ? 0.8 : 1}
                         className="font-body"
                       >
-                        {formatUsers(node.users)}
+                        {formatUsers(node.users, tr)}
                       </text>
                       {stepLabel && (
                         <g transform={`translate(${NODE_WIDTH - 8},0)`}>
@@ -559,7 +570,10 @@ export default function JourneyGraph({
                       {!stepLabel && isNext && (
                         <g
                           transform={`translate(${NODE_WIDTH - 8},0)`}
-                          aria-label={`Add ${shortName(node.name)} to the path`}
+                          aria-label={tr(
+                            "Add {0} to the path",
+                            shortName(name),
+                          )}
                           className="group"
                           style={{ "--badge": colour } as React.CSSProperties}
                           // A click on the plus adds the node to the path, like a
@@ -664,7 +678,7 @@ export default function JourneyGraph({
           ).map((kind) => (
             <span key={kind} className="flex items-center gap-1.5">
               <PlotTooltipSwatch color={kindColours[kind]} />
-              {KIND_LABELS[kind]}
+              {tr(KIND_LABELS[kind])}
             </span>
           ))}
         </div>

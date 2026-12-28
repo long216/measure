@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import { Button } from "./button";
 
 interface PaginatorProps {
@@ -25,6 +26,8 @@ const Paginator: React.FC<PaginatorProps> = ({
   onPrev,
   size = "default",
 }) => {
+  const tr = useTranslate();
+
   const small = size === "sm";
   return (
     <div className="flex flex-row items-center">
@@ -35,7 +38,7 @@ const Paginator: React.FC<PaginatorProps> = ({
         disabled={!prevEnabled}
         onClick={onPrev}
       >
-        Previous
+        {tr("Previous")}
       </Button>
       <p className="font-display mx-1">{displayText}</p>
       <Button
@@ -45,7 +48,7 @@ const Paginator: React.FC<PaginatorProps> = ({
         disabled={!nextEnabled}
         onClick={onNext}
       >
-        Next
+        {tr("Next")}
       </Button>
     </div>
   );

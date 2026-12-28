@@ -1,0 +1,104 @@
+---
+title: "`v0.10.x` 迁移指南"
+seoTitle: "自部署 Measure v0.10.x 迁移指南"
+description: "自部署 Measure v0.10.x 迁移指南。添加 Google OAuth 客户端密钥、配置独立的数据上报端点并迁移配置。"
+---
+
+本指南仅适用于当前版本低于 `v0.10.0` 且准备升级到 `v0.10.x` 的实例。
+
+<Callout type="warn">
+
+执行本文中的步骤会导致服务中断。
+
+</Callout>
+
+升级到 `0.10.x` 时，请按以下步骤操作。升级期间会有一段停机时间，SDK 发送会话数据时会收到 `503 Service Unavailable` 响应。升级完成后，数据接收应恢复正常，SDK 会自动重试发送尚未送达的会话数据。
+
+## 1. 停止所有 Measure 服务 [#1-shutdown-all-measure-services]
+
+通过 SSH 登录部署了 Measure 的虚拟机。
+
+```sh
+cd ~/measure/self-host
+```
+
+```sh
+sudo docker compose -f compose.yml -f compose.prod.yml --profile init --profile migrate down --remove-orphans
+```
+
+## 2. 执行升级 [#2-perform-the-upgrade]
+
+在[版本发布页](https://github.com/measure-sh/measure/releases)查找符合 `v[MAJOR].[MINOR].[PATCH]` 格式的最新标签，例如 `v0.10.0`。
+
+```sh
+cd ~/measure
+```
+
+```sh
+git reset --hard # only applies if you have local modifications
+```
+
+```sh
+git fetch --tags
+```
+
+```sh
+# replace <git-tag> with the chosen tag. example: v0.10.0
+git checkout <git-tag>
+```
+
+## 3. 创建 Google OAuth 客户端密钥 [#3-create-google-oauth-client-secret]
+
+<Callout type="info">
+
+如果只使用 **GitHub** 登录，请跳过此步骤。
+
+</Callout>
+
+从 `v0.10.x` 起，Google 登录改用服务端授权码流程，需要配置 `OAUTH_GOOGLE_SECRET` 环境变量。此前只需配置客户端 ID（`OAUTH_GOOGLE_KEY`）。
+
+1. 打开 [Google Cloud 控制台](https://console.cloud.google.com)，依次进入“API 和服务”和“凭据”。
+2. 点击已有的 OAuth 2.0 客户端 ID，创建并复制新的 **Client Secret**（客户端密钥）。出于安全考虑，如果确认 Measure 以外的其他地方都没有使用原客户端密钥，也可以将其停用。
+3. 编辑 `self-host/.env`，添加以下内容。
+
+    ```sh
+    OAUTH_GOOGLE_SECRET=your-google-client-secret  # change this
+    ```
+
+## 4. 配置数据上报端点 [#4-set-up-an-ingest-endopint]
+
+为新的数据上报端点（例如 `https://measure-ingest.yourcompany.com`）添加一条 DNS A 记录，指向虚拟机的 IP 地址。这是新增步骤，建议执行以获得最佳上报性能。请同时将应用中的 `API_URL` 更新为新的端点地址。更改前发布的所有应用版本仍可继续上报数据。
+
+## 5. 迁移配置 [#5-migrate-configurations]
+
+```sh
+cd ~/measure/self-host
+```
+
+```sh
+sudo ./config.sh --production --ensure
+```
+
+按提示输入第 4 步创建的数据上报端点地址。
+
+## 6. 启动 Measure 服务 [#6-start-measure-services]
+
+```sh
+sudo ./install.sh
+```
+
+## 7. 运行数据回填脚本 [#7-run-data-back-filling-script]
+
+必须执行此步骤才能完成迁移。在这些脚本运行前，Measure 控制台无法正常工作。
+
+```sh
+sudo ./migrations/v0.10.x-data-backfills-1.sh
+```
+
+```sh
+sudo ./migrations/v0.10.x-data-backfills-2.sh
+```
+
+```sh
+sudo ./migrations/v0.10.x-read-optim.sh
+```

@@ -1,5 +1,6 @@
+import { translate, type Translate } from "@/app/i18n/translate";
 import type { FilterKey, FilterOperator } from "../../api/filter_types";
-import { findKey } from "./keys";
+import { fieldLabel, findKey } from "./keys";
 import {
   operatorLabels,
   operatorTakesOneValue,
@@ -38,28 +39,34 @@ function filterDepth(group: ConditionGroup): number {
 }
 
 // Return the first server limit this filter exceeds.
-export function validateLimits(filter: ConditionGroup): string | null {
+export function validateLimits(
+  filter: ConditionGroup,
+  tr: Translate = translate.en,
+): string | null {
   const rows = conditionRowsIn(filter);
 
   if (rows.length > MAX_CONDITIONS) {
-    return `A filter can hold at most ${MAX_CONDITIONS} conditions`;
+    return tr("A filter can hold at most {0} conditions", MAX_CONDITIONS);
   }
 
   if (filterDepth(filter) > MAX_DEPTH) {
-    return "Filter groups cannot be nested deeper";
+    return tr("Filter groups cannot be nested deeper");
   }
 
   const complete = rows.filter(isRowComplete);
 
   if (complete.some((row) => row.values.length > MAX_VALUES_PER_CONDITION)) {
-    return `A condition can hold at most ${MAX_VALUES_PER_CONDITION} values`;
+    return tr(
+      "A condition can hold at most {0} values",
+      MAX_VALUES_PER_CONDITION,
+    );
   }
 
   const exprTree = buildExprTree(filter);
   if (exprTree) {
     const bytes = new TextEncoder().encode(formatFilterExpr(exprTree)).length;
     if (bytes > MAX_FILTER_BYTES) {
-      return `A filter can be at most ${MAX_FILTER_BYTES} bytes long`;
+      return tr("A filter can be at most {0} bytes long", MAX_FILTER_BYTES);
     }
   }
 
@@ -84,6 +91,7 @@ export function findUnusableConditions(
   tokens: ExprToken[],
   keys: FilterKey[],
   valuesReadable = true,
+  tr: Translate = translate.en,
 ): KeyIssue[] {
   const issues: KeyIssue[] = [];
 
@@ -95,7 +103,7 @@ export function findUnusableConditions(
     const key = findKey(keys, token.text);
     if (!key) {
       issues.push({
-        message: `There is no filter named ${token.text}`,
+        message: tr("There is no filter named {0}", token.text),
         start: token.start,
         end: token.end,
       });
@@ -113,7 +121,7 @@ export function findUnusableConditions(
     const operatorName = operator.text as FilterOperator;
     if (!(operatorName in operatorLabels)) {
       issues.push({
-        message: `There is no operator named ${operator.text}`,
+        message: tr("There is no operator named {0}", operator.text),
         start: operator.start,
         end: operator.end,
       });
@@ -122,7 +130,11 @@ export function findUnusableConditions(
 
     if (!key.operators.includes(operatorName)) {
       issues.push({
-        message: `${key.label} cannot be compared with ${operator.text}`,
+        message: tr(
+          "{0} cannot be compared with {1}",
+          fieldLabel(key, tr),
+          operator.text,
+        ),
         start: operator.start,
         end: operator.end,
       });
@@ -140,7 +152,7 @@ export function findUnusableConditions(
     if (!operatorTakesValues(operatorName)) {
       if (colon?.text === ":" && first !== undefined) {
         issues.push({
-          message: `${key.label} takes no value`,
+          message: tr("{0} takes no value", fieldLabel(key, tr)),
           start: operator.start,
           end: listed ? listEnd(tokens, index + 5) : first.end,
         });
@@ -150,7 +162,7 @@ export function findUnusableConditions(
 
     if (colon?.text !== ":" || !(first?.kind === "value" || listed)) {
       issues.push({
-        message: `${key.label} needs a value`,
+        message: tr("{0} needs a value", fieldLabel(key, tr)),
         start: token.start,
         end: operator.end,
       });
@@ -171,7 +183,7 @@ export function findUnusableConditions(
     }
     if (count > 1) {
       issues.push({
-        message: `${key.label} takes one value`,
+        message: tr("{0} takes one value", fieldLabel(key, tr)),
         start: first.start,
         end: listEnd(tokens, index + 5),
       });
@@ -204,6 +216,7 @@ export function findFilterIssues(
   parsed: ParseOutcome,
   keys: FilterKey[],
   conditions: ConditionGroup,
+  tr: Translate = translate.en,
 ): FilterExprIssue[] {
   // An issue with nowhere to point sorts last.
   const inOrder: { at: number; issue: FilterExprIssue }[] = [];
@@ -219,6 +232,7 @@ export function findFilterIssues(
     parsed.tokens,
     keys,
     parsed.ok,
+    tr,
   )) {
     inOrder.push({
       at: keyIssue.start,
@@ -230,7 +244,7 @@ export function findFilterIssues(
   }
 
   if (parsed.ok) {
-    const message = validateLimits(conditions);
+    const message = validateLimits(conditions, tr);
     if (message) {
       inOrder.push({ at: Number.MAX_SAFE_INTEGER, issue: { message } });
     }

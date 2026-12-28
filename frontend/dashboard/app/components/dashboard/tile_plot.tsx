@@ -1,5 +1,8 @@
 "use client";
 
+import { translate, type Translate } from "@/app/i18n/translate";
+
+import { useTranslate, useLocale } from "@/app/i18n/provider";
 import type {
   TileChartType,
   TileResult,
@@ -109,12 +112,12 @@ function valueAxis(columns: TileResultColumn[]): {
     : { format: formatMemoryKilobytes, labelWidth: MEMORY_TICK_LABEL_WIDTH };
 }
 
-function formatBreakdown(value: unknown): string {
+function formatBreakdown(value: unknown, tr: Translate): string {
   if (value === null || value === undefined) {
-    return "(not set)";
+    return tr("(not set)");
   }
   if (value === "") {
-    return "(empty)";
+    return tr("(empty)");
   }
   return String(value);
 }
@@ -184,13 +187,20 @@ function columnsOf(result: TileResult) {
   };
 }
 
-function groupLabel(row: unknown[], breakdowns: Indexed[]): string {
-  return breakdowns.map(({ index }) => formatBreakdown(row[index])).join(", ");
+function groupLabel(
+  row: unknown[],
+  breakdowns: Indexed[],
+  tr: Translate,
+): string {
+  return breakdowns
+    .map(({ index }) => formatBreakdown(row[index], tr))
+    .join(", ");
 }
 
 // A series is one group of breakdown values and one value column.
 type Series = {
   id: string;
+  name: string;
   column: TileResultColumn;
   data: { x: string; y: number | null }[];
 };
@@ -204,7 +214,10 @@ function seriesName(group: string, value: TileResultColumn, values: number) {
 
 // Each series has a point for every time bucket, with null where the group
 // has no row.
-export function timeSeries(result: TileResult): Series[] {
+export function timeSeries(
+  result: TileResult,
+  tr: Translate = translate.en,
+): Series[] {
   const { time, breakdowns, values } = columnsOf(result);
   if (time === undefined) {
     return [];
@@ -212,13 +225,24 @@ export function timeSeries(result: TileResult): Series[] {
   const xs = [...new Set(result.rows.map((row) => String(row[time.index])))];
   const bySeries = new Map<
     string,
-    { column: TileResultColumn; points: Map<string, number | null> }
+    {
+      name: string;
+      column: TileResultColumn;
+      points: Map<string, number | null>;
+    }
   >();
   for (const row of result.rows) {
-    const group = groupLabel(row, breakdowns);
+    // A real value may equal a localized placeholder, and distinct groups
+    // may have the same comma-separated text. Only the raw tuple identifies it.
+    const group = JSON.stringify(breakdowns.map(({ index }) => row[index]));
     for (const value of values) {
-      const id = seriesName(group, value.column, values.length);
+      const id = `${value.index}:${group}`;
       const series = bySeries.get(id) ?? {
+        name: seriesName(
+          groupLabel(row, breakdowns, tr),
+          value.column,
+          values.length,
+        ),
         column: value.column,
         points: new Map(),
       };
@@ -226,8 +250,9 @@ export function timeSeries(result: TileResult): Series[] {
       bySeries.set(id, series);
     }
   }
-  return [...bySeries].map(([id, { column, points }]) => ({
+  return [...bySeries].map(([id, { name, column, points }]) => ({
     id,
+    name,
     column,
     data: xs.map((x) => ({ x, y: points.get(x) ?? null })),
   }));
@@ -244,8 +269,9 @@ function LineTimePlot({
   startDate: string;
   endDate: string;
 }) {
-  const series = useMemo(() => timeSeries(result), [result]);
-  const columnOf = new Map(series.map((line) => [line.id, line.column]));
+  const tr = useTranslate();
+  const series = useMemo(() => timeSeries(result, tr), [result, tr]);
+  const lineById = new Map(series.map((line) => [line.id, line]));
   const group = plotTimeGroup(result.bucket);
   const lines = useMemo(
     () =>
@@ -282,9 +308,10 @@ function LineTimePlot({
       formatTick={yAxis.format}
       tickLabelWidth={yAxis.labelWidth}
       showAllSeriesInTooltip
-      formatTooltip={(seriesId, datum) =>
-        `${seriesId}: ${formatTileValue(datum.y, columnOf.get(seriesId)!)}`
-      }
+      formatTooltip={(seriesId, datum) => {
+        const { name, column } = lineById.get(seriesId)!;
+        return `${name}: ${formatTileValue(datum.y, column)}`;
+      }}
     />
   );
 }
@@ -396,13 +423,15 @@ function BarTimePlot({
   stacked: boolean;
   size: PlotSize;
 }) {
-  const series = useMemo(() => timeSeries(result), [result]);
+  const tr = useTranslate();
+  const locale = useLocale();
+  const series = useMemo(() => timeSeries(result, tr), [result, tr]);
   const group = plotTimeGroup(result.bucket);
   const xs = series[0]?.data.map((datum) => datum.x) ?? [];
   const data = xs.map((x, i) => ({
     index: String(i),
-    label: formatPlotTooltipDate(x, group),
-    tick: formatTimeTick(DateTime.fromISO(x).toJSDate(), group),
+    label: formatPlotTooltipDate(x, group, locale),
+    tick: formatTimeTick(DateTime.fromISO(x).toJSDate(), group, locale),
     ...Object.fromEntries(
       series.map((s, position) => [barSeriesKey(position), s.data[i].y ?? 0]),
     ),
@@ -412,7 +441,7 @@ function BarTimePlot({
       data={data}
       series={series.map((s, position) => ({
         key: barSeriesKey(position),
-        name: s.id,
+        name: s.name,
         column: s.column,
       }))}
       stacked={stacked}
@@ -432,11 +461,12 @@ function BarCategoricalPlot({
   stacked: boolean;
   size: PlotSize;
 }) {
+  const tr = useTranslate();
   const { breakdowns, values } = columnsOf(result);
   const data = result.rows.map((row, i) => ({
     // Position-based indices keep rows with duplicate labels distinct.
     index: String(i),
-    label: groupLabel(row, breakdowns) || "All",
+    label: groupLabel(row, breakdowns, tr) || tr("All"),
     ...Object.fromEntries(
       values.map(({ index }, position) => [
         barSeriesKey(position),
@@ -459,6 +489,7 @@ function BarCategoricalPlot({
 }
 
 function PiePlot({ result, size }: { result: TileResult; size: PlotSize }) {
+  const tr = useTranslate();
   const chartColors = useChartColors();
   const { breakdowns, values } = columnsOf(result);
   const value = values[0];
@@ -469,7 +500,7 @@ function PiePlot({ result, size }: { result: TileResult; size: PlotSize }) {
   const data = result.rows.map((row, i) => ({
     // Position-based indices keep rows with duplicate labels distinct.
     id: String(i),
-    label: groupLabel(row, breakdowns),
+    label: groupLabel(row, breakdowns, tr),
     value: toNumber(row[value.index]) ?? 0,
   }));
   return (
@@ -510,10 +541,11 @@ function PiePlot({ result, size }: { result: TileResult; size: PlotSize }) {
 const stickyColumn = "sticky left-0 z-10 bg-card";
 
 function TablePlot({ result }: { result: TileResult }) {
+  const tr = useTranslate();
   const format = (value: unknown, column: TileResultColumn) =>
     column.kind === "value"
       ? formatTileValue(value, column)
-      : formatBreakdown(value);
+      : formatBreakdown(value, tr);
   return (
     <Table
       containerClassName="size-full"
@@ -578,6 +610,8 @@ function StatPlot({ result }: { result: TileResult }) {
 }
 
 function StatSparklinePlot({ result }: { result: TileResult }) {
+  const locale = useLocale();
+
   const chartColors = useChartColors();
   const { time, values } = columnsOf(result);
   const value = values[0];
@@ -609,7 +643,7 @@ function StatSparklinePlot({ result }: { result: TileResult }) {
             tooltip={({ data: datum }) => (
               <PlotTooltip className="px-4 py-2">
                 <p className="p-2">
-                  {formatPlotTooltipDate(String(datum.time), group)}:{" "}
+                  {formatPlotTooltipDate(String(datum.time), group, locale)}:{" "}
                   {formatTileValue(datum.value, value.column)}
                 </p>
               </PlotTooltip>
@@ -639,6 +673,8 @@ export default function TilePlot({
   startDate: string;
   endDate: string;
 }) {
+  const tr = useTranslate();
+
   const { ref, size } = usePlotSize();
   const plot = () => {
     switch (chartType) {
@@ -687,10 +723,10 @@ export default function TilePlot({
         // Short tiles hide the description and then the icon so the name still fits.
         <EmptyState
           icon={ChartLine}
-          title="No data"
+          title={tr("No data")}
           description={
             <span className="[@container(max-height:8rem)]:hidden">
-              Try a wider date range or change the query
+              {tr("Try a wider date range or change the query")}
             </span>
           }
           className="h-full p-2 border-none [@container(max-height:5rem)]:[&_svg]:hidden"

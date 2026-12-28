@@ -1,5 +1,7 @@
 "use client";
 
+import type { Translate } from "@/app/i18n/translate";
+import { useLocale, useTranslate } from "@/app/i18n/provider";
 import type { HighMemoryUsageSession } from "@/app/api/api_calls";
 import type { useHighMemoryUsageSessionsQuery } from "@/app/query/hooks";
 import { formatMemoryKilobytes } from "@/app/utils/number_utils";
@@ -23,7 +25,7 @@ import {
   TableRow,
 } from "./table";
 
-function formatSessionDetails(session: HighMemoryUsageSession) {
+function formatSessionDetails(session: HighMemoryUsageSession, tr: Translate) {
   const { attribute } = session;
   const device = [attribute.device_manufacturer, attribute.device_model]
     .filter(Boolean)
@@ -34,7 +36,7 @@ function formatSessionDetails(session: HighMemoryUsageSession) {
     `${attribute.os_name} ${attribute.os_version}`.trim(),
     device,
     attribute.device_total_memory > 0
-      ? `${formatMemoryKilobytes(attribute.device_total_memory)} RAM`
+      ? tr("{0} RAM", formatMemoryKilobytes(attribute.device_total_memory))
       : null,
   ]
     .filter(Boolean)
@@ -52,6 +54,9 @@ export default function HighMemoryUsageSessions({
   onNext: () => void;
   onPrev: () => void;
 }) {
+  const locale = useLocale();
+  const tr = useTranslate();
+
   const router = useRouter();
   const { data, status, isFetching } = query;
   const results = data?.results ?? [];
@@ -59,23 +64,26 @@ export default function HighMemoryUsageSessions({
 
   return (
     <section data-testid="high-memory-sessions" className="w-full font-body">
-      <p className="font-display text-xl">High Memory Sessions</p>
+      <p className="font-display text-xl">{tr("High Memory Sessions")}</p>
       <div className="py-2" />
       {status === "pending" && (
-        <div role="status" aria-label="Loading high memory usage sessions">
+        <div
+          role="status"
+          aria-label={tr("Loading high memory usage sessions")}
+        >
           <SkeletonTable rows={5} columns={3} />
         </div>
       )}
       {status === "error" && (
         <p className="text-sm text-muted-foreground">
-          Unable to load high memory usage sessions.
+          {tr("Unable to load high memory usage sessions.")}
         </p>
       )}
       {status === "success" && listEmpty && (
         <EmptyState
           icon={Video}
-          title="No high memory sessions found"
-          description="Try a wider time range or different filters"
+          title={tr("No high memory sessions found")}
+          description={tr("Try a wider time range or different filters")}
           className="h-48"
         />
       )}
@@ -99,12 +107,14 @@ export default function HighMemoryUsageSessions({
             <TableHeader>
               <TableRow>
                 <TableHead className="w-[50%]">
-                  Sessions with high memory usage
+                  {tr("Sessions with high memory usage")}
                 </TableHead>
                 <TableHead className="w-[30%] text-center">
-                  Peak memory usage
+                  {tr("Peak memory usage")}
                 </TableHead>
-                <TableHead className="w-[20%] text-right">Start time</TableHead>
+                <TableHead className="w-[20%] text-right">
+                  {tr("Start time")}
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -113,8 +123,10 @@ export default function HighMemoryUsageSessions({
                   <TableCell colSpan={3} className="p-0 pt-4">
                     <EmptyState
                       icon={Video}
-                      title="No high memory sessions found"
-                      description="Try a wider time range or different filters"
+                      title={tr("No high memory sessions found")}
+                      description={tr(
+                        "Try a wider time range or different filters",
+                      )}
                       className="h-48"
                     />
                   </TableCell>
@@ -139,15 +151,15 @@ export default function HighMemoryUsageSessions({
                           href={href}
                           className="absolute inset-0 z-10 cursor-pointer"
                           tabIndex={-1}
-                          aria-label={`Session ID: ${session.session_id}`}
+                          aria-label={tr("Session ID: {0}", session.session_id)}
                         />
                         <div className="pointer-events-none p-4">
                           <p className="truncate">
-                            Session ID: {session.session_id}
+                            {tr("Session ID:")} {session.session_id}
                           </p>
                           <div className="py-1" />
                           <p className="truncate text-xs text-muted-foreground">
-                            {formatSessionDetails(session)}
+                            {formatSessionDetails(session, tr)}
                           </p>
                         </div>
                       </TableCell>
@@ -167,16 +179,28 @@ export default function HighMemoryUsageSessions({
                               {formatMemoryKilobytes(
                                 session.available_memory_at_peak_utilization_kb,
                               )}{" "}
-                              available at peak utilization
+                              {tr("available at peak utilization")}
                             </p>
                           )}
                           <p className="text-xs text-muted-foreground">
                             {session.percent_of_target != null &&
                             session.target_memory_kb != null
-                              ? `${Math.round(session.percent_of_target)}% of ${formatMemoryKilobytes(session.target_memory_kb)} target`
+                              ? tr(
+                                  "{0}% of {1} target",
+                                  Math.round(session.percent_of_target),
+                                  formatMemoryKilobytes(
+                                    session.target_memory_kb,
+                                  ),
+                                )
                               : session.peak_memory_limit_utilization != null
-                                ? `${Math.round(session.peak_memory_limit_utilization * 100)}% of estimated app limit (peak)`
-                                : "Target unavailable"}
+                                ? tr(
+                                    "{0}% of estimated app limit (peak)",
+                                    Math.round(
+                                      session.peak_memory_limit_utilization *
+                                        100,
+                                    ),
+                                  )
+                                : tr("Target unavailable")}
                           </p>
                         </div>
                       </TableCell>
@@ -191,12 +215,14 @@ export default function HighMemoryUsageSessions({
                           <p>
                             {formatDateToHumanReadableDate(
                               session.first_event_time,
+                              locale,
                             )}
                           </p>
                           <div className="py-1" />
                           <p className="text-xs">
                             {formatDateToHumanReadableTime(
                               session.first_event_time,
+                              locale,
                             )}
                           </p>
                         </div>

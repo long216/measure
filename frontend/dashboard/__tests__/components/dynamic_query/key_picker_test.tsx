@@ -102,6 +102,7 @@ import KeyPicker, {
   OperatorPicker,
 } from "@/app/components/dynamic_query/key_picker";
 import { operatorLabels as filterBarOperatorLabels } from "@/app/components/dynamic_query/operators";
+import { LocaleProvider } from "@/app/i18n/provider";
 
 const key = (
   name: string,
@@ -741,6 +742,42 @@ describe("KeyPicker for tile fields", () => {
       ...props,
     });
   }
+
+  it("localizes search headings while preserving custom fields named like a group", () => {
+    const fields = [
+      key("launch_type", "Launch type", "Launch", ""),
+      key("gesture_type", "Gesture type", "Gesture", ""),
+      key("lifecycle_type", "Lifecycle type", "Lifecycle", ""),
+      key("custom.Launch", "Launch", "Custom Attributes", "Gesture"),
+    ];
+    const onSelect = jest.fn();
+    render(
+      <LocaleProvider initialLocale="zh-CN">
+        <KeyPicker
+          appId="app-1"
+          source={{ collections: ["events"] }}
+          keys={fields}
+          keyGroups={fields.map((field) => field.key_group)}
+          customKeysTruncated={false}
+          selected={null}
+          open
+          onOpenChange={jest.fn()}
+          onSelect={onSelect}
+          trigger={<button>open</button>}
+        />
+      </LocaleProvider>,
+    );
+    fireEvent.click(screen.getByTestId("tab-Custom Attributes"));
+    fireEvent.click(screen.getByRole("button", { name: "Launch Gesture" }));
+    expect(onSelect).toHaveBeenCalledWith(fields[3]);
+
+    search("类型");
+    for (const heading of ["启动", "手势", "生命周期"]) {
+      expect(screen.getByText(heading, { selector: "p" })).toBeInTheDocument();
+    }
+    fireEvent.click(screen.getByText("手势类型"));
+    expect(onSelect).toHaveBeenLastCalledWith(fields[1]);
+  });
 
   it("searches collection fields for custom keys", () => {
     mockUseTileFieldsQuery.mockImplementation((_app, collections) =>

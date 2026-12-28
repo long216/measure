@@ -1,0 +1,23 @@
+---
+title: "概览"
+seoTitle: "Measure REST API 参考"
+description: "Measure 的 REST API 遵循标准 REST 设计原则，支持身份验证、事件上报和数据查询。"
+---
+
+Measure 提供两组 REST API。两组 API 均使用 JSON 格式收发数据，并采用标准 HTTP 响应状态码。
+
+## SDK 接口 [#sdk-endpoints]
+
+Measure SDK 通过这组接口上报应用中的事件、Span 和构建产物。
+只有在开发自定义集成时，
+你才需要直接调用这些接口。
+
+## 控制台 API [#dashboard-api]
+
+Measure 控制台通过这组接口读取会话、崩溃、应用无响应（ANR）、
+性能数据和控制台展示的其他信息，
+还可用它们管理应用、团队和告警。
+
+<Callout title="API 稳定性" type="warn">
+    REST API 的接口约定目前没有版本号，随时可能变化。我们计划推出稳定的接口约定。在此之前，建议避免让关键业务依赖 REST API。
+</Callout>

@@ -3,6 +3,7 @@ import "@testing-library/jest-dom";
 import { fireEvent, render, screen } from "@testing-library/react";
 
 import TabSelect, { TabSize } from "@/app/components/tab_select";
+import { LocaleProvider } from "@/app/i18n/provider";
 
 describe("TabSelect", () => {
   const items = ["Tab A", "Tab B", "Tab C"];
@@ -52,6 +53,41 @@ describe("TabSelect", () => {
   });
 
   describe("Callback", () => {
+    it("localizes dashboard field groups but sends backend names on selection", () => {
+      const onChangeSelected = jest.fn();
+      const groups = [
+        "Launch",
+        "Gesture",
+        "Lifecycle",
+        "CPU",
+        "Span",
+        "Custom Attributes",
+      ];
+      render(
+        <LocaleProvider initialLocale="zh-CN">
+          <TabSelect
+            items={groups}
+            selected="Launch"
+            onChangeSelected={onChangeSelected}
+          />
+        </LocaleProvider>,
+      );
+
+      for (const name of [
+        "启动",
+        "手势",
+        "生命周期",
+        "CPU",
+        "Span",
+        "自定义属性",
+      ]) {
+        fireEvent.click(screen.getByRole("button", { name }));
+      }
+      expect(onChangeSelected.mock.calls).toEqual(
+        groups.map((group) => [group]),
+      );
+    });
+
     it("calls onChangeSelected with clicked item", () => {
       const onChangeSelected = jest.fn();
       render(

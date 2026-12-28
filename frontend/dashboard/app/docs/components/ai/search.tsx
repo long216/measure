@@ -3,6 +3,11 @@
 // Adapted from fumadocs' ai-sdk search template; local changes are the
 // /docs/chat endpoint, the "Measure" assistant name, and import paths.
 import {
+  useBeforeDocsReload,
+  useLocale,
+  useTranslate,
+} from "@/app/i18n/provider";
+import {
   type ComponentProps,
   createContext,
   type ReactNode,
@@ -33,6 +38,12 @@ import {
   type UIToolInvocation,
 } from "ai";
 import { Markdown } from "./markdown";
+import {
+  loadDraft,
+  saveDraft,
+  saveForLanguageSwitch,
+  takeLanguageSwitch,
+} from "./chat_session";
 
 export type ChatUIMessage = UIMessage<
   never,
@@ -46,8 +57,11 @@ export type ChatUIMessage = UIMessage<
 export type SearchTool = Tool<{ query: string; limit: number }>;
 
 const Context = createContext<{
+  enabled: boolean;
   open: boolean;
   setOpen: (open: boolean) => void;
+  input: string;
+  setInput: (input: string) => void;
   chat: UseChatHelpers<ChatUIMessage>;
 } | null>(null);
 
@@ -55,6 +69,8 @@ export function AISearchPanelHeader({
   className,
   ...props
 }: ComponentProps<"div">) {
+  const tr = useTranslate();
+
   const { setOpen } = useAISearchContext();
 
   return (
@@ -66,14 +82,14 @@ export function AISearchPanelHeader({
       {...props}
     >
       <div className="px-3 py-2 flex-1">
-        <p className="text-sm font-medium mb-2">AI Chat</p>
+        <p className="text-sm font-medium mb-2">{tr("AI Chat")}</p>
         <p className="text-xs text-fd-muted-foreground">
-          AI can be inaccurate, please verify the answers.
+          {tr("AI can be inaccurate, please verify the answers.")}
         </p>
       </div>
 
       <button
-        aria-label="Close"
+        aria-label={tr("Close")}
         tabIndex={-1}
         className={cn(
           buttonVariants({
@@ -91,8 +107,13 @@ export function AISearchPanelHeader({
 }
 
 export function AISearchInputActions() {
-  const { messages, status, setMessages, regenerate } = useChatContext();
-  const isLoading = status === "streaming";
+  const tr = useTranslate();
+
+  const {
+    chat: { messages, status, setMessages, regenerate },
+    setInput,
+  } = useAISearchContext();
+  const isLoading = status === "streaming" || status === "submitted";
 
   if (messages.length === 0) return null;
 
@@ -111,7 +132,7 @@ export function AISearchInputActions() {
           onClick={() => regenerate()}
         >
           <RefreshCw className="size-4" />
-          Retry
+          {tr("Retry")}
         </button>
       )}
       <button
@@ -123,20 +144,26 @@ export function AISearchInputActions() {
             className: "rounded-full",
           }),
         )}
-        onClick={() => setMessages([])}
+        disabled={isLoading}
+        onClick={() => {
+          setMessages([]);
+          setInput("");
+        }}
       >
-        Clear Chat
+        {tr("Clear Chat")}
       </button>
     </>
   );
 }
 
-const StorageKeyInput = "__ai_search_input";
 export function AISearchInput(props: ComponentProps<"form">) {
-  const { status, sendMessage, stop } = useChatContext();
-  const [input, setInput] = useState(
-    () => localStorage.getItem(StorageKeyInput) ?? "",
-  );
+  const tr = useTranslate();
+
+  const {
+    chat: { status, sendMessage, stop },
+    input,
+    setInput,
+  } = useAISearchContext();
   const isLoading = status === "streaming" || status === "submitted";
   const onStart = (e?: SyntheticEvent) => {
     e?.preventDefault();
@@ -159,7 +186,6 @@ export function AISearchInput(props: ComponentProps<"form">) {
       ],
     });
     setInput("");
-    localStorage.removeItem(StorageKeyInput);
   };
 
   useEffect(() => {
@@ -174,14 +200,13 @@ export function AISearchInput(props: ComponentProps<"form">) {
     >
       <Input
         value={input}
-        placeholder={isLoading ? "AI is answering..." : "Ask a question"}
+        placeholder={
+          isLoading ? tr("AI is answering...") : tr("Ask a question")
+        }
         autoFocus
         className="p-3"
         disabled={status === "streaming" || status === "submitted"}
-        onChange={(e) => {
-          setInput(e.target.value);
-          localStorage.setItem(StorageKeyInput, e.target.value);
-        }}
+        onChange={(e) => setInput(e.target.value)}
         onKeyDown={(event) => {
           if (!event.shiftKey && event.key === "Enter") {
             onStart(event);
@@ -201,7 +226,7 @@ export function AISearchInput(props: ComponentProps<"form">) {
           onClick={stop}
         >
           <Loader2 className="size-4 animate-spin text-fd-muted-foreground" />
-          Abort Answer
+          {tr("Abort Answer")}
         </button>
       ) : (
         <button
@@ -295,6 +320,8 @@ function Message({
   message,
   ...props
 }: { message: ChatUIMessage } & ComponentProps<"div">) {
+  const tr = useTranslate();
+
   let markdown = "";
   const searchCalls: UIToolInvocation<SearchTool>[] = [];
 
@@ -321,7 +348,7 @@ function Message({
           message.role === "assistant" && "text-fd-primary",
         )}
       >
-        {roleName[message.role] ?? "unknown"}
+        {tr(roleName[message.role] ?? "unknown")}
       </p>
       <div className="prose text-sm">
         <Markdown text={markdown} />
@@ -336,13 +363,13 @@ function Message({
             <SearchIcon className="size-4" />
             {call.state === "output-error" || call.state === "output-denied" ? (
               <p className="text-fd-error">
-                {call.errorText ?? "Failed to search"}
+                {call.errorText ?? tr("Failed to search")}
               </p>
             ) : (
               <p>
                 {!call.output
-                  ? "Searching…"
-                  : `${call.output.length} search results`}
+                  ? tr("Searching…")
+                  : tr("{0} search results", call.output.length)}
               </p>
             )}
           </div>
@@ -353,7 +380,11 @@ function Message({
 }
 
 export function AISearch({ children }: { children: ReactNode }) {
+  const locale = useLocale();
+  const tr = useTranslate();
+  const [enabled, setEnabled] = useState(false);
   const [open, setOpen] = useState(false);
+  const [input, updateInput] = useState("");
   const chat = useChat<ChatUIMessage>({
     id: "search",
     transport: new DefaultChatTransport({
@@ -361,8 +392,81 @@ export function AISearch({ children }: { children: ReactNode }) {
     }),
   });
 
+  // Defer a locale refresh until the current response settles. The retry
+  // checks the latest cookie before saving the now-complete conversation.
+  const pendingReload = useRef<(() => void) | null>(null);
+  const busy = chat.status === "streaming" || chat.status === "submitted";
+  useBeforeDocsReload((next, retry, manual) => {
+    if (!enabled) return true;
+    if (busy) {
+      pendingReload.current = retry;
+      return false;
+    }
+    if (!open && !input && !chat.messages.length) return true;
+    if (saveDraft(input) && saveForLanguageSwitch(next, open, chat.messages))
+      return true;
+    // Storage may be blocked or full. Never discard a conversation or
+    // interrupt the user with a prompt on a background preference sync.
+    return (
+      (!input && !chat.messages.length) ||
+      (manual &&
+        window.confirm(
+          tr(
+            "This browser cannot save your chat. Switch languages and discard this conversation?",
+          ),
+        ))
+    );
+  });
+  useEffect(() => {
+    if (busy || !pendingReload.current) return;
+    const retry = pendingReload.current;
+    pendingReload.current = null;
+    retry();
+  }, [busy]);
+
+  const restore = useEffectEvent((available: boolean) => {
+    const saved = takeLanguageSwitch(locale);
+    if (!available) return;
+    updateInput(loadDraft());
+    if (saved) {
+      chat.setMessages(saved.messages);
+      setOpen(saved.open);
+    }
+    setEnabled(true);
+  });
+
+  // Probe once per visit to /docs. A 404 means the server has no LLM key.
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/docs/chat", { method: "GET" })
+      .then((res) => {
+        if (!cancelled) restore(res.ok);
+      })
+      .catch(() => {
+        if (!cancelled) restore(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   return (
-    <Context value={useMemo(() => ({ chat, open, setOpen }), [chat, open])}>
+    <Context
+      value={useMemo(
+        () => ({
+          chat,
+          enabled,
+          open,
+          setOpen,
+          input,
+          setInput(value: string) {
+            updateInput(value);
+            saveDraft(value);
+          },
+        }),
+        [chat, enabled, open, input],
+      )}
+    >
       {children}
     </Context>
   );
@@ -468,6 +572,8 @@ export function AISearchPanelList({
   style,
   ...props
 }: ComponentProps<"div">) {
+  const tr = useTranslate();
+
   const chat = useChatContext();
   const messages = chat.messages.filter((msg) => msg.role !== "system");
 
@@ -484,14 +590,16 @@ export function AISearchPanelList({
       {messages.length === 0 ? (
         <div className="text-sm text-fd-muted-foreground/80 size-full flex flex-col items-center justify-center text-center gap-2">
           <MessageCircleIcon fill="currentColor" stroke="none" />
-          <p onClick={(e) => e.stopPropagation()}>Start a new chat below.</p>
+          <p onClick={(e) => e.stopPropagation()}>
+            {tr("Start a new chat below.")}
+          </p>
         </div>
       ) : (
         <div className="flex flex-col px-3 gap-4">
           {chat.error && (
             <div className="p-2 bg-fd-secondary text-fd-secondary-foreground border rounded-lg">
               <p className="text-xs text-fd-muted-foreground mb-1">
-                Request Failed: {chat.error.name}
+                {tr("Request Failed:")} {chat.error.name}
               </p>
               <p className="text-sm">{chat.error.message}</p>
             </div>

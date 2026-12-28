@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import { Pause, Play, RotateCcw, SkipForward } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -96,6 +97,8 @@ export default function SessionReplay({
   demo = false,
   hideDemoTitle = false,
 }: SessionReplayProps) {
+  const tr = useTranslate();
+
   const stageRef = useRef<HTMLDivElement | null>(null);
   const actor = useActorRef(sessionReplayMachine);
   const send = actor.send;
@@ -609,11 +612,11 @@ export default function SessionReplay({
     replay === null
       ? null
       : attachmentCount === 0
-        ? "No captures in this session"
+        ? tr("No captures in this session")
         : attachmentFailed
-          ? "Error loading captures here. Refresh page to try again."
+          ? tr("Error loading captures here. Refresh page to try again.")
           : attachmentPending && waitedForAttachmentUrl === pendingAttachmentUrl
-            ? "Captures loading..."
+            ? tr("Captures loading...")
             : null;
   const movedFromRest =
     tilt.xDegrees !== restingTilt.xDegrees ||
@@ -622,7 +625,7 @@ export default function SessionReplay({
   const demoTitle = demo && !hideDemoTitle && (
     <>
       <p className="font-display text-4xl max-w-6xl text-start">
-        Session Replay
+        {tr("Session Replay")}
       </p>
       <div className="py-2" />
     </>
@@ -692,7 +695,8 @@ export default function SessionReplay({
                   className="absolute top-2 left-2 z-10 inline-flex flex-row items-center gap-1.5 px-2 py-1 rounded-md border border-border bg-card/90 backdrop-blur-sm text-[11px] font-display text-muted-foreground pointer-events-none"
                 >
                   <SkipForward className="size-3" />
-                  Skipped {formatSkipped(skippedIdleMs!)} of idle time
+                  {tr("Skipped")} {formatSkipped(skippedIdleMs!)}{" "}
+                  {tr("of idle time")}
                 </span>
               )}
               {hoverLabel && (
@@ -713,7 +717,7 @@ export default function SessionReplay({
                 currentAttachmentRefGroup.attachmentRefs.length > 1 && (
                   <div
                     role="group"
-                    aria-label="Attachments"
+                    aria-label={tr("Attachments")}
                     onPointerDown={(event) => event.stopPropagation()}
                     className="absolute top-2 right-2 z-10 flex flex-row items-center gap-0.5 rounded-md border border-border bg-card/90 p-0.5 backdrop-blur-sm"
                   >
@@ -736,7 +740,7 @@ export default function SessionReplay({
                               : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
                           )}
                         >
-                          {`Attachment ${index + 1}`}
+                          {tr("Attachment {0}", index + 1)}
                         </button>
                       ),
                     )}
@@ -752,7 +756,9 @@ export default function SessionReplay({
               )}
               {inspecting && (
                 <span className="absolute bottom-1.5 right-2 text-[10px] leading-none text-muted-foreground/70 pointer-events-none select-none">
-                  {movedFromRest ? "Double-click to reset" : "Drag to turn"}
+                  {movedFromRest
+                    ? tr("Double-click to reset")
+                    : tr("Drag to turn")}
                 </span>
               )}
             </div>
@@ -780,7 +786,7 @@ export default function SessionReplay({
                 <button
                   type="button"
                   onClick={() => send({ type: "user.toggle" })}
-                  aria-label={playing ? "Pause" : "Play"}
+                  aria-label={playing ? tr("Pause") : tr("Play")}
                   className="inline-flex items-center justify-center size-9 rounded-md border border-border hover:bg-accent hover:text-accent-foreground transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                 >
                   {playing ? (
@@ -792,7 +798,7 @@ export default function SessionReplay({
                 <button
                   type="button"
                   onClick={() => seek(0)}
-                  aria-label="Restart"
+                  aria-label={tr("Restart")}
                   className="inline-flex items-center justify-center size-9 rounded-md border border-border hover:bg-accent hover:text-accent-foreground transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                 >
                   <RotateCcw className="size-4" />
@@ -804,7 +810,7 @@ export default function SessionReplay({
 
                 <div
                   role="group"
-                  aria-label="Playback speed"
+                  aria-label={tr("Playback speed")}
                   className="flex flex-row items-center gap-0.5"
                 >
                   {speeds.map((option) => (
@@ -833,9 +839,9 @@ export default function SessionReplay({
                     onCheckedChange={() =>
                       send({ type: "user.toggleIdleSkip" })
                     }
-                    aria-label="Skip idle"
+                    aria-label={tr("Skip idle")}
                   />
-                  Skip idle
+                  {tr("Skip idle")}
                 </label>
               </div>
             </div>

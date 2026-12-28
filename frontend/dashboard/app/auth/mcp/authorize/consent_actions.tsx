@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import { Button } from "@/app/components/button";
 import { useState } from "react";
 import { type McpParams } from "../params";
@@ -36,13 +37,15 @@ function ProviderForm(props: {
         {props.label}
       </Button>
       <p className="font-body text-center text-xs text-muted-foreground">
-        Shares {props.shared}
+        {props.shared}
       </p>
     </form>
   );
 }
 
 export default function ConsentActions({ params }: { params: McpParams }) {
+  const tr = useTranslate();
+
   const [allowed, setAllowed] = useState(false);
 
   if (allowed) {
@@ -51,14 +54,14 @@ export default function ConsentActions({ params }: { params: McpParams }) {
         <ProviderForm
           params={params}
           provider="github"
-          label="Continue with GitHub"
-          shared="your email address"
+          label={tr("Continue with GitHub")}
+          shared={tr("Shares your email address")}
         />
         <ProviderForm
           params={params}
           provider="google"
-          label="Continue with Google"
-          shared="your name & email address"
+          label={tr("Continue with Google")}
+          shared={tr("Shares your name & email address")}
         />
       </div>
     );
@@ -72,7 +75,7 @@ export default function ConsentActions({ params }: { params: McpParams }) {
         className="w-full font-display border-2 border-border"
         onClick={() => setAllowed(true)}
       >
-        Allow
+        {tr("Allow")}
       </Button>
       <form method="post" action={consentAction} className="w-full">
         <Fields params={params} decision="deny" />
@@ -82,7 +85,7 @@ export default function ConsentActions({ params }: { params: McpParams }) {
           size="lg"
           className="w-full font-display border-2 border-border"
         >
-          Deny
+          {tr("Deny")}
         </Button>
       </form>
     </div>

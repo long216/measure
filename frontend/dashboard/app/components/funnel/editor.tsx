@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import { ArrowDown, ArrowUp, ChevronsUpDown, Plus, X } from "lucide-react";
 import Link from "next/link";
 import { type SubmitEventHandler, useState } from "react";
@@ -48,6 +49,8 @@ function EventPicker({
   selected: string;
   onChange: (eventName: string) => void;
 }) {
+  const tr = useTranslate();
+
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const term = search.trim();
@@ -82,7 +85,7 @@ function EventPicker({
         <span
           className={`truncate ${selected === "" ? "text-muted-foreground" : ""}`}
         >
-          {selected === "" ? "Select event" : selected}
+          {selected === "" ? tr("Select event") : selected}
         </span>
         <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
       </PopoverTrigger>
@@ -92,7 +95,7 @@ function EventPicker({
           <CommandInput
             value={search}
             onValueChange={setSearch}
-            placeholder="Search events..."
+            placeholder={tr("Search events...")}
             className="h-10 p-1 border-0 rounded-md focus:ring-0 font-body text-sm"
           />
           {loading ? (
@@ -104,20 +107,22 @@ function EventPicker({
             <CommandEmpty>
               <div className="text-center px-4 py-2 text-sm text-muted-foreground font-body">
                 {eventNamesQuery.isError ? (
-                  "Couldn't load events. Change the search text to try again"
+                  tr(
+                    "Couldn't load events. Change the search text to try again",
+                  )
                 ) : debouncedSearch === "" ? (
                   <>
-                    No custom events were sent in the last 30 days.{" "}
+                    {tr("No custom events were sent in the last 30 days.")}{" "}
                     <Link
                       href="/docs/custom-events"
                       className={underlineLinkStyle}
                     >
-                      Learn how
+                      {tr("Learn how")}
                     </Link>{" "}
-                    to send them from your app.
+                    {tr("to send them from your app.")}
                   </>
                 ) : (
-                  "No events found"
+                  tr("No events found")
                 )}
               </div>
             </CommandEmpty>
@@ -141,7 +146,10 @@ function EventPicker({
           </CommandList>
           {!loading && eventNamesQuery.data?.truncated && (
             <p className="font-body text-xs text-muted-foreground border-t px-3 py-2">
-              Showing the first {eventNames.length}. Keep typing to narrow
+              {tr(
+                "Showing the first {0}. Keep typing to narrow",
+                eventNames.length,
+              )}
             </p>
           )}
         </Command>
@@ -226,6 +234,8 @@ function FunnelEditorForm({
   onOpenChange,
   onSaved,
 }: FunnelEditorProps) {
+  const tr = useTranslate();
+
   const saveFunnel = useSaveFunnelMutation();
   const [draft, setDraft] = useState(() => draftOf(funnel));
   // The amount is stored as the text in the field. A number would turn an
@@ -286,12 +296,15 @@ function FunnelEditorForm({
         funnelId: funnel?.id ?? null,
         draft: { ...draft, name: draft.name.trim() },
       });
-      toastPositive(`Funnel ${saved.name} has been saved`);
+      toastPositive(tr("Funnel {0} has been saved", saved.name));
       onOpenChange(false);
       onSaved?.(saved);
     } catch (error) {
       toastNegative(
-        `Error saving funnel: ${error instanceof Error ? error.message : "Unknown error"}`,
+        tr(
+          "Error saving funnel: {0}",
+          error instanceof Error ? error.message : tr("Unknown error"),
+        ),
       );
     }
   };
@@ -300,21 +313,22 @@ function FunnelEditorForm({
     <>
       <DialogHeader>
         <DialogTitle className="font-display">
-          {funnel === null ? "Create funnel" : "Edit funnel"}
+          {funnel === null ? tr("Create funnel") : tr("Edit funnel")}
         </DialogTitle>
         <DialogDescription>
-          A user is considered converted when each event is sent in order within
-          the conversion window.
+          {tr(
+            "A user is considered converted when each event is sent in order within the conversion window.",
+          )}
         </DialogDescription>
       </DialogHeader>
       <form onSubmit={handleSave} className="flex flex-col gap-6 font-body">
         <div className="flex flex-col gap-2">
           <label htmlFor="funnel-name" className="text-sm font-display">
-            Name
+            {tr("Name")}
           </label>
           <Input
             id="funnel-name"
-            placeholder="e.g. Checkout"
+            placeholder={tr("e.g. Checkout")}
             value={draft.name}
             maxLength={256}
             onChange={(event) =>
@@ -324,7 +338,7 @@ function FunnelEditorForm({
         </div>
 
         <div className="flex flex-col gap-2">
-          <p className="text-sm font-display">Steps</p>
+          <p className="text-sm font-display">{tr("Steps")}</p>
           {draft.steps.map((step, index) => (
             <div key={index} className="flex items-center gap-2">
               <span className="w-6 text-center text-sm text-muted-foreground">
@@ -339,7 +353,7 @@ function FunnelEditorForm({
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                aria-label="Move step up"
+                aria-label={tr("Move step up")}
                 disabled={index === 0}
                 onClick={() => moveStep(index, -1)}
               >
@@ -349,7 +363,7 @@ function FunnelEditorForm({
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                aria-label="Move step down"
+                aria-label={tr("Move step down")}
                 disabled={index === draft.steps.length - 1}
                 onClick={() => moveStep(index, 1)}
               >
@@ -359,7 +373,7 @@ function FunnelEditorForm({
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                aria-label="Remove step"
+                aria-label={tr("Remove step")}
                 disabled={draft.steps.length <= MIN_FUNNEL_STEPS}
                 onClick={() => removeStep(index)}
               >
@@ -375,13 +389,13 @@ function FunnelEditorForm({
             disabled={draft.steps.length >= MAX_FUNNEL_STEPS}
             onClick={addStep}
           >
-            <Plus /> Add step
+            <Plus /> {tr("Add step")}
           </Button>
         </div>
 
         <div className="flex flex-col gap-2">
           <label htmlFor="funnel-window" className="text-sm font-display">
-            Conversion window
+            {tr("Conversion window")}
           </label>
           <div className="flex items-center gap-2">
             <Input
@@ -393,7 +407,8 @@ function FunnelEditorForm({
               onChange={(event) => setWindow(event.target.value, windowUnit)}
             />
             <DropdownSelect
-              title="Unit"
+              translateLabels
+              title={tr("Unit")}
               type={DropdownSelectType.SingleString}
               items={CONVERSION_WINDOW_UNITS.map((u) => u.label)}
               initialSelected={windowUnit}
@@ -412,18 +427,18 @@ function FunnelEditorForm({
               loading={saveFunnel.isPending}
               disabled={saveFunnel.isPending || problem !== null || !changed}
             >
-              {funnel === null ? "Create funnel" : "Save changes"}
+              {funnel === null ? tr("Create funnel") : tr("Save changes")}
             </Button>
             <Button
               variant="outline"
               type="button"
               onClick={() => onOpenChange(false)}
             >
-              Cancel
+              {tr("Cancel")}
             </Button>
           </div>
           {problem !== null && (
-            <p className="text-xs text-muted-foreground">{problem}</p>
+            <p className="text-xs text-muted-foreground">{tr(problem)}</p>
           )}
         </div>
       </form>

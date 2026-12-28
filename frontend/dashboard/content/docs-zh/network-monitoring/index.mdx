@@ -1,0 +1,228 @@
+---
+title: "网络监控"
+seoTitle: "移动应用网络监控、HTTP 请求、API 与网络连接"
+description: "在 Android、iOS、Flutter、React Native 和 Kotlin Multiplatform 上监控 HTTP 请求、响应与失败情况，查看状态码、延迟和各端点的指标。"
+---
+
+## 概览 [#overview]
+
+Measure 采集应用发出的网络请求、收到的响应及失败情况，帮助你了解 API 的性能。
+
+每个请求都会记录 URL、HTTP 方法、状态码、延迟和失败原因。Measure 自动将 URL 归为[端点模式](/docs/network-monitoring/endpoint-patterns)，以便展示汇总指标。
+
+只有明确指定的 URL 才会采集请求头、请求体、响应头和响应体，默认不采集这些可能包含敏感数据的内容。你可以在控制台的 [HTTP 事件](/docs/adaptive-capture#http-events)设置中指定 URL。
+
+除了 HTTP 事件，Measure 还会记录[网络连接变化](/docs/network-monitoring/connectivity-changes)，帮助你判断问题是否出在网络本身。
+
+## 自动追踪 [#tracked-automatically]
+
+以下客户端的请求会被自动采集。
+
+### Android [#android]
+
+添加 [Measure Android Gradle 插件](/docs/getting-started/android#3-add-the-gradle-plugin)即可开启追踪。SDK 会自动追踪 **OkHttp**（版本 `4.7.0` 至 `5.3.2`）和 **HttpURLConnection**（SDK `0.18.0` 及以上版本）的请求。
+
+### iOS [#ios]
+
+SDK 自动追踪通过 **URLSession** 发出的请求，包括第三方库通过它发出的请求。
+
+### Kotlin Multiplatform [#kotlin-multiplatform]
+
+**Ktor** 使用 OkHttp（Android）或 Darwin（iOS）引擎时，SDK 会自动追踪其请求。CIO 等其他引擎不支持自动追踪，你可以[手动追踪请求](#track-a-request-manually)。
+
+## 添加拦截器 [#add-an-interceptor]
+
+部分客户端需要先完成一次配置，才能追踪其请求。
+
+### Dio（Flutter） [#dio-flutter]
+
+添加 `measure_dio` 包，在 `Dio` 实例上注册 `MsrInterceptor`。
+
+```yaml
+dependencies:
+  measure_dio: latest-version
+```
+
+```dart
+final dio = Dio();
+dio.interceptors.add(MsrInterceptor());
+```
+
+使用 Flutter 的 `http` 包或其他客户端时，请[手动追踪请求](#track-a-request-manually)。
+
+### Retrofit（Android） [#retrofit-android]
+
+Retrofit 基于 OkHttp 运行，但以传递依赖的方式引入 OkHttp，自动插桩不会覆盖传递依赖。如果项目只直接依赖 Retrofit，可以选择以下任一方式追踪请求。
+
+**将 OkHttp 声明为直接依赖。** 在 `build.gradle.kts` 中指定 OkHttp 版本即可启用自动插桩，无需修改业务代码。
+
+```kotlin
+dependencies {
+    implementation("com.squareup.retrofit2:retrofit:<version>")
+    implementation("com.squareup.okhttp3:okhttp:<version>")
+}
+```
+
+**手动添加拦截器。** 构建供 Retrofit 使用的 `OkHttpClient` 时，添加 Measure 的拦截器和事件监听器工厂。
+
+```kotlin
+val client = OkHttpClient.Builder()
+    .addInterceptor(MeasureOkHttpApplicationInterceptor())
+    .eventListenerFactory(MeasureEventListenerFactory(null))
+    .build()
+
+val retrofit = Retrofit.Builder()
+    .baseUrl("https://api.example.com")
+    .client(client)
+    .build()
+```
+
+### React Native [#react-native]
+
+#### Android [#android-1]
+
+在 `MainApplication.kt` 中通过 `OkHttpClientProvider` 配置自定义的 `OkHttpClient`。缺少这项配置时，Android 上的 HTTP 事件不会被追踪。
+
+```kotlin
+OkHttpClientProvider.setOkHttpClientFactory(object : OkHttpClientFactory {
+  override fun createNewNetworkModuleClient(): OkHttpClient {
+    return OkHttpClientProvider.createClientBuilder(applicationContext)
+      .addInterceptor(MeasureOkHttpApplicationInterceptor())
+      .eventListenerFactory(MeasureEventListenerFactory(null))
+      .build()
+  }
+})
+```
+
+#### iOS [#ios-1]
+
+iOS 会自动追踪请求。如果还要采集响应体（可在控制台中配置），请在 `AppDelegate.mm` 的会话配置中添加 `MSRNetworkInterceptor`。
+
+```objc
+RCTSetCustomNSURLSessionConfigurationProvider(^NSURLSessionConfiguration *{
+  NSURLSessionConfiguration *configuration = [NSURLSessionConfiguration defaultSessionConfiguration];
+  [MSRNetworkInterceptor enableOn:configuration];
+  return configuration;
+});
+```
+
+只有你在[自适应采集](/docs/adaptive-capture#http-events)中通过**追踪指定 URL 的 HTTP 响应体**选项指定的 URL 才会记录响应体。
+
+使用 `fetch` 和 `XHR` 以外的客户端时，请参阅[手动追踪请求](#track-a-request-manually)。
+
+## 手动追踪请求 [#track-a-request-manually]
+
+对于未自动插桩的 HTTP 客户端，可以通过 `trackHttpEvent` 手动记录每个请求。使用 `getCurrentTime` 获取开始和结束时间，确保即使设备时钟发生变化，耗时依然准确。
+
+<Tabs groupId="platform" items={["Android", "iOS", "Flutter", "React Native", "Kotlin Multiplatform"]} persist>
+<Tab value="Android">
+
+```kotlin
+import sh.measure.android.Measure
+
+val startTime = Measure.getCurrentTime()
+// make the request
+val endTime = Measure.getCurrentTime()
+
+Measure.trackHttpEvent(
+    url = "https://api.example.com/users",
+    method = "GET",
+    startTime = startTime,
+    endTime = endTime,
+    statusCode = 200,
+)
+```
+
+</Tab>
+<Tab value="iOS">
+
+```swift
+import Measure
+
+let startTime = UInt64(Measure.getCurrentTime())
+// make the request
+let endTime = UInt64(Measure.getCurrentTime())
+
+Measure.trackHttpEvent(
+    url: "https://api.example.com/users",
+    method: "GET",
+    startTime: startTime,
+    endTime: endTime,
+    statusCode: 200
+)
+```
+
+</Tab>
+<Tab value="Flutter">
+
+```dart
+import 'package:measure_flutter/measure_flutter.dart';
+
+final startTime = Measure.instance.getCurrentTime();
+// make the request
+final endTime = Measure.instance.getCurrentTime();
+
+Measure.instance.trackHttpEvent(
+  url: "https://api.example.com/users",
+  method: HttpMethod.get,
+  startTime: startTime,
+  endTime: endTime,
+  statusCode: 200,
+);
+```
+
+</Tab>
+<Tab value="React Native">
+
+```typescript
+import { Measure } from '@measuresh/react-native';
+
+const startTime = Measure.getCurrentTime();
+// make the request
+const endTime = Measure.getCurrentTime();
+
+Measure.trackHttpEvent({
+  url: "https://api.example.com/users",
+  method: "GET",
+  startTime,
+  endTime,
+  statusCode: 200,
+});
+```
+
+</Tab>
+<Tab value="Kotlin Multiplatform">
+
+```kotlin
+import sh.measure.kmp.Measure
+
+val startTime = Measure.getCurrentTime()
+// make the request
+val endTime = Measure.getCurrentTime()
+
+Measure.trackHttpEvent(
+    url = "https://api.example.com/users",
+    method = "GET",
+    startTime = startTime,
+    endTime = endTime,
+    statusCode = 200,
+)
+```
+
+</Tab>
+</Tabs>
+
+## 配置选项 [#configuration-options]
+
+你可以在控制台通过[自适应采集](/docs/adaptive-capture)管理网络数据的采集范围。
+配置变更无需发布应用新版本即可生效。
+
+| 选项 | 默认值 | 说明 |
+|---|---|---|
+| **采样率** | 100% | 采集的 HTTP 事件占比。 |
+| **采集或忽略 URL** | （空） | 针对特定 URL 开启或关闭采集。 |
+| **请求体采集** | 关闭 | 需要记录请求体和请求头的 URL。 |
+| **响应体采集** | 关闭 | 需要记录响应体和响应头的 URL。 |
+| **屏蔽的标头** | `Authorization`、`Cookie` 等 | 永不采集的 HTTP 标头。列出的敏感标头始终会被屏蔽。 |
+
+各项设置详见 [HTTP 事件](/docs/adaptive-capture#http-events)。

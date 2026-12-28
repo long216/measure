@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale, useTranslate } from "@/app/i18n/provider";
 import { DateTime } from "luxon";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSelector } from "@xstate/react";
@@ -233,6 +234,9 @@ export const SessionReplayMetrics = memo(function SessionReplayMetrics({
   actor: SessionReplayActor;
   onSeek: (offsetMs: number) => void;
 }) {
+  const locale = useLocale();
+  const tr = useTranslate();
+
   const [hover, setHover] = useState<{
     key: string;
     index: number;
@@ -345,7 +349,7 @@ export const SessionReplayMetrics = memo(function SessionReplayMetrics({
             <div
               key={strip.key}
               role="img"
-              aria-label={`${strip.title} usage`}
+              aria-label={tr("{0} usage", tr(strip.title))}
               className="relative rounded-md border border-border cursor-pointer touch-none"
               style={{ height: laneHeight }}
               onPointerLeave={(event) => {
@@ -398,7 +402,7 @@ export const SessionReplayMetrics = memo(function SessionReplayMetrics({
               </svg>
 
               <p className="absolute top-0.5 left-1.5 text-[10px] leading-none text-muted-foreground pointer-events-none">
-                {strip.title}
+                {tr(strip.title)}
               </p>
 
               {hovered !== null && (
@@ -407,11 +411,12 @@ export const SessionReplayMetrics = memo(function SessionReplayMetrics({
                   tapKey={pointTapKey(strip, hovered.index)}
                 >
                   <p>
-                    Time:{" "}
+                    {tr("Time:")}{" "}
                     {formatChartFormatTimestampToHumanReadable(
                       formatTimestampToChartFormat(
                         strip.times[hovered.index].iso,
                       ),
+                      locale,
                     )}
                   </p>
                   {strip.series
@@ -423,7 +428,7 @@ export const SessionReplayMetrics = memo(function SessionReplayMetrics({
                       >
                         <PlotTooltipSwatch color={series.color} />
                         <p>
-                          {series.label}:{" "}
+                          {tr(series.label)}:{" "}
                           {series.values[hovered.index]!.toFixed(2)}
                           {strip.unit === "%" ? "%" : ` ${strip.unit}`}
                         </p>

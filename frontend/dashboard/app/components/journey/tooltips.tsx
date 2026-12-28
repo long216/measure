@@ -1,8 +1,9 @@
+import { useTranslate } from "@/app/i18n/provider";
 import type { JourneyNode } from "@/app/api/api_calls";
 import { Fragment, type ReactNode } from "react";
 import { PlotTooltip, PlotTooltipSwatch } from "../plot_tooltip";
 import { Separator } from "../separator";
-import { linkStats, nodeStats, shortName, type Stat } from "./format";
+import { linkStats, nodeName, nodeStats, shortName, type Stat } from "./format";
 
 export function nodeTapKey(nodeId: string): string {
   return `node:${nodeId}`;
@@ -71,20 +72,25 @@ export function NodeTooltip({
   // Whether a click on the plus or a shift-click adds the node to the path.
   extendable: boolean;
 }) {
+  const tr = useTranslate();
+
   const hint = !clickable
     ? undefined
     : clears
-      ? "Click to clear the selection"
-      : "Click to highlight paths and see details";
+      ? tr("Click to clear the selection")
+      : tr("Click to highlight paths and see details");
   return (
     <Tooltip
       tapKey={nodeTapKey(node.id)}
       colour={colour}
-      title={shortName(node.name)}
-      stats={nodeStats(node)}
+      title={shortName(nodeName(node, tr))}
+      stats={nodeStats(node, tr)}
       hint={
         hint && extendable
-          ? `${hint}. Click the plus or shift-click to add it to the current path`
+          ? tr(
+              "{0}. Click the plus or shift-click to add it to the current path",
+              hint,
+            )
           : hint
       }
     />
@@ -104,17 +110,19 @@ export function LinkTooltip({
   users: number;
   clickable: boolean;
 }) {
+  const tr = useTranslate();
+
   return (
     <Tooltip
       tapKey={linkTapKey(source.id, target.id)}
       colour={colour}
       title={
         <>
-          {shortName(source.name)} → {shortName(target.name)}
+          {shortName(source.name)} → {shortName(nodeName(target, tr))}
         </>
       }
-      stats={linkStats(source, users)}
-      hint={clickable ? "Click to see details" : undefined}
+      stats={linkStats(source, users, tr)}
+      hint={clickable ? tr("Click to see details") : undefined}
     />
   );
 }

@@ -1,0 +1,71 @@
+---
+title: "`v0.9.x` 迁移指南"
+seoTitle: "自部署 Measure v0.9.x 迁移指南"
+description: "自部署 Measure v0.9.x 迁移指南。迁移配置并同步数据库。"
+---
+
+本指南仅适用于当前版本低于 `v0.9.0` 且准备升级到 `v0.9.x` 的实例。
+
+<Callout type="warn">
+
+执行本文中的步骤会导致服务中断。
+
+</Callout>
+
+升级到 `0.9.x` 时，请按以下步骤操作。升级期间会有一段停机时间，SDK 发送会话数据时会收到 `503 Service Unavailable` 响应。升级完成后，数据接收应恢复正常，SDK 会自动重试发送尚未送达的会话数据。
+
+## 1. 通过 SSH 登录部署了 Measure 的虚拟机 [#1-ssh-into-the-vm-where-measure-is-hosted]
+
+## 2. 停止所有 Measure 服务 [#2-shutdown-all-measure-services]
+
+```sh
+cd ~/measure/self-host
+```
+
+```sh
+sudo docker compose -f compose.yml -f compose.prod.yml --profile init --profile migrate down --remove-orphans
+```
+
+## 3. 执行升级 [#3-perform-the-upgrade]
+
+在[版本发布页](https://github.com/measure-sh/measure/releases)查找符合 `[MAJOR].[MINOR].[PATCH]` 格式的最新标签。
+
+```sh
+cd ~/measure
+```
+
+```sh
+git reset --hard # only applies if you have local modifications
+```
+
+```sh
+git fetch --tags
+```
+
+```sh
+git checkout <git-tag>
+```
+
+## 4. 迁移配置 [#4-migrate-configurations]
+
+```sh
+cd self-host
+```
+
+```sh
+sudo ./config.sh --production --ensure
+```
+
+## 5. 运行数据库同步和迁移脚本 [#5-run-database-synchronization--migration-scripts]
+
+必须执行此步骤才能完成迁移。在完成此步骤之前，Measure 控制台可能无法正常工作。
+
+```sh
+sudo ./migrations/v0.9.x-sync-databases.sh
+```
+
+## 6. 启动 Measure 服务 [#6-start-measure-services]
+
+```sh
+sudo ./install.sh
+```

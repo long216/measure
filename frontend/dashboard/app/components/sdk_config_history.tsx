@@ -1,5 +1,7 @@
 "use client";
 
+import type { Translate } from "@/app/i18n/translate";
+import { useLocale, useTranslate } from "@/app/i18n/provider";
 import { SdkConfig, SdkConfigChange } from "@/app/api/api_calls";
 import { Skeleton } from "@/app/components/skeleton";
 import EmptyState from "@/app/components/empty_state";
@@ -15,18 +17,22 @@ import { useState } from "react";
 
 type FieldChange = { old: any; new: any };
 
-function formatValue(field: keyof SdkConfig, value: any): string {
+function formatValue(
+  tr: Translate,
+  field: keyof SdkConfig,
+  value: any,
+): string {
   if (Array.isArray(value)) {
-    return value.length > 0 ? value.join(", ") : "none";
+    return value.length > 0 ? value.join(", ") : tr("none");
   }
   if (typeof value === "boolean") {
-    return value ? "Enabled" : "Disabled";
+    return tr(value ? "Enabled" : "Disabled");
   }
   const { unit, valueLabels } = sdkConfigFieldLabels[field];
   if (valueLabels) {
-    return valueLabels[String(value)] ?? String(value);
+    return tr(valueLabels[String(value)] ?? String(value));
   }
-  return `${value}${unit ?? ""}`;
+  return `${value}${tr(unit ?? "")}`;
 }
 
 const muted = "text-muted-foreground";
@@ -38,17 +44,22 @@ function ValueChange({
   field: keyof SdkConfig;
   change: FieldChange;
 }) {
+  const tr = useTranslate();
+
   return (
     <>
-      <span className={muted}>changed from </span>
-      <span className="font-display">{formatValue(field, change.old)}</span>
-      <span className={muted}> to </span>
-      <span className="font-display">{formatValue(field, change.new)}</span>
+      <span className={muted}>{tr("changed from")} </span>
+      <span className="font-display">{formatValue(tr, field, change.old)}</span>
+      <span className={muted}> {tr("to")} </span>
+      <span className="font-display">{formatValue(tr, field, change.new)}</span>
     </>
   );
 }
 
 function ChangeEntry({ change }: { change: SdkConfigChange }) {
+  const locale = useLocale();
+  const tr = useTranslate();
+
   // The keys of change.changes are not in the order the configurator shows
   // the settings, so the fields are listed in sdkConfigFieldLabels order.
   const fields = (
@@ -58,15 +69,15 @@ function ChangeEntry({ change }: { change: SdkConfigChange }) {
   return (
     <div className="py-5 first:pt-0 border-b">
       <p className="font-display text-base">
-        {change.changed_by_email ?? "Unknown user"}
+        {change.changed_by_email ?? tr("Unknown user")}
       </p>
       <p className="font-body text-xs text-muted-foreground mt-0.5">
-        {formatDateToHumanReadableDateTime(change.changed_at)}
+        {formatDateToHumanReadableDateTime(change.changed_at, locale)}
       </p>
       <ul className="mt-3 space-y-1.5 font-body text-sm wrap-anywhere">
         {fields.map((field) => (
           <li key={field}>
-            {sdkConfigFieldLabels[field].label}{" "}
+            {tr(sdkConfigFieldLabels[field].label)}{" "}
             <ValueChange field={field} change={change.changes[field]!} />
           </li>
         ))}
@@ -76,6 +87,8 @@ function ChangeEntry({ change }: { change: SdkConfigChange }) {
 }
 
 export default function SdkConfigHistory({ appId }: { appId: string }) {
+  const tr = useTranslate();
+
   const [paginationOffset, setPaginationOffset] = useState(0);
   const query = useSdkConfigHistoryQuery(appId, paginationOffset);
 
@@ -92,7 +105,7 @@ export default function SdkConfigHistory({ appId }: { appId: string }) {
   if (query.status === "error") {
     return (
       <p className="font-body text-sm">
-        Error fetching data collection history, please try again
+        {tr("Error fetching data collection history, please try again")}
       </p>
     );
   }
@@ -103,8 +116,10 @@ export default function SdkConfigHistory({ appId }: { appId: string }) {
     return (
       <EmptyState
         icon={History}
-        title="No changes yet"
-        description="Changes to data collection settings will show up here"
+        title={tr("No changes yet")}
+        description={tr(
+          "Changes to data collection settings will show up here",
+        )}
         className="h-64"
       />
     );

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import { validateInvitesFromServer } from "@/app/api/api_calls";
 import { ApiError } from "@/app/api/api_error";
 import { fetchCurrentSession, type Session } from "@/app/query/hooks";
@@ -19,6 +20,8 @@ import Messages from "./messages";
 export default function Login(props: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
+  const tr = useTranslate();
+
   const searchParams = use(props.searchParams);
   const error = searchParams["error"];
   const message = searchParams["message"];
@@ -76,48 +79,51 @@ export default function Login(props: {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center px-4 sm:px-6 lg:px-8 bg-background text-foreground">
       {/* a fixed max-width is best as the google sign-in button has a width constraint */}
-      <div className="w-full space-y-6" style={{ width: "400px" }}>
+      <div className="w-full space-y-6" style={{ width: "min(400px, 90vw)" }}>
         <div className="flex justify-center pb-4">
           <Image
             src="/images/measure_logo_horizontal_black.svg"
             width={200}
             height={80}
-            alt={"Measure logo"}
+            alt={tr("Measure logo")}
             className="dark:hidden"
           />
           <Image
             src="/images/measure_logo_horizontal_white.svg"
             width={200}
             height={80}
-            alt={"Measure logo"}
+            alt={tr("Measure logo")}
             className="hidden dark:block"
           />
         </div>
 
-        {loading && <p className="font-body text-center">Loading...</p>}
-        {home && <p className="font-body text-center">Logging in...</p>}
+        {loading && <p className="font-body text-center">{tr("Loading...")}</p>}
+        {home && <p className="font-body text-center">{tr("Logging in...")}</p>}
         {!loading && !session && !error && !message && <GoogleSignIn />}
       </div>
-      <div className="my-6 place-content-end" style={{ width: "400px" }}>
+      <div
+        className="my-6 place-content-end"
+        style={{ width: "min(400px, 90vw)" }}
+      >
         {!loading && !session && !error && !message && <GitHubSignIn />}
       </div>
       {/* Cloud only: self-hosted deployments aren't bound by these terms. */}
       {isCloud() && (
         <p className="font-body text-center text-sm text-muted-foreground max-w-100">
-          By continuing, you agree to our{" "}
+          {tr("By continuing, you agree to our")}{" "}
           <Link href="/terms-of-service" className={underlineLinkStyle}>
-            Terms of Service
+            {tr("Terms of Service")}
           </Link>{" "}
-          and{" "}
+          {tr("and")}{" "}
           <Link href="/privacy-policy" className={underlineLinkStyle}>
-            Privacy Policy
+            {tr("Privacy Policy")}
           </Link>
           .
         </p>
       )}
       {inviteInvalid && (
         <p className="font-display text-center text-sm p-2 my-4 text-red-600">
-          Invalid or expired invite link.
+          {tr("Invalid or expired invite link.")}
         </p>
       )}
       <Messages />

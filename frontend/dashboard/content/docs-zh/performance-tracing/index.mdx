@@ -1,0 +1,469 @@
+---
+title: "性能追踪"
+seoTitle: "使用 Span 和 Trace 追踪移动应用性能"
+description: "通过嵌套 Span 和自定义属性追踪 Android、iOS、Flutter、React Native 和 Kotlin Multiplatform 应用中的任意操作。"
+---
+
+性能追踪可以展示一个操作的总耗时以及各环节的时间分布。
+
+**Span** 用于记录一项工作的耗时，例如一次 HTTP 请求、一次数据库查询或一次函数调用。**Trace** 将相关的 Span 关联为一次操作，范围可以小到应用启动，也可以覆盖整个新用户引导流程。同一条 Trace 中的 Span 可以嵌套，呈现各项工作之间的层级关系。
+
+本页介绍常见操作。完整 API 见[性能追踪](/docs/api-reference#track-performance-traces)。
+
+## 记录操作耗时 [#time-an-operation]
+
+使用一个 Span 包裹操作即可计时。在操作开始时启动 Span，在操作完成时结束 Span。例如，可以测量刷新信息流、解码图片或查询数据库的耗时。结束 Span 前，设置状态以标记操作成功（`Ok`）或失败（`Error`）。
+
+<Tabs groupId="platform" items={["Android", "iOS", "Flutter", "React Native", "Kotlin Multiplatform"]} persist>
+<Tab value="Android">
+
+```kotlin
+import sh.measure.android.Measure
+import sh.measure.android.tracing.SpanStatus
+
+val span = Measure.startSpan("refresh-feed")
+val refreshed = feedRepository.refresh()
+span.setStatus(if (refreshed) SpanStatus.Ok else SpanStatus.Error).end()
+```
+
+</Tab>
+<Tab value="iOS">
+
+```swift
+import Measure
+
+let span = Measure.startSpan(name: "refresh-feed")
+let refreshed = await feedRepository.refresh()
+span.setStatus(refreshed ? .ok : .error).end()
+```
+
+</Tab>
+<Tab value="Flutter">
+
+```dart
+import 'package:measure_flutter/measure_flutter.dart';
+
+final span = Measure.instance.startSpan("refresh-feed");
+final refreshed = await feedRepository.refresh();
+span.setStatus(refreshed ? SpanStatus.ok : SpanStatus.error).end();
+```
+
+</Tab>
+<Tab value="React Native">
+
+```typescript
+import { Measure, SpanStatus } from '@measuresh/react-native';
+
+const span = Measure.startSpan({ name: "refresh-feed" });
+const refreshed = await feedRepository.refresh();
+span.setStatus(refreshed ? SpanStatus.Ok : SpanStatus.Error).end();
+```
+
+</Tab>
+<Tab value="Kotlin Multiplatform">
+
+```kotlin
+import sh.measure.kmp.Measure
+import sh.measure.kmp.tracing.SpanStatus
+
+val span = Measure.startSpan("refresh-feed")
+val refreshed = feedRepository.refresh()
+span.setStatus(if (refreshed) SpanStatus.Ok else SpanStatus.Error).end()
+```
+
+</Tab>
+</Tabs>
+
+## 将流程拆分为多个步骤 [#break-a-flow-into-steps]
+
+单个 Span 可以记录整个流程的耗时。如果还要定位哪个步骤拖慢了流程，可以将一个 Span 设为另一个 Span 的**父级**，形成嵌套关系。例如，为整个结账流程创建父 Span，再分别为校验购物车、处理付款等步骤创建子 Span。
+
+<Tabs groupId="platform" items={["Android", "iOS", "Flutter", "React Native", "Kotlin Multiplatform"]} persist>
+<Tab value="Android">
+
+```kotlin
+import sh.measure.android.Measure
+
+val checkout = Measure.startSpan("checkout")
+
+val validate = Measure.startSpan("validate-cart").setParent(checkout)
+cartService.validate(cart)
+validate.end()
+
+val payment = Measure.startSpan("process-payment").setParent(checkout)
+paymentGateway.charge(cart)
+payment.end()
+
+checkout.end()
+```
+
+</Tab>
+<Tab value="iOS">
+
+```swift
+import Measure
+
+let checkout = Measure.startSpan(name: "checkout")
+
+let validate = Measure.startSpan(name: "validate-cart").setParent(checkout)
+await cartService.validate(cart)
+validate.end()
+
+let payment = Measure.startSpan(name: "process-payment").setParent(checkout)
+await paymentGateway.charge(cart)
+payment.end()
+
+checkout.end()
+```
+
+</Tab>
+<Tab value="Flutter">
+
+```dart
+import 'package:measure_flutter/measure_flutter.dart';
+
+final checkout = Measure.instance.startSpan("checkout");
+
+final validate = Measure.instance.startSpan("validate-cart").setParent(checkout);
+await cartService.validate(cart);
+validate.end();
+
+final payment = Measure.instance.startSpan("process-payment").setParent(checkout);
+await paymentGateway.charge(cart);
+payment.end();
+
+checkout.end();
+```
+
+</Tab>
+<Tab value="React Native">
+
+```typescript
+import { Measure } from '@measuresh/react-native';
+
+const checkout = Measure.startSpan({ name: "checkout" });
+
+const validate = Measure.startSpan({ name: "validate-cart" }).setParent(checkout);
+await cartService.validate(cart);
+validate.end();
+
+const payment = Measure.startSpan({ name: "process-payment" }).setParent(checkout);
+await paymentGateway.charge(cart);
+payment.end();
+
+checkout.end();
+```
+
+</Tab>
+<Tab value="Kotlin Multiplatform">
+
+```kotlin
+import sh.measure.kmp.Measure
+
+val checkout = Measure.startSpan("checkout")
+
+val validate = Measure.startSpan("validate-cart").setParent(checkout)
+cartService.validate(cart)
+validate.end()
+
+val payment = Measure.startSpan("process-payment").setParent(checkout)
+paymentGateway.charge(cart)
+payment.end()
+
+checkout.end()
+```
+
+</Tab>
+</Tabs>
+
+## 通过自定义属性补充上下文 [#add-context-with-custom-attributes]
+
+为 Span 附加自定义属性，可以在记录耗时的同时补充上下文。例如，加载信息流时可以记录页面名称、条目数量和数据是否来自缓存。允许使用的键和值见[自定义属性限制](/docs/api-reference#custom-attribute-limits)。
+
+<Tabs groupId="platform" items={["Android", "iOS", "Flutter", "React Native", "Kotlin Multiplatform"]} persist>
+<Tab value="Android">
+
+```kotlin
+import sh.measure.android.Measure
+
+val span = Measure.startSpan("load-feed")
+val items = feedApi.fetchFeed()
+span.setAttribute("screen", "Home")
+span.setAttribute("item_count", items.size)
+span.end()
+```
+
+</Tab>
+<Tab value="iOS">
+
+```swift
+import Measure
+
+let span = Measure.startSpan(name: "load-feed")
+let items = await feedApi.fetchFeed()
+span.setAttribute("screen", value: "Home")
+span.setAttribute("item_count", value: items.count)
+span.end()
+```
+
+</Tab>
+<Tab value="Flutter">
+
+```dart
+import 'package:measure_flutter/measure_flutter.dart';
+
+final span = Measure.instance.startSpan("load-feed");
+final items = await feedApi.fetchFeed();
+span.setAttributeString("screen", "Home");
+span.setAttributeInt("item_count", items.length);
+span.end();
+```
+
+</Tab>
+<Tab value="React Native">
+
+```typescript
+import { Measure } from '@measuresh/react-native';
+
+const span = Measure.startSpan({ name: "load-feed" });
+const items = await feedApi.fetchFeed();
+span.setAttribute("screen", "Home");
+span.setAttribute("item_count", items.length);
+span.end();
+```
+
+</Tab>
+<Tab value="Kotlin Multiplatform">
+
+```kotlin
+import sh.measure.kmp.Measure
+
+val span = Measure.startSpan("load-feed")
+val items = feedApi.fetchFeed()
+span.setAttribute("screen", "Home")
+span.setAttribute("item_count", items.size)
+span.end()
+```
+
+</Tab>
+</Tabs>
+
+## 标记检查点 [#mark-checkpoints]
+
+在 Span 中标记检查点可以记录关键时刻。例如，在页面加载的 Span 中，分别在网络请求返回和列表渲染完成时标记检查点，就能判断哪个阶段耗时更长。通过检查点可以将一个 Span 的耗时划分为多个阶段，无需为每个阶段创建子 Span。
+
+<Tabs groupId="platform" items={["Android", "iOS", "Flutter", "React Native", "Kotlin Multiplatform"]} persist>
+<Tab value="Android">
+
+```kotlin
+import sh.measure.android.Measure
+
+val span = Measure.startSpan("load-screen")
+val products = productApi.fetchProducts()
+span.setCheckpoint("network_done")
+renderList(products)
+span.setCheckpoint("list_rendered")
+span.end()
+```
+
+</Tab>
+<Tab value="iOS">
+
+```swift
+import Measure
+
+let span = Measure.startSpan(name: "load-screen")
+let products = await productApi.fetchProducts()
+span.setCheckpoint("network_done")
+renderList(products)
+span.setCheckpoint("list_rendered")
+span.end()
+```
+
+</Tab>
+<Tab value="Flutter">
+
+```dart
+import 'package:measure_flutter/measure_flutter.dart';
+
+final span = Measure.instance.startSpan("load-screen");
+final products = await productApi.fetchProducts();
+span.setCheckpoint("network_done");
+renderList(products);
+span.setCheckpoint("list_rendered");
+span.end();
+```
+
+</Tab>
+<Tab value="React Native">
+
+```typescript
+import { Measure } from '@measuresh/react-native';
+
+const span = Measure.startSpan({ name: "load-screen" });
+const products = await productApi.fetchProducts();
+span.setCheckpoint("network_done");
+renderList(products);
+span.setCheckpoint("list_rendered");
+span.end();
+```
+
+</Tab>
+<Tab value="Kotlin Multiplatform">
+
+```kotlin
+import sh.measure.kmp.Measure
+
+val span = Measure.startSpan("load-screen")
+val products = productApi.fetchProducts()
+span.setCheckpoint("network_done")
+renderList(products)
+span.setCheckpoint("list_rendered")
+span.end()
+```
+
+</Tab>
+</Tabs>
+
+## 延迟启动 Span 或补记开始时间 [#defer-or-backdate-a-span]
+
+有些操作在适合创建 Span 的时机到来之前就已开始。例如，应用冷启动始于进程启动，此时 SDK 尚未初始化。此时可以稍后创建 Span 并补记真实的开始时间。
+
+<Tabs groupId="platform" items={["Android", "iOS", "Flutter", "React Native", "Kotlin Multiplatform"]} persist>
+<Tab value="Android">
+
+```kotlin
+import sh.measure.android.Measure
+import sh.measure.android.tracing.SpanStatus
+
+// in Application.onCreate
+val launchStart = Measure.getCurrentTime()
+
+// when the first screen is drawn
+val span = Measure.startSpan("cold-launch", timestamp = launchStart)
+span.setStatus(SpanStatus.Ok).end()
+```
+
+</Tab>
+<Tab value="iOS">
+
+```swift
+import Measure
+
+// in application(_:didFinishLaunchingWithOptions:)
+let launchStart = Measure.getCurrentTime()
+
+// when the first screen appears
+let span = Measure.startSpan(name: "cold-launch", timestamp: launchStart)
+span.setStatus(.ok).end()
+```
+
+</Tab>
+<Tab value="Flutter">
+
+```dart
+import 'package:measure_flutter/measure_flutter.dart';
+
+// in main, before runApp
+final launchStart = Measure.instance.getCurrentTime();
+
+// when the first frame renders
+final span = Measure.instance.startSpan("cold-launch", timestamp: launchStart);
+span.setStatus(SpanStatus.ok).end();
+```
+
+</Tab>
+<Tab value="React Native">
+
+```typescript
+import { Measure, SpanStatus } from '@measuresh/react-native';
+
+// in your entry file, before the app renders
+const launchStart = Measure.getCurrentTime();
+
+// when the first screen mounts
+const span = Measure.startSpanWithTimestamp({ name: "cold-launch", timestampMs: launchStart });
+span.setStatus(SpanStatus.Ok).end();
+```
+
+</Tab>
+<Tab value="Kotlin Multiplatform">
+
+```kotlin
+import sh.measure.kmp.Measure
+import sh.measure.kmp.tracing.SpanStatus
+
+// as early as possible in app startup
+val launchStart = Measure.getCurrentTime()
+
+// when the first screen is drawn
+val span = Measure.startSpan("cold-launch", timestamp = launchStart)
+span.setStatus(SpanStatus.Ok).end()
+```
+
+</Tab>
+</Tabs>
+
+如果希望现在配置 Span、等到合适的时机再启动，可以使用 `createSpanBuilder` 提前构建。
+
+<Tabs groupId="platform" items={["Android", "iOS", "Flutter", "React Native", "Kotlin Multiplatform"]} persist>
+<Tab value="Android">
+
+```kotlin
+import sh.measure.android.Measure
+
+val builder = Measure.createSpanBuilder("checkout")
+// later, when the work begins
+val span = builder?.startSpan()
+```
+
+</Tab>
+<Tab value="iOS">
+
+```swift
+import Measure
+
+let builder = Measure.createSpanBuilder(name: "checkout")
+// later, when the work begins
+let span = builder?.startSpan()
+```
+
+</Tab>
+<Tab value="Flutter">
+
+```dart
+import 'package:measure_flutter/measure_flutter.dart';
+
+final builder = Measure.instance.createSpanBuilder("checkout");
+// later, when the work begins
+final span = builder?.startSpan();
+```
+
+</Tab>
+<Tab value="React Native">
+
+```typescript
+import { Measure } from '@measuresh/react-native';
+
+const builder = Measure.createSpanBuilder({ name: "checkout" });
+// later, when the work begins
+const span = builder?.startSpan();
+```
+
+</Tab>
+<Tab value="Kotlin Multiplatform">
+
+```kotlin
+import sh.measure.kmp.Measure
+
+val builder = Measure.createSpanBuilder("checkout")
+// later, when the work begins
+val span = builder?.startSpan()
+```
+
+</Tab>
+</Tabs>
+
+## 控制采样率 [#control-the-sampling-rate]
+
+默认情况下，Measure 会上报每一条 Trace。若要减少采集量，请在控制台设置[追踪采样率](/docs/adaptive-capture#trace-sampling)。

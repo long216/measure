@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import {
   RootSpanMetricsQuantile,
   transformSpanMetricsPlotData,
@@ -24,6 +25,8 @@ const SpanMetricsPlot: React.FC<{
   endDate: string;
   query: ReturnType<typeof useSpanMetricsPlotQuery>;
 }> = ({ startDate, endDate, query }) => {
+  const tr = useTranslate();
+
   const [quantile, setQuantile] = useState<RootSpanMetricsQuantile>(
     RootSpanMetricsQuantile.p50,
   );
@@ -67,15 +70,16 @@ const SpanMetricsPlot: React.FC<{
         {status === "pending" && <SkeletonPlot />}
         {status === "error" && (
           <p className="text-lg font-display text-center p-4">
-            Error fetching plot, please change filters or refresh page to try
-            again
+            {tr(
+              "Error fetching plot, please change filters or refresh page to try again",
+            )}
           </p>
         )}
         {status === "success" && plot === null && (
           <EmptyState
             icon={ChartGantt}
-            title="No traces found"
-            description="Try a wider time range or different filters"
+            title={tr("No traces found")}
+            description={tr("Try a wider time range or different filters")}
             className="h-full"
           />
         )}

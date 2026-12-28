@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import React, { useMemo } from "react";
 import { numberToKMB } from "../utils/number_utils";
 import { useChartColor } from "../utils/chart_utils";
@@ -41,6 +42,7 @@ const seriesConfig = [
 const NetworkStatusDistributionPlot: React.FC<
   NetworkStatusDistributionPlotProps
 > = ({ data, plotTimeGroup, startDate, endDate }) => {
+  const tr = useTranslate();
   const chartColor = useChartColor();
 
   const colorMap = {
@@ -74,7 +76,7 @@ const NetworkStatusDistributionPlot: React.FC<
           colors={(id) => colorMap[id as keyof typeof colorMap] || "#888"}
           showAllSeriesInTooltip
           formatTooltip={(seriesId, datum) =>
-            `${seriesId}: ${formatCountWithShare(Number(datum.y), datum.total_count, "request", "requests")}`
+            `${seriesId}: ${formatCountWithShare(Number(datum.y), datum.total_count, tr("request"), tr("requests"))}`
           }
           tooltipTotal={(datum) => datum.total_count}
         />

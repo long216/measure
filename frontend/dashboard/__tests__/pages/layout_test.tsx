@@ -121,7 +121,7 @@ jest.mock("@/app/components/team_switcher", () => ({
   },
 }));
 
-import DashboardLayout from "@/app/[teamId]/layout";
+import DashboardLayout from "@/app/[teamId]/dashboard_layout";
 
 const teams = [
   { id: "team-001", name: "Test Team" },

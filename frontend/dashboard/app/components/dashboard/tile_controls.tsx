@@ -1,5 +1,8 @@
 "use client";
 
+import { fieldLabel } from "../dynamic_query/keys";
+
+import { useTranslate } from "@/app/i18n/provider";
 import {
   type TileControlValues,
   type TileField,
@@ -126,6 +129,8 @@ function ControlPicker({
   picked: string[];
   onChange: (picked: string[]) => void;
 }) {
+  const tr = useTranslate();
+
   const [open, setOpen] = useState(false);
   const takesOneValue = field.value_type === "bool";
   return (
@@ -154,7 +159,8 @@ function ControlPicker({
       trigger={
         <Button variant="outline" className="min-w-0 max-w-full select-none">
           <span className="truncate">
-            {field.label}: {picked.length === 0 ? "All" : picked.join(", ")}
+            {fieldLabel(field, tr)}:{" "}
+            {picked.length === 0 ? tr("All") : picked.join(", ")}
           </span>
         </Button>
       }

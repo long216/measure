@@ -1,0 +1,93 @@
+---
+title: "应用启动指标"
+seoTitle: "移动应用启动指标"
+description: "追踪 Android 和 iOS 应用的冷启动、温启动和热启动耗时，并按需控制采样率。"
+---
+
+Measure 会自动追踪应用的冷启动、温启动和热启动，并记录每次启动的耗时。
+
+- **冷启动**指应用从零开始启动所需的时间。
+- **温启动**指应用从此前缓存的状态启动所需的时间。
+- **热启动**指已在后台运行的应用回到前台所需的时间。
+
+你可以在控制台的概览页面查看这些指标，并按需调整[采样设置](/docs/adaptive-capture)。
+
+![应用启动指标](/docs/assets/app-launch-metrics.webp)
+
+## Android [#android]
+
+### 冷启动 [#cold-launch]
+
+[冷启动](https://developer.android.com/topic/performance/vitals/launch-time#cold)指应用从零开始启动。
+例如，设备开机后首次打开应用，
+或者系统终止应用后再次打开应用，都会发生冷启动。
+
+冷启动通常需要关注两个重要指标。
+
+1. **初始显示时间（TTID）** 指从应用启动到显示第一帧的耗时。
+2. **完全显示时间（TTFD）** 指从应用启动到用户看到首批有实际意义的内容的耗时。
+
+<Callout type="info">
+
+当前暂不支持测量 TTFD，后续版本会加入支持。
+
+</Callout>
+
+目前，Measure 通过记录以下两个时间戳自动计算**初始显示时间（TTID）**。
+
+1. 应用启动的时间。
+2. 应用显示首帧的时间。
+
+*应用启动时间*的计算方法因 SDK 版本而异。Measure 会针对相应版本选择可用的最精确测量方式。
+
+* API 24 及以下版本使用 Measure 内容提供程序的 attachInfo 回调被调用时的系统运行时间（_uptime_）。
+* API 24 至 API 32 通过 [Process.getStartUptimeMillis](https://developer.android.com/reference/android/os/Process#getStartUptimeMillis()) 获取进程启动时的系统运行时间。
+* API 33 及以上版本通过 [Process.getStartRequestedUptimeMillis](https://developer.android.com/reference/android/os/Process#getStartRequestedUptimeMillis()) 获取进程启动时的系统运行时间。
+
+*应用显示首帧的时间*计算起来稍复杂。简化后的步骤如下。
+
+1. 为第一个 Activity 注册 [onContentChanged](https://developer.android.com/reference/android/app/Activity#onContentChanged()) 回调，获取顶层视图（Decor View）。
+2. 在顶层视图上注册 [OnDrawListener](https://developer.android.com/reference/android/view/ViewTreeObserver.OnDrawListener)，接收下一次绘制回调。
+3. [将一个 Runnable 插入下一次绘制回调之前](https://github.com/square/papa/blob/main/papa/src/main/java/papa/internal/Handlers.kt#L8-L13)，记录首帧即将显示的时间。
+
+### 温启动 [#warm-launch]
+
+[温启动](https://developer.android.com/topic/performance/vitals/launch-time#warm)指重新打开应用时，
+Activity 触发了 `onCreate`，而不仅仅是 `onResume`。
+此时系统需要重新创建 Activity，因此比热启动需要完成更多工作。
+
+温启动耗时为待重建的 Activity 触发 `onCreate` 到显示第一帧之间的时间。确定首帧渲染时间的方法与冷启动相同。
+
+### 热启动 [#hot-launch]
+
+[热启动](https://developer.android.com/topic/performance/vitals/launch-time#hot)指重新打开应用时，
+Activity 触发了 `onResume`。此时系统无需重新创建 Activity，通常比温启动需要完成的工作更少。
+不过，如果此前发生过内存回收事件，
+导致部分资源被释放，系统可能需要重新创建这些资源。
+
+### 延伸阅读 [#further-reading]
+
+* [Android 官方应用启动文档](https://developer.android.com/topic/performance/vitals/launch-time#warm)
+* [Py 的 Android vitals 系列文章](https://dev.to/pyricau/series/7827)
+* [Py 的 PAPA GitHub 项目](https://github.com/square/papa)
+
+## iOS [#ios]
+
+### 冷启动 [#cold-launch-1]
+
+冷启动指应用从零开始启动。设备重启或应用更新后首次打开应用时，就会发生冷启动。此时，系统将应用从磁盘载入内存，iOS 加载支持应用启动的系统服务。应用启动所依赖的框架和守护进程也可能需要重新启动，并从磁盘调入内存。完成这些步骤后，系统才会创建进程。
+
+### 温启动 [#warm-launch-1]
+
+完成一次冷启动后，后续启动仍需创建应用进程，但应用还在内存中，部分系统服务也已就绪，因此启动更快，耗时也更稳定。这种情况称为温启动。
+
+在 iOS 15 及以上版本中，系统可能根据设备状况**预热**应用，提前启动尚未运行的应用进程，缩短用户等待应用就绪的时间。Measure 会忽略经过预热的启动事件。
+
+### 热启动 [#hot-launch-1]
+
+用户从主屏幕或应用切换器重新进入应用时会发生热启动。由于应用已经启动，返回速度通常很快。Apple 一般称之为 `resume`（恢复运行）。
+
+### 延伸阅读 [#further-reading-1]
+
+* [WWDC 关于应用启动的演讲](https://developer.apple.com/videos/play/wwdc2019/423)
+* [缩短应用启动时间](https://developer.apple.com/documentation/xcode/reducing-your-app-s-launch-time)

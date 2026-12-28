@@ -1,4 +1,5 @@
 "use client";
+import { useLocale, useTranslate } from "@/app/i18n/provider";
 import {
   useAuthzAndMembersQuery,
   useChangeRoleMutation,
@@ -55,6 +56,9 @@ import { use, useEffect, useState } from "react";
 export default function TeamOverview(props: {
   params: Promise<{ teamId: string }>;
 }) {
+  const locale = useLocale();
+  const tr = useTranslate();
+
   const params = use(props.params);
   const teamsQuery = useTeamsQuery();
   const team = teamsQuery.data?.find((t) => t.id === params.teamId) ?? null;
@@ -275,7 +279,7 @@ export default function TeamOverview(props: {
       typeof window !== "undefined" &&
       window.sessionStorage.getItem(teamNameChangeSessionKey) === "true"
     ) {
-      toastPositive(`Team name changed`);
+      toastPositive(tr("Team name changed"));
       window.sessionStorage.removeItem(teamNameChangeSessionKey);
     }
   }
@@ -290,13 +294,13 @@ export default function TeamOverview(props: {
       {
         onSuccess: () => {
           toastPositive(
-            "Pending invite for " +
+            tr("Pending invite for ") +
               resendPendingInviteEmail +
-              " has been resent",
+              tr(" has been resent"),
           );
         },
         onError: () => {
-          toastNegative("Error resending invite");
+          toastNegative(tr("Error resending invite"));
         },
       },
     );
@@ -308,13 +312,13 @@ export default function TeamOverview(props: {
       {
         onSuccess: () => {
           toastPositive(
-            "Pending invite for " +
+            tr("Pending invite for ") +
               removePendingInviteEmail +
-              " has been removed",
+              tr(" has been removed"),
           );
         },
         onError: () => {
-          toastNegative("Error removing pending invite");
+          toastNegative(tr("Error removing pending invite"));
         },
       },
     );
@@ -329,7 +333,7 @@ export default function TeamOverview(props: {
           reloadPage();
         },
         onError: () => {
-          toastNegative("Error changing team name");
+          toastNegative(tr("Error changing team name"));
         },
       },
     );
@@ -344,10 +348,10 @@ export default function TeamOverview(props: {
       },
       {
         onSuccess: () => {
-          toastPositive(roleChangeMemberEmail + "'s role changed");
+          toastPositive(roleChangeMemberEmail + tr("'s role changed"));
         },
         onError: () => {
-          toastNegative("Error changing role");
+          toastNegative(tr("Error changing role"));
         },
       },
     );
@@ -359,12 +363,18 @@ export default function TeamOverview(props: {
       {
         onSuccess: () => {
           toastPositive(
-            `Slack integration ${status ? "enabled" : "disabled"} successfully`,
+            tr(
+              "Slack integration {0} successfully",
+              tr(status ? "enabled" : "disabled"),
+            ),
           );
         },
         onError: () => {
           toastNegative(
-            `Error ${status ? "enabling" : "disabling"} Slack integration`,
+            tr(
+              "Error {0} Slack integration",
+              tr(status ? "enabling" : "disabling"),
+            ),
           );
         },
       },
@@ -385,10 +395,10 @@ export default function TeamOverview(props: {
       { teamId: params.teamId },
       {
         onSuccess: () => {
-          toastPositive(`Slack integration test alert sent successfully`);
+          toastPositive(tr("Slack integration test alert sent successfully"));
         },
         onError: (error) => {
-          toastNegative(error.message);
+          toastNegative(tr(error.message));
         },
       },
     );
@@ -399,10 +409,10 @@ export default function TeamOverview(props: {
       { teamId: params.teamId },
       {
         onSuccess: () => {
-          toastPositive("Slack connection removed");
+          toastPositive(tr("Slack connection removed"));
         },
         onError: () => {
-          toastNegative("Error removing Slack connection");
+          toastNegative(tr("Error removing Slack connection"));
         },
       },
     );
@@ -417,11 +427,11 @@ export default function TeamOverview(props: {
       },
       {
         onSuccess: () => {
-          toastPositive(inviteMemberEmail + " has been invited");
+          toastPositive(inviteMemberEmail + tr(" has been invited"));
           setInviteMemberEmail("");
         },
         onError: (error) => {
-          toastNegative(error.message);
+          toastNegative(tr(error.message));
         },
       },
     );
@@ -432,10 +442,10 @@ export default function TeamOverview(props: {
       { teamId: params.teamId, memberId: removeMemberId },
       {
         onSuccess: () => {
-          toastPositive(removeMemberEmail + " has been removed");
+          toastPositive(removeMemberEmail + tr(" has been removed"));
         },
         onError: () => {
-          toastNegative("Error removing member");
+          toastNegative(tr("Error removing member"));
         },
       },
     );
@@ -495,7 +505,7 @@ export default function TeamOverview(props: {
       {/* Error message for team fetch error */}
       {teamsQuery.status === "error" && (
         <p className="font-body text-sm">
-          Error fetching team, please refresh page to try again
+          {tr("Error fetching team, please refresh page to try again")}
         </p>
       )}
 
@@ -505,7 +515,7 @@ export default function TeamOverview(props: {
           <DangerConfirmationDialog
             body={
               <p className="font-body">
-                Are you sure you want to resend pending invite for{" "}
+                {tr("Are you sure you want to resend pending invite for")}{" "}
                 <span className="font-display font-bold">
                   {resendPendingInviteEmail}
                 </span>
@@ -513,8 +523,8 @@ export default function TeamOverview(props: {
               </p>
             }
             open={resendPendingInviteConfirmationDialogOpen}
-            affirmativeText="Yes, I'm sure"
-            cancelText="Cancel"
+            affirmativeText={tr("Yes, I'm sure")}
+            cancelText={tr("Cancel")}
             onAffirmativeAction={() => {
               setResendPendingInviteConfirmationDialogOpen(false);
               resendPendingInvite();
@@ -528,7 +538,7 @@ export default function TeamOverview(props: {
           <DangerConfirmationDialog
             body={
               <p className="font-body">
-                Are you sure you want to remove pending invite for{" "}
+                {tr("Are you sure you want to remove pending invite for")}{" "}
                 <span className="font-display font-bold">
                   {removePendingInviteEmail}
                 </span>
@@ -536,8 +546,8 @@ export default function TeamOverview(props: {
               </p>
             }
             open={removePendingInviteConfirmationDialogOpen}
-            affirmativeText="Yes, I'm sure"
-            cancelText="Cancel"
+            affirmativeText={tr("Yes, I'm sure")}
+            cancelText={tr("Cancel")}
             onAffirmativeAction={() => {
               setRemovePendingInviteConfirmationDialogOpen(false);
               removePendingInvite();
@@ -551,14 +561,15 @@ export default function TeamOverview(props: {
           <DangerConfirmationDialog
             body={
               <p className="font-body">
-                Are you sure you want to rename team{" "}
-                <span className="font-display font-bold">{team!.name}</span> to{" "}
+                {tr("Are you sure you want to rename team")}{" "}
+                <span className="font-display font-bold">{team!.name}</span>{" "}
+                {tr("to")}{" "}
                 <span className="font-display font-bold">{newTeamName}</span>?
               </p>
             }
             open={teamNameConfirmationDialogOpen}
-            affirmativeText="Yes, I'm sure"
-            cancelText="Cancel"
+            affirmativeText={tr("Yes, I'm sure")}
+            cancelText={tr("Cancel")}
             onAffirmativeAction={() => {
               setTeamNameConfirmationDialogOpen(false);
               handleChangeTeamName();
@@ -570,24 +581,24 @@ export default function TeamOverview(props: {
           <DangerConfirmationDialog
             body={
               <p className="font-body">
-                Are you sure you want to change the role of{" "}
+                {tr("Are you sure you want to change the role of")}{" "}
                 <span className="font-display font-bold">
                   {roleChangeMemberEmail}
                 </span>{" "}
-                from{" "}
+                {tr("from")}{" "}
                 <span className="font-display font-bold">
-                  {roleChangeOldRole}
+                  {tr(roleChangeOldRole)}
                 </span>{" "}
-                to{" "}
+                {tr("to")}{" "}
                 <span className="font-display font-bold">
-                  {roleChangeNewRole}
+                  {tr(roleChangeNewRole)}
                 </span>
                 ?
               </p>
             }
             open={changeRoleConfirmationDialogOpen}
-            affirmativeText="Yes, I'm sure"
-            cancelText="Cancel"
+            affirmativeText={tr("Yes, I'm sure")}
+            cancelText={tr("Cancel")}
             onAffirmativeAction={() => {
               setChangeRoleConfirmationDialogOpen(false);
               changeRole();
@@ -599,17 +610,17 @@ export default function TeamOverview(props: {
           <DangerConfirmationDialog
             body={
               <p className="font-body">
-                Are you sure you want to remove{" "}
+                {tr("Are you sure you want to remove")}{" "}
                 <span className="font-display font-bold">
                   {removeMemberEmail}
                 </span>{" "}
-                from team{" "}
+                {tr("from team")}{" "}
                 <span className="font-display font-bold">{team!.name}</span>?
               </p>
             }
             open={removeMemberConfirmationDialogOpen}
-            affirmativeText="Yes, I'm sure"
-            cancelText="Cancel"
+            affirmativeText={tr("Yes, I'm sure")}
+            cancelText={tr("Cancel")}
             onAffirmativeAction={() => {
               setRemoveMemberConfirmationDialogOpen(false);
               removeMember();
@@ -621,17 +632,20 @@ export default function TeamOverview(props: {
           <DangerConfirmationDialog
             body={
               <p className="font-body">
-                Are you sure you want to disable Slack integration for team{" "}
+                {tr(
+                  "Are you sure you want to disable Slack integration for team",
+                )}{" "}
                 <span className="font-display font-bold">{team!.name}</span>?
                 <br />
                 <br />
-                This will stop all Slack alerts and Measure Agent&apos;s replies
-                in Slack.
+                {tr(
+                  "This will stop all Slack alerts and Measure Agent's replies in Slack.",
+                )}
               </p>
             }
             open={disableSlackConfirmationDialogOpen}
-            affirmativeText="Yes, I'm sure"
-            cancelText="Cancel"
+            affirmativeText={tr("Yes, I'm sure")}
+            cancelText={tr("Cancel")}
             onAffirmativeAction={() => {
               setDisableSlackConfirmationDialogOpen(false);
               updateSlackStatus(false);
@@ -643,22 +657,25 @@ export default function TeamOverview(props: {
           <DangerConfirmationDialog
             body={
               <p className="font-body">
-                Are you sure you want to remove the Slack connection for team{" "}
+                {tr(
+                  "Are you sure you want to remove the Slack connection for team",
+                )}{" "}
                 <span className="font-display font-bold">{team!.name}</span>?
                 <br />
                 <br />
-                This will delete your Slack connection and your subscribed alert
-                channels. The Measure Slack bot will no longer send any alerts
-                or messages.
+                {tr(
+                  "This will delete your Slack connection and your subscribed alert channels. The Measure Slack bot will no longer send any alerts or messages.",
+                )}
                 <br />
                 <br />
-                The Measure app will remain in your workspace. You can manually
-                uninstall it from your Slack workspace settings.
+                {tr(
+                  "The Measure app will remain in your workspace. You can manually uninstall it from your Slack workspace settings.",
+                )}
               </p>
             }
             open={removeSlackConfirmationDialogOpen}
-            affirmativeText="Yes, I'm sure"
-            cancelText="Cancel"
+            affirmativeText={tr("Yes, I'm sure")}
+            cancelText={tr("Cancel")}
             onAffirmativeAction={() => {
               setRemoveSlackConfirmationDialogOpen(false);
               removeTeamSlack();
@@ -670,15 +687,17 @@ export default function TeamOverview(props: {
           <ConfirmationDialog
             body={
               <p className="font-body">
-                Are you sure you want to send test alert notifications?
+                {tr("Are you sure you want to send test alert notifications?")}
                 <br />
-                <br /> This will send test messages to all subscribed alert
-                channels in Slack.{" "}
+                <br />{" "}
+                {tr(
+                  "This will send test messages to all subscribed alert channels in Slack.",
+                )}{" "}
               </p>
             }
             open={testSlackAlertConfirmationDialogOpen}
-            affirmativeText="Yes, I'm sure"
-            cancelText="Cancel"
+            affirmativeText={tr("Yes, I'm sure")}
+            cancelText={tr("Cancel")}
             onAffirmativeAction={() => {
               setTestSlackAlertConfirmationDialogOpen(false);
               testSlackAlert();
@@ -690,14 +709,14 @@ export default function TeamOverview(props: {
 
           <div className="py-6" />
           <p className="font-display text-xl max-w-6xl text-center">
-            Invite Team Members
+            {tr("Invite Team Members")}
           </p>
           <div className="flex flex-row items-center">
             <Input
               id="invite-email-input"
               name="invite-email-input"
               type="email"
-              placeholder="Enter email"
+              placeholder={tr("Enter email")}
               className="w-96 font-body"
               onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                 setInviteMemberEmail(e.target.value)
@@ -706,7 +725,8 @@ export default function TeamOverview(props: {
             />
             <div className="px-2" />
             <DropdownSelect
-              title="Roles"
+              translateLabels
+              title={tr("Roles")}
               type={DropdownSelectType.SingleString}
               items={authz.can_invite_roles.map((i: string) =>
                 formatToCamelCase(i),
@@ -731,12 +751,14 @@ export default function TeamOverview(props: {
               loading={inviteMemberMutation.isPending}
               onClick={inviteMember}
             >
-              Invite
+              {tr("Invite")}
             </Button>
           </div>
 
           <div className="py-8" />
-          <p className="font-display text-xl max-w-6xl text-center">Members</p>
+          <p className="font-display text-xl max-w-6xl text-center">
+            {tr("Members")}
+          </p>
           <div className="py-2" />
           {/* Loading message for fetch members */}
           {authzAndMembersQuery.status === "pending" && (
@@ -745,7 +767,9 @@ export default function TeamOverview(props: {
           {/* Error message for fetch members */}
           {authzAndMembersQuery.status === "error" && (
             <p className="font-body text-sm">
-              Error fetching team members, please refresh page to try again
+              {tr(
+                "Error fetching team members, please refresh page to try again",
+              )}
             </p>
           )}
 
@@ -753,8 +777,8 @@ export default function TeamOverview(props: {
             <Table className="font-display select-none table-auto w-full">
               <TableHeader>
                 <TableRow>
-                  <TableHead className="min-w-96">Member</TableHead>
-                  <TableHead>Role</TableHead>
+                  <TableHead className="min-w-96">{tr("Member")}</TableHead>
+                  <TableHead>{tr("Role")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -783,7 +807,7 @@ export default function TeamOverview(props: {
 
                       {/* Show only if row is current user */}
                       {id === currentUserId && (
-                        <TableCell>{formatToCamelCase(role)}</TableCell>
+                        <TableCell>{tr(formatToCamelCase(role))}</TableCell>
                       )}
 
                       {/* Show roles dropdown if not current user */}
@@ -795,7 +819,8 @@ export default function TeamOverview(props: {
                             memberAuthz.current_user_assignable_roles_for_member
                               .length > 0 && (
                               <DropdownSelect
-                                title="Roles"
+                                translateLabels
+                                title={tr("Roles")}
                                 type={DropdownSelectType.SingleString}
                                 items={memberAuthz.current_user_assignable_roles_for_member.map(
                                   (i: string) => formatToCamelCase(i),
@@ -819,7 +844,8 @@ export default function TeamOverview(props: {
                             memberAuthz.current_user_assignable_roles_for_member
                               .length === 0) && (
                             <DropdownSelect
-                              title="Current Role"
+                              translateLabels
+                              title={tr("Current Role")}
                               type={DropdownSelectType.SingleString}
                               items={[formatToCamelCase(role)]}
                               initialSelected={formatToCamelCase(role)}
@@ -861,7 +887,7 @@ export default function TeamOverview(props: {
                               setChangeRoleConfirmationDialogOpen(true);
                             }}
                           >
-                            Change Role
+                            {tr("Change Role")}
                           </Button>
                         </TableCell>
                       )}
@@ -889,7 +915,7 @@ export default function TeamOverview(props: {
                               setRemoveMemberConfirmationDialogOpen(true);
                             }}
                           >
-                            Remove
+                            {tr("Remove")}
                           </Button>
                         </TableCell>
                       )}
@@ -905,7 +931,7 @@ export default function TeamOverview(props: {
               pendingInvites &&
               pendingInvites.length > 0)) && (
             <p className="mt-16 mb-6 font-display text-xl max-w-6xl text-center">
-              Pending Invites
+              {tr("Pending Invites")}
             </p>
           )}
           {/* Loading message for fetch pending invites */}
@@ -915,7 +941,9 @@ export default function TeamOverview(props: {
           {/* Error message for fetch pending invites */}
           {pendingInvitesQuery.status === "error" && (
             <p className="font-body text-sm">
-              Error fetching pending invites, please refresh page to try again
+              {tr(
+                "Error fetching pending invites, please refresh page to try again",
+              )}
             </p>
           )}
 
@@ -926,13 +954,15 @@ export default function TeamOverview(props: {
               <Table className="font-display select-none table-auto w-full">
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="min-w-64">Invitee</TableHead>
-                    <TableHead className="min-w-64">Invited By</TableHead>
+                    <TableHead className="min-w-64">{tr("Invitee")}</TableHead>
+                    <TableHead className="min-w-64">
+                      {tr("Invited By")}
+                    </TableHead>
                     <TableHead className="min-w-24 text-center">
-                      Invited As
+                      {tr("Invited As")}
                     </TableHead>
                     <TableHead className="min-w-48 text-center">
-                      Valid Until
+                      {tr("Valid Until")}
                     </TableHead>
                   </TableRow>
                 </TableHeader>
@@ -965,10 +995,13 @@ export default function TeamOverview(props: {
                           {invited_by_email}
                         </TableCell>
                         <TableCell className="text-center">
-                          {formatToCamelCase(role)}
+                          {tr(formatToCamelCase(role))}
                         </TableCell>
                         <TableCell className="text-center">
-                          {formatDateToHumanReadableDateTime(valid_until)}
+                          {formatDateToHumanReadableDateTime(
+                            valid_until,
+                            locale,
+                          )}
                         </TableCell>
                         <TableCell className="w-px">
                           <Button
@@ -989,7 +1022,7 @@ export default function TeamOverview(props: {
                               );
                             }}
                           >
-                            Resend
+                            {tr("Resend")}
                           </Button>
                         </TableCell>
                         <TableCell className="w-px text-right">
@@ -1011,7 +1044,7 @@ export default function TeamOverview(props: {
                               );
                             }}
                           >
-                            Revoke
+                            {tr("Revoke")}
                           </Button>
                         </TableCell>
                       </TableRow>
@@ -1024,17 +1057,19 @@ export default function TeamOverview(props: {
           <div className="py-8" />
           <div className="flex items-center gap-2">
             <p className="font-display text-xl max-w-6xl text-center">
-              Slack Integration
+              {tr("Slack Integration")}
             </p>
             <InfoTooltip
               content={
                 <>
-                  Receive alert notifications and daily summaries in Slack.{" "}
+                  {tr(
+                    "Receive alert notifications and daily summaries in Slack.",
+                  )}{" "}
                   <Link
                     className={underlineLinkStyle}
                     href="/docs/integrations#slack"
                   >
-                    Learn more
+                    {tr("Learn more")}
                   </Link>
                 </>
               }
@@ -1052,18 +1087,18 @@ export default function TeamOverview(props: {
           {slackSection === "error" && (
             <div className="flex flex-col items-start gap-4">
               <p className="font-body text-sm">
-                Error fetching Slack Integration status.
+                {tr("Error fetching Slack Integration status.")}
                 {!isCloud() && (
                   <>
                     {" "}
-                    Follow our{" "}
+                    {tr("Follow our")}{" "}
                     <Link
                       className={underlineLinkStyle}
                       href="/docs/hosting/slack"
                     >
-                      guide
+                      {tr("guide")}
                     </Link>{" "}
-                    to set it up if you haven&apos;t done so.
+                    {tr("to set it up if you haven't done so.")}
                   </>
                 )}
               </p>
@@ -1075,7 +1110,7 @@ export default function TeamOverview(props: {
                 }
                 onClick={retrySlackQueries}
               >
-                Try again
+                {tr("Try again")}
               </Button>
             </div>
           )}
@@ -1083,7 +1118,9 @@ export default function TeamOverview(props: {
           {/* the authz fetch failed, so which not-connected view applies is unknown */}
           {slackSection === "authzError" && (
             <p className="font-body text-sm">
-              Could not verify authorization. Please refresh to try again.
+              {tr(
+                "Could not verify authorization. Please refresh to try again.",
+              )}
             </p>
           )}
 
@@ -1091,7 +1128,7 @@ export default function TeamOverview(props: {
           {slackSection === "canConnect" && (
             <a href={teamSlackConnectUrl!}>
               <Image
-                alt="Add to Slack"
+                alt={tr("Add to Slack")}
                 height={40}
                 width={139}
                 src="https://platform.slack-edge.com/img/add_to_slack@2x.png"
@@ -1103,7 +1140,9 @@ export default function TeamOverview(props: {
           {/* slack not connected and the user cannot change that */}
           {slackSection === "cannotConnect" && (
             <p className="font-body text-sm">
-              Slack is not connected. Please ask a team owner to connect it.
+              {tr(
+                "Slack is not connected. Please ask a team owner to connect it.",
+              )}
             </p>
           )}
 
@@ -1115,32 +1154,32 @@ export default function TeamOverview(props: {
                   className={`${warningCalloutStyle} mb-6 flex flex-col gap-2`}
                 >
                   <span>
-                    This Slack connection is missing newer permissions.
-                    Reconnect to enable Measure Agent. Slack does not prompt
-                    existing connections about new permissions.
+                    {tr(
+                      "This Slack connection is missing newer permissions. Reconnect to enable Measure Agent. Slack does not prompt existing connections about new permissions.",
+                    )}
                   </span>
                   {slackReauthPrompt === "reconnectLink" && (
                     <Link
                       href={teamSlackConnectUrl!}
                       className="font-semibold underline w-fit whitespace-nowrap"
                     >
-                      Reconnect Slack →
+                      {tr("Reconnect Slack →")}
                     </Link>
                   )}
                   {slackReauthPrompt === "askOwner" && (
                     <span className="whitespace-nowrap italic">
-                      Ask a team owner to reconnect.
+                      {tr("Ask a team owner to reconnect.")}
                     </span>
                   )}
                 </div>
               )}
               <div className="flex flex-row w-full items-center justify-between">
                 <p className="font-body">
-                  Connected to{" "}
+                  {tr("Connected to")}{" "}
                   <span className="font-semibold">
                     {teamSlack.slack_team_name}
                   </span>{" "}
-                  workspace
+                  {tr("workspace")}
                 </p>
                 <Switch
                   disabled={
@@ -1172,19 +1211,19 @@ export default function TeamOverview(props: {
                   loading={testSlackAlertMutation.isPending}
                   onClick={() => setTestSlackAlertConfirmationDialogOpen(true)}
                 >
-                  Send Test Alert
+                  {tr("Send Test Alert")}
                 </Button>
                 <Button
                   variant="destructive"
                   className="w-fit"
-                  aria-label="Remove Slack connection"
+                  aria-label={tr("Remove Slack connection")}
                   disabled={
                     !authz.can_manage_slack || removeTeamSlackMutation.isPending
                   }
                   loading={removeTeamSlackMutation.isPending}
                   onClick={() => setRemoveSlackConfirmationDialogOpen(true)}
                 >
-                  Remove
+                  {tr("Remove")}
                 </Button>
               </div>
             </div>
@@ -1192,7 +1231,7 @@ export default function TeamOverview(props: {
 
           <div className="py-8" />
           <p className="font-display text-xl max-w-6xl text-center">
-            Change Team Name
+            {tr("Change Team Name")}
           </p>
           <div className="flex flex-row items-center">
             <Input
@@ -1218,7 +1257,7 @@ export default function TeamOverview(props: {
               loading={changeTeamNameMutation.isPending}
               onClick={() => setTeamNameConfirmationDialogOpen(true)}
             >
-              Save
+              {tr("Save")}
             </Button>
           </div>
         </div>

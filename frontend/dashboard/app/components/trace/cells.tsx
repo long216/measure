@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import React from "react";
 import { cn } from "../../utils/shadcn_utils";
 import { formatMillisToHumanReadable } from "../../utils/time_utils";
@@ -125,6 +126,8 @@ export const SpanCell = React.forwardRef<HTMLDivElement, SpanCellProps>(
     },
     ref,
   ) => {
+    const tr = useTranslate();
+
     const { span } = rowState;
     const color = resolveSpanColor(span, errorHighlightActive);
     const hasFocusableChildren = span.directChildCount > 0;
@@ -151,7 +154,7 @@ export const SpanCell = React.forwardRef<HTMLDivElement, SpanCellProps>(
         onKeyDown={onKeyDown}
         data-span-id={span.span_id}
         data-testid={`span-bar-row-${span.span_id}`}
-        aria-label={`Select ${span.span_name}`}
+        aria-label={tr("Select {0}", span.span_name)}
       >
         {span.depth > 0 && (
           <div
@@ -187,13 +190,13 @@ export const SpanCell = React.forwardRef<HTMLDivElement, SpanCellProps>(
             }}
             aria-label={
               isCollapsed
-                ? `Expand ${span.span_name}`
-                : `Collapse ${span.span_name}`
+                ? tr("Expand {0}", span.span_name)
+                : tr("Collapse {0}", span.span_name)
             }
             title={
               isCollapsed
-                ? `Expand (${span.subtreeSize} hidden)`
-                : `Collapse (${span.directChildCount} direct)`
+                ? tr("Expand ({0} hidden)", span.subtreeSize)
+                : tr("Collapse ({0} direct)", span.directChildCount)
             }
           >
             {isCollapsed ? span.subtreeSize : span.directChildCount}

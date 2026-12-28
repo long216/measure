@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import { filterExprIssuesIn } from "@/app/api/api_error";
 import EmptyState from "@/app/components/empty_state";
 import FilterBar from "@/app/components/filter_bar/filter_bar";
@@ -180,10 +181,12 @@ export function NetworkOverviewDemo({
 }: {
   hideTitle?: boolean;
 }) {
+  const tr = useTranslate();
+
   return (
     <div className="flex flex-col items-start">
       <p className="font-display text-4xl max-w-6xl text-center">
-        {hideTitle ? "" : "Network Performance"}
+        {hideTitle ? "" : tr("Network Performance")}
       </p>
       {!hideTitle && <div className="py-4" />}
 
@@ -194,7 +197,9 @@ export function NetworkOverviewDemo({
         trends={<NetworkTrends demo />}
         timelinePlotStatus="success"
         timelinePlotData={demoTimelineData}
-        timelineTooltip="Distribution of when endpoint patterns are typically called in a session."
+        timelineTooltip={tr(
+          "Distribution of when endpoint patterns are typically called in a session.",
+        )}
       />
     </div>
   );
@@ -205,6 +210,8 @@ export default function NetworkOverview({
 }: {
   params: { teamId: string };
 }) {
+  const tr = useTranslate();
+
   const { teamId } = params;
   const {
     value,
@@ -249,7 +256,7 @@ export default function NetworkOverview({
       <FilterBar
         entity="network"
         teamId={teamId}
-        placeholder="Filter network requests…"
+        placeholder={tr("Filter network requests…")}
         value={value}
         apps={apps}
         keys={keys}
@@ -278,18 +285,20 @@ export default function NetworkOverview({
       {readyValue !== null && (
         <>
           <div className="py-8" />
-          <p className="font-display text-xl">Search Endpoints</p>
+          <p className="font-display text-xl">{tr("Search Endpoints")}</p>
           <p className="mt-1 font-body text-sm text-muted-foreground">
-            Search by URL or keyword. Use <code className="font-code">*</code>{" "}
-            to match one path segment and <code className="font-code">**</code>{" "}
-            to match all nested routes.{" "}
+            {tr("Search by URL or keyword. Use")}{" "}
+            <code className="font-code">*</code>{" "}
+            {tr("to match one path segment and")}{" "}
+            <code className="font-code">**</code>{" "}
+            {tr("to match all nested routes.")}{" "}
             <Link
               href="/docs/network-monitoring/endpoint-patterns#searching-for-endpoints"
               className={underlineLinkStyle}
             >
-              Learn more
+              {tr("Learn more")}
             </Link>{" "}
-            about search patterns.
+            {tr("about search patterns.")}
           </p>
           <div className="py-2" />
           <NetworkEndpointSearch
@@ -317,15 +326,16 @@ export default function NetworkOverview({
             timelinePlotData={timelinePlotData}
             timelineTooltip={
               <>
-                Distribution of when endpoint patterns are typically called in a
-                session.{" "}
+                {tr(
+                  "Distribution of when endpoint patterns are typically called in a session.",
+                )}{" "}
                 <Link
                   href="/docs/network-monitoring/endpoint-patterns#request-timeline"
                   className={underlineLinkStyle}
                 >
-                  Learn more
+                  {tr("Learn more")}
                 </Link>{" "}
-                about how the timeline is generated
+                {tr("about how the timeline is generated")}
               </>
             }
           />
@@ -358,6 +368,8 @@ function NetworkOverviewSections({
   timelinePlotData: NetworkTimelineData | null;
   timelineTooltip: ReactNode;
 }) {
+  const tr = useTranslate();
+
   const shouldRenderStatusPlot =
     statusPlotStatus === "success" && statusPlotData.length > 0;
   const shouldRenderTimeline =
@@ -368,7 +380,7 @@ function NetworkOverviewSections({
   return (
     <>
       <div className="w-full">
-        <p className="font-display text-xl">Status Distribution</p>
+        <p className="font-display text-xl">{tr("Status Distribution")}</p>
         <div className="py-2" />
         <div className="flex font-body items-center justify-center w-full h-64 2xl:h-96">
           {(statusPlotStatus === "pending" ||
@@ -386,15 +398,16 @@ function NetworkOverviewSections({
           {statusPlotStatus === "nodata" && (
             <EmptyState
               icon={ChartColumn}
-              title="No requests found"
-              description="Try a wider time range or different filters"
+              title={tr("No requests found")}
+              description={tr("Try a wider time range or different filters")}
               className="h-full"
             />
           )}
           {statusPlotStatus === "error" && (
             <p className="font-body text-sm">
-              Error fetching status distribution, please change filters & try
-              again
+              {tr(
+                "Error fetching status distribution, please change filters & try again",
+              )}
             </p>
           )}
         </div>
@@ -408,7 +421,7 @@ function NetworkOverviewSections({
 
       <div className="w-full">
         <div className="flex items-center gap-2">
-          <p className="font-display text-xl">Timeline</p>
+          <p className="font-display text-xl">{tr("Timeline")}</p>
           <InfoTooltip content={timelineTooltip} />
         </div>
         {shouldRenderTimeline && (
@@ -423,15 +436,16 @@ function NetworkOverviewSections({
               timelinePlotStatus === "success") && (
               <EmptyState
                 icon={ChartGantt}
-                title="No requests found"
-                description="Try a wider time range or different filters"
+                title={tr("No requests found")}
+                description={tr("Try a wider time range or different filters")}
                 className="h-full"
               />
             )}
             {timelinePlotStatus === "error" && (
               <p className="font-body text-sm">
-                Error fetching requests timeline, please change filters & try
-                again
+                {tr(
+                  "Error fetching requests timeline, please change filters & try again",
+                )}
               </p>
             )}
           </div>

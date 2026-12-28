@@ -1,9 +1,12 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
 export default function Messages() {
+  const tr = useTranslate();
+
   const searchParams = useSearchParams();
   const error = searchParams?.get("error");
   const message = searchParams?.get("message");
@@ -19,12 +22,12 @@ export default function Messages() {
     <div className="text-center font-display">
       {error && (
         <>
-          <p className="mt-4 text-red-600">{error}</p>
+          <p className="mt-4 text-red-600">{tr(error)}</p>
         </>
       )}
       {message && (
         <>
-          <p className="mt-4 font-body text-center">{message}</p>
+          <p className="mt-4 font-body text-center">{tr(message)}</p>
         </>
       )}
       {showLink && (
@@ -32,7 +35,7 @@ export default function Messages() {
           href="/auth/login"
           className="underline text-blue-500 hover:text-blue-700 mt-4 inline-block"
         >
-          Go back to login
+          {tr("Go back to login")}
         </Link>
       )}
     </div>

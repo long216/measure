@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import {
   transformDevicesSessionsPlotData,
   type useDevicesSessionsPlotQuery,
@@ -21,6 +22,8 @@ export default function DevicesSessionsPlot({
   endDate: string;
   query: ReturnType<typeof useDevicesSessionsPlotQuery>;
 }) {
+  const tr = useTranslate();
+
   const { data: rawData, status } = query;
   const plotTimeGroup = getPlotTimeGroupForRange(startDate, endDate);
   const plot = useMemo(
@@ -33,16 +36,17 @@ export default function DevicesSessionsPlot({
       {status === "pending" && <SkeletonPlot />}
       {status === "error" && (
         <p className="text-lg font-display text-center p-4">
-          Error fetching plot, please change filters or refresh page to try
-          again
+          {tr(
+            "Error fetching plot, please change filters or refresh page to try again",
+          )}
         </p>
       )}
       {status === "success" && (!plot || plot.length === 0) && (
         <div data-testid="devices-sessions-plot-no-data" className="size-full">
           <EmptyState
             icon={Smartphone}
-            title="No sessions found"
-            description="Try a wider time range or different filters"
+            title={tr("No sessions found")}
+            description={tr("Try a wider time range or different filters")}
             className="h-full"
           />
         </div>
@@ -58,7 +62,7 @@ export default function DevicesSessionsPlot({
             integerTicks
             showAllSeriesInTooltip
             formatTooltip={(seriesId, datum) =>
-              `${seriesId} - ${formatCount(Number(datum.y), "session", "sessions")}`
+              `${seriesId} - ${formatCount(Number(datum.y), tr("session"), tr("sessions"))}`
             }
           />
         </div>

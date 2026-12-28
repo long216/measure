@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import { Timer } from "lucide-react";
 import type { FunnelStepTracesResponse } from "../../api/api_calls";
 import type { RootSpanMetricsQuantile } from "../../query/hooks";
@@ -40,6 +41,8 @@ export default function FunnelStepTraces({
   demo?: boolean;
   onOpenItem?: () => void;
 }) {
+  const tr = useTranslate();
+
   const dateRangeParams = useDateRangeParams();
 
   const hrefOf = (spanName: string) => {
@@ -59,22 +62,30 @@ export default function FunnelStepTraces({
       error={error}
       isFetching={isFetching}
       offset={offset}
-      noun="traces"
+      noun={tr("traces")}
       tableClassName="max-lg:min-w-190"
       icon={Timer}
       columns={6}
       header={
         <>
-          <TableHead className="w-[38%]">Trace</TableHead>
-          <TableHead className="w-[10%] text-center">Instances</TableHead>
-          <TableHead className="w-[13%] text-center">
-            Conversion Duration ({quantile})
+          <TableHead className="w-[38%]">{tr("Trace")}</TableHead>
+          <TableHead className="w-[10%] text-center">
+            {tr("Instances")}
           </TableHead>
           <TableHead className="w-[13%] text-center">
-            Drop-off Duration ({quantile})
+            {tr("Conversion Duration (")}
+            {quantile})
           </TableHead>
-          <TableHead className="w-[13%] text-center">Conversions</TableHead>
-          <TableHead className="w-[13%] text-right">Drop-offs</TableHead>
+          <TableHead className="w-[13%] text-center">
+            {tr("Drop-off Duration (")}
+            {quantile})
+          </TableHead>
+          <TableHead className="w-[13%] text-center">
+            {tr("Conversions")}
+          </TableHead>
+          <TableHead className="w-[13%] text-right">
+            {tr("Drop-offs")}
+          </TableHead>
         </>
       }
     >

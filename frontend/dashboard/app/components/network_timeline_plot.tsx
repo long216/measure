@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import { Slider } from "@/app/components/slider";
 import { useChartCanvasTheme } from "@/app/utils/chart_utils";
 import { formatMillisToHumanReadable } from "@/app/utils/time_utils";
@@ -25,6 +26,8 @@ interface Props {
 }
 
 const NetworkTimelinePlot: React.FC<Props> = ({ data }) => {
+  const tr = useTranslate();
+
   const { resolvedTheme } = useTheme();
   const interval = data.interval;
   const canvasTheme = useChartCanvasTheme();
@@ -172,9 +175,9 @@ const NetworkTimelinePlot: React.FC<Props> = ({ data }) => {
         <div className="flex flex-col gap-2 w-full py-4">
           <div className="flex items-center text-muted-foreground justify-end">
             <label className="font-body text-xs">
-              Showing{" "}
-              {formatMillisToHumanReadable((rangeEnd + interval) * 1000)} from
-              session start
+              {tr("Showing")}{" "}
+              {formatMillisToHumanReadable((rangeEnd + interval) * 1000)}{" "}
+              {tr("from session start")}
             </label>
           </div>
           <Slider
@@ -213,7 +216,7 @@ const NetworkTimelinePlot: React.FC<Props> = ({ data }) => {
             axisTop={null}
             axisRight={null}
             axisBottom={{
-              legend: "Time Since Session Start",
+              legend: tr("Time Since Session Start"),
               legendPosition: "middle",
               legendOffset: 90,
               tickPadding: 10,
@@ -237,7 +240,7 @@ const NetworkTimelinePlot: React.FC<Props> = ({ data }) => {
                   <p className="mt-1">{rangeLabel}</p>
                   <p className="mt-0.5">
                     {cell.value !== null ? Number(cell.value).toFixed(2) : "0"}{" "}
-                    avg. requests/session
+                    {tr("avg. requests/session")}
                   </p>
                 </PlotTooltip>
               );

@@ -1,5 +1,7 @@
 "use client";
 
+import { deviceLabel, networkLabel } from "@/app/i18n/telemetry";
+import { useTranslate } from "@/app/i18n/provider";
 import { memo } from "react";
 import { useSelector } from "@xstate/react";
 import { formatMillisToHumanReadable } from "@/app/utils/time_utils";
@@ -21,22 +23,46 @@ export const SessionAttributePills = memo(function SessionAttributePills({
 }: {
   session: any;
 }) {
+  const tr = useTranslate();
+
   const attribute = session.attribute;
   return (
     <div className="flex flex-wrap gap-2 py-2 pb-4 items-center">
-      <Pill
-        tooltip
-      >{`User ID: ${attribute.user_id !== "" ? attribute.user_id : "N/A"}`}</Pill>
-      <Pill
-        tooltip
-      >{`Duration: ${formatMillisToHumanReadable(session.duration as unknown as number)}`}</Pill>
-      <Pill
-        tooltip
-      >{`Device: ${attribute.device_manufacturer + attribute.device_model}`}</Pill>
-      <Pill
-        tooltip
-      >{`App version: ${attribute.app_version} (${attribute.app_build})`}</Pill>
-      <Pill tooltip>{`Network type: ${attribute.network_type}`}</Pill>
+      <Pill tooltip>
+        {tr(
+          "User ID: {0}",
+          attribute.user_id !== "" ? attribute.user_id : "N/A",
+        )}
+      </Pill>
+      <Pill tooltip>
+        {tr(
+          "Duration: {0}",
+          formatMillisToHumanReadable(session.duration as unknown as number),
+        )}
+      </Pill>
+      <Pill tooltip>
+        {tr(
+          "Device: {0}",
+          deviceLabel(
+            attribute.device_manufacturer,
+            attribute.device_model,
+            tr,
+          ),
+        )}
+      </Pill>
+      <Pill tooltip>
+        {tr(
+          "App version: {0} ({1})",
+          attribute.app_version,
+          attribute.app_build,
+        )}
+      </Pill>
+      <Pill tooltip>
+        {tr(
+          "Network type: {0}",
+          networkLabel(String(attribute.network_type ?? "unknown"), tr),
+        )}
+      </Pill>
     </div>
   );
 });
@@ -76,6 +102,8 @@ export const ReplayScrubber = memo(function ReplayScrubber({
   dragSeekFromPointer: (clientX: number) => void;
   seekFromKey: (event: React.KeyboardEvent) => void;
 }) {
+  const tr = useTranslate();
+
   const playheadOffsetMs = useSelector(
     actor,
     (snapshot) => snapshot.context.playheadOffsetMs,
@@ -89,11 +117,15 @@ export const ReplayScrubber = memo(function ReplayScrubber({
       ref={scrubRef}
       role="slider"
       tabIndex={0}
-      aria-label="Playhead"
+      aria-label={tr("Playhead")}
       aria-valuemin={0}
       aria-valuemax={Math.round(durationMs)}
       aria-valuenow={Math.round(playheadOffsetMs)}
-      aria-valuetext={`${formatOffset(playheadOffsetMs)} of ${formatOffset(durationMs)}`}
+      aria-valuetext={tr(
+        "{0} of {1}",
+        formatOffset(playheadOffsetMs),
+        formatOffset(durationMs),
+      )}
       className="relative h-8 cursor-pointer touch-none rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
       onPointerDown={(e) => {
         if (e.button !== 0) {

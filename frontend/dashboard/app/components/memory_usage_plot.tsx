@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import {
   MemoryUsageQuantile,
   transformMemoryUsagePlotData,
@@ -24,6 +25,8 @@ export default function MemoryUsagePlot({
   endDate: string;
   query: ReturnType<typeof useMemoryUsagePlotQuery>;
 }) {
+  const tr = useTranslate();
+
   const [quantile, setQuantile] = useState(MemoryUsageQuantile.p90);
   const { data: rawData, status } = query;
   const plotTimeGroup = getPlotTimeGroupForRange(startDate, endDate);
@@ -35,7 +38,7 @@ export default function MemoryUsagePlot({
   return (
     <section className="w-full font-body">
       <div className="flex items-center justify-between">
-        <p className="font-display text-xl">Memory Usage</p>
+        <p className="font-display text-xl">{tr("Memory Usage")}</p>
         {status === "success" && plot && plot.length > 0 && (
           <TabSelect
             items={Object.values(MemoryUsageQuantile)}
@@ -51,16 +54,17 @@ export default function MemoryUsagePlot({
         {status === "pending" && <SkeletonPlot />}
         {status === "error" && (
           <p className="text-lg font-display text-center p-4">
-            Error fetching plot, please change filters or refresh page to try
-            again
+            {tr(
+              "Error fetching plot, please change filters or refresh page to try again",
+            )}
           </p>
         )}
         {status === "success" && (!plot || plot.length === 0) && (
           <div data-testid="memory-usage-plot-no-data" className="size-full">
             <EmptyState
               icon={MemoryStick}
-              title="No memory usage found"
-              description="Try a wider time range or different filters"
+              title={tr("No memory usage found")}
+              description={tr("Try a wider time range or different filters")}
               className="h-full"
             />
           </div>

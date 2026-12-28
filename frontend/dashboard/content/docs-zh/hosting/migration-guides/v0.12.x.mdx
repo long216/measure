@@ -1,0 +1,86 @@
+---
+title: "`v0.12.x` 迁移指南"
+seoTitle: "自部署 Measure v0.12.x 迁移指南"
+description: "自部署 Measure v0.12.x 迁移指南。更新 Slack 集成、配置专用 MCP/Agent 端点并迁移配置。"
+---
+
+本指南仅适用于当前版本低于 `v0.12.0` 且准备升级到 `v0.12.x` 的实例。
+
+<Callout type="warn">
+
+执行本文中的步骤会导致服务中断。
+
+</Callout>
+
+升级到 `0.12.x` 时，请按以下步骤操作。升级期间会有一段停机时间，SDK 发送会话数据时会收到 `503 Service Unavailable` 响应。升级完成后，数据接收应恢复正常，SDK 会自动重试发送尚未送达的会话数据。
+
+## 1. 停止所有 Measure 服务 [#1-shutdown-all-measure-services]
+
+通过 SSH 登录部署了 Measure 的虚拟机。
+
+```sh
+cd ~/measure/self-host
+```
+
+```sh
+sudo docker compose -f compose.yml -f compose.prod.yml --profile init --profile migrate down --remove-orphans
+```
+
+## 2. 执行升级 [#2-perform-the-upgrade]
+
+在[版本发布页](https://github.com/measure-sh/measure/releases)查找符合 `v[MAJOR].[MINOR].[PATCH]` 格式的最新标签，例如 `v0.12.0`。
+
+```sh
+cd ~/measure
+```
+
+```sh
+git reset --hard # only applies if you have local modifications
+```
+
+```sh
+git fetch --tags
+```
+
+```sh
+# replace <git-tag> with the chosen tag. example: v0.12.0
+git checkout <git-tag>
+```
+
+## 3. 迁移配置 [#3-migrate-configurations]
+
+```sh
+cd ~/measure/self-host
+```
+
+```sh
+sudo ./config.sh --production --ensure
+```
+
+系统会提示你输入 Agent 端点地址，例如 `https://measure-agent.yourcompany.com`。
+
+## 4. 重新配置 Slack [#4-re-configure-slack]
+
+<Callout type="info">
+
+如果不打算使用 Slack 集成，请跳过此步骤。
+
+</Callout>
+
+从 `v0.12.x` 起，Measure 的 Slack 应用需要额外的权限和配置。操作方法参见[配置 Slack](/docs/hosting/slack#configure-slack-settings-for-existing-installation)。
+
+## 5. 配置 Measure Agent 和 MCP [#5-configure-measure-agent--mcp]
+
+<Callout type="info">
+
+如果不打算使用 Measure MCP/Agent，请跳过此步骤。
+
+</Callout>
+
+从 `v0.12.x` 起，Measure MCP 端点的 URL 格式发生了变化。你还可以配置 Measure Agent。操作方法参见[配置 Measure Agent](/docs/hosting/agent)。配置完成后，请[在编程助手中重新授权远程 MCP 服务器](/docs/mcp#setup)。
+
+## 6. 启动 Measure 服务 [#6-start-measure-services]
+
+```sh
+sudo ./install.sh
+```

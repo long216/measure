@@ -23,6 +23,7 @@ import {
   renderHook,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 
@@ -94,6 +95,7 @@ jest.spyOn(console, "error").mockImplementation(() => {});
 
 beforeAll(() => server.listen({ onUnhandledFrame: "warn" }));
 afterEach(() => {
+  document.cookie = `${localeCookie}=; Max-Age=0; Path=/`;
   server.resetHandlers();
   mockRouterReplace.mockClear();
   mockRouterPush.mockClear();
@@ -101,6 +103,8 @@ afterEach(() => {
 afterAll(() => server.close());
 
 // --- Store/component imports ---
+import { localeCookie, type Locale } from "@/app/i18n/locale";
+import { LocaleProvider } from "@/app/i18n/provider";
 import TeamOverview from "@/app/[teamId]/team/page";
 import { Team } from "@/app/api/api_calls";
 import { Toaster } from "@/app/components/toast";
@@ -186,13 +190,20 @@ describe("Team Page (MSW integration)", () => {
 // MUTATIONS
 // ====================================================================
 describe("Team Page — mutations", () => {
-  async function renderAndWaitForData() {
+  async function renderAndWaitForData(locale: Locale = "en") {
+    document.cookie = `${localeCookie}=${locale}; Path=/`;
     renderWithProviders(
-      <TeamOverview params={promiseParams({ teamId: "team-001" })} />,
+      <LocaleProvider initialLocale={locale}>
+        <TeamOverview params={promiseParams({ teamId: "team-001" })} />
+      </LocaleProvider>,
     );
     await waitFor(
       () => {
-        expect(screen.getByText("Invite Team Members")).toBeTruthy();
+        expect(
+          screen.getByText(
+            locale === "zh-CN" ? "邀请团队成员" : "Invite Team Members",
+          ),
+        ).toBeTruthy();
       },
       { timeout: 10000 },
     );
@@ -258,7 +269,7 @@ describe("Team Page — mutations", () => {
   // ================================================================
   // INVITE MEMBER
   // ================================================================
-  describe("invite member", () => {
+  describe.each(["en", "zh-CN"] as const)("invite member (%s)", (locale) => {
     it("calls POST /teams/:teamId/invite with email and role, then refreshes invites list", async () => {
       let capturedBody: any = null;
       let inviteSent = false;
@@ -277,7 +288,7 @@ describe("Team Page — mutations", () => {
                 invited_by_user_id: "user-current",
                 invited_by_email: "current@example.com",
                 invited_to_team_id: "team-001",
-                role: "owner",
+                role: "admin",
                 email: "newinvite@example.com",
                 created_at: "2026-04-16T00:00:00Z",
                 updated_at: "2026-04-16T00:00:00Z",
@@ -289,18 +300,32 @@ describe("Team Page — mutations", () => {
         }),
       );
 
-      await renderAndWaitForData();
+      await renderAndWaitForData(locale);
+      const zh = locale === "zh-CN";
 
       // Type email in invite input
-      const emailInput = screen.getByPlaceholderText("Enter email");
+      const emailInput = screen.getByPlaceholderText(
+        zh ? "输入邮箱地址" : "Enter email",
+      );
       await act(async () => {
         fireEvent.input(emailInput, {
           target: { value: "newinvite@example.com" },
         });
       });
 
+      // Choosing a translated role must send the API enum, not the display label.
+      const role = within(emailInput.parentElement!).getByText(
+        zh ? "所有者" : "Owner",
+      );
+      fireEvent.click(role);
+      fireEvent.click(
+        await screen.findByRole("option", { name: zh ? "管理员" : "Admin" }),
+      );
+
       // Click Invite button
-      const inviteBtn = screen.getByText("Invite").closest("button")!;
+      const inviteBtn = screen
+        .getByText(zh ? "邀请" : "Invite")
+        .closest("button")!;
       expect(inviteBtn.disabled).toBe(false);
 
       await act(async () => {
@@ -311,7 +336,7 @@ describe("Team Page — mutations", () => {
       await waitFor(
         () => {
           expect(capturedBody).toEqual([
-            { email: "newinvite@example.com", role: "owner" },
+            { email: "newinvite@example.com", role: "admin" },
           ]);
         },
         { timeout: 5000 },

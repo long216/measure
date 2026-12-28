@@ -87,6 +87,7 @@ jest.spyOn(console, "error").mockImplementation(() => {});
 
 beforeAll(() => server.listen({ onUnhandledFrame: "warn" }));
 afterEach(() => {
+  document.cookie = `${localeCookie}=; Max-Age=0; Path=/`;
   server.resetHandlers();
   mockRouterReplace.mockClear();
   mockRouterPush.mockClear();
@@ -94,6 +95,8 @@ afterEach(() => {
 afterAll(() => server.close());
 
 // --- Store/component imports ---
+import { localeCookie, type Locale } from "@/app/i18n/locale";
+import { LocaleProvider } from "@/app/i18n/provider";
 import Apps from "@/app/[teamId]/apps/page";
 import { createFiltersStore } from "@/app/stores/filters_store";
 import { createOnboardingStore } from "@/app/stores/onboarding_store";
@@ -387,13 +390,20 @@ describe("Apps Page — no apps in team", () => {
 // MUTATIONS
 // ====================================================================
 describe("Apps Page — mutations", () => {
-  async function renderAndWaitForData() {
+  async function renderAndWaitForData(locale: Locale = "en") {
+    document.cookie = `${localeCookie}=${locale}; Path=/`;
     renderWithProviders(
-      <Apps params={promiseParams({ teamId: "test-team" })} />,
+      <LocaleProvider initialLocale={locale}>
+        <Apps params={promiseParams({ teamId: "test-team" })} />
+      </LocaleProvider>,
     );
     await waitFor(
       () => {
-        expect(screen.getByText("Copy SDK Variables")).toBeTruthy();
+        expect(
+          screen.getByText(
+            locale === "zh-CN" ? "复制 SDK 变量" : "Copy SDK Variables",
+          ),
+        ).toBeTruthy();
       },
       { timeout: 5000 },
     );
@@ -402,7 +412,7 @@ describe("Apps Page — mutations", () => {
   // ================================================================
   // RENAME APP
   // ================================================================
-  describe("rename app", () => {
+  describe.each(["en", "zh-CN"] as const)("rename app (%s)", (locale) => {
     it("calls PATCH /apps/:appId/rename and updates UI after refetch", async () => {
       let capturedBody: any = null;
       let renamed = false;
@@ -420,7 +430,8 @@ describe("Apps Page — mutations", () => {
         }),
       );
 
-      await renderAndWaitForData();
+      await renderAndWaitForData(locale);
+      const zh = locale === "zh-CN";
 
       const nameInput = document.getElementById(
         "change-app-name-input",
@@ -433,7 +444,7 @@ describe("Apps Page — mutations", () => {
       });
 
       // Find the Save button near the rename input (click it to open confirmation dialog)
-      const saveButtons = screen.getAllByText("Save");
+      const saveButtons = screen.getAllByText(zh ? "保存" : "Save");
       const renameSaveBtn = saveButtons.find((btn) => {
         const button = btn.closest("button");
         return button && !button.disabled;
@@ -446,10 +457,10 @@ describe("Apps Page — mutations", () => {
 
       // Confirm the dialog
       await waitFor(() => {
-        expect(screen.getByText("Yes, I'm sure")).toBeTruthy();
+        expect(screen.getByText(zh ? "确认" : "Yes, I'm sure")).toBeTruthy();
       });
       await act(async () => {
-        fireEvent.click(screen.getByText("Yes, I'm sure"));
+        fireEvent.click(screen.getByText(zh ? "确认" : "Yes, I'm sure"));
       });
 
       // Verify API was called with correct payload
@@ -796,7 +807,7 @@ describe("Apps Page — mutations", () => {
   // ================================================================
   // SAVE SDK CONFIG
   // ================================================================
-  describe("save SDK config", () => {
+  describe.each(["en", "zh-CN"] as const)("save SDK config (%s)", (locale) => {
     it("calls PATCH /apps/:appId/config for errors section and updates UI", async () => {
       let capturedBody: any = null;
       server.use(
@@ -810,10 +821,11 @@ describe("Apps Page — mutations", () => {
         }),
       );
 
-      await renderAndWaitForData();
+      await renderAndWaitForData(locale);
+      const zh = locale === "zh-CN";
 
       // Open the Errors accordion
-      const errorsTrigger = screen.getByText("Errors");
+      const errorsTrigger = screen.getByText(zh ? "错误" : "Errors");
       await act(async () => {
         fireEvent.click(errorsTrigger);
       });
@@ -846,17 +858,25 @@ describe("Apps Page — mutations", () => {
 
       // Confirm
       await waitFor(() => {
-        expect(screen.getByText("Yes, I'm sure")).toBeTruthy();
+        expect(screen.getByText(zh ? "确认" : "Yes, I'm sure")).toBeTruthy();
       });
       await act(async () => {
-        fireEvent.click(screen.getByText("Yes, I'm sure"));
+        fireEvent.click(screen.getByText(zh ? "确认" : "Yes, I'm sure"));
       });
 
       // Verify API was called with correct payload
       await waitFor(
         () => {
-          expect(capturedBody).toBeTruthy();
-          expect(capturedBody.error_fatal_take_screenshot).toBe(false);
+          expect(capturedBody).toEqual({
+            error_fatal_take_screenshot: false,
+            error_replay_duration: 30,
+            error_fatal_replay_enabled: true,
+            error_unhandled_replay_enabled: true,
+            error_handled_replay_enabled: false,
+            error_fatal_sampling_rate: 100,
+            error_unhandled_sampling_rate: 100,
+            error_handled_sampling_rate: 0,
+          });
         },
         { timeout: 5000 },
       );

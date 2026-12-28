@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import type { Dashboard } from "@/app/api/api_calls";
 import { ApiError } from "@/app/api/api_error";
 import {
@@ -45,12 +46,14 @@ function DashboardEditorForm({
   onOpenChange,
   onSaved,
 }: DashboardEditorProps) {
+  const tr = useTranslate();
+
   const createDashboard = useCreateDashboardMutation();
   const updateDashboard = useUpdateDashboardMutation();
   const saving = createDashboard.isPending || updateDashboard.isPending;
   const [name, setName] = useState(dashboard?.name ?? "");
   const [description, setDescription] = useState(dashboard?.description ?? "");
-  const problem = name.trim() === "" ? "Give the dashboard a name" : null;
+  const problem = name.trim() === "" ? tr("Give the dashboard a name") : null;
   const changed =
     dashboard === null ||
     name.trim() !== dashboard.name ||
@@ -71,14 +74,14 @@ function DashboardEditorForm({
               dashboardId: dashboard.id,
               draft,
             });
-      toastPositive(`Dashboard ${saved.name} has been saved`);
+      toastPositive(tr("Dashboard {0} has been saved", saved.name));
       onOpenChange(false);
       onSaved?.(saved);
     } catch (error) {
       toastNegative(
         error instanceof ApiError && error.status < 500
-          ? `Error saving dashboard: ${error.message}`
-          : "Error saving dashboard",
+          ? tr("Error saving dashboard: {0}", error.message)
+          : tr("Error saving dashboard"),
       );
     }
   };
@@ -87,21 +90,22 @@ function DashboardEditorForm({
     <>
       <DialogHeader>
         <DialogTitle className="font-display">
-          {dashboard === null ? "Create dashboard" : "Edit dashboard"}
+          {dashboard === null ? tr("Create dashboard") : tr("Edit dashboard")}
         </DialogTitle>
         <DialogDescription>
-          A dashboard shows tiles that chart your app&apos;s events and spans.
-          Add the tiles on the dashboard.
+          {tr(
+            "A dashboard shows tiles that chart your app's events and spans. Add the tiles on the dashboard.",
+          )}
         </DialogDescription>
       </DialogHeader>
       <form onSubmit={handleSave} className="flex flex-col gap-6 font-body">
         <div className="flex flex-col gap-2">
           <label htmlFor="dashboard-name" className="text-sm font-display">
-            Name
+            {tr("Name")}
           </label>
           <Input
             id="dashboard-name"
-            placeholder="e.g. App health"
+            placeholder={tr("e.g. App health")}
             value={name}
             maxLength={256}
             onChange={(event) => setName(event.target.value)}
@@ -112,11 +116,13 @@ function DashboardEditorForm({
             htmlFor="dashboard-description"
             className="text-sm font-display"
           >
-            Description
+            {tr("Description")}
           </label>
           <Input
             id="dashboard-description"
-            placeholder="e.g. Crashes and launch times for the latest release"
+            placeholder={tr(
+              "e.g. Crashes and launch times for the latest release",
+            )}
             value={description}
             maxLength={256}
             onChange={(event) => setDescription(event.target.value)}
@@ -130,14 +136,14 @@ function DashboardEditorForm({
               loading={saving}
               disabled={saving || problem !== null || !changed}
             >
-              {dashboard === null ? "Create dashboard" : "Save changes"}
+              {dashboard === null ? tr("Create dashboard") : tr("Save changes")}
             </Button>
             <Button
               variant="outline"
               type="button"
               onClick={() => onOpenChange(false)}
             >
-              Cancel
+              {tr("Cancel")}
             </Button>
           </div>
           {problem !== null && (

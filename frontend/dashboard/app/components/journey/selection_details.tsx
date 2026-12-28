@@ -1,5 +1,8 @@
 "use client";
 
+import type { Translate } from "@/app/i18n/translate";
+
+import { useTranslate, useLocale } from "@/app/i18n/provider";
 import { AlertTriangle, Globe, Timer, Video } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -42,7 +45,7 @@ import {
   demoSessions,
   demoTraces,
 } from "./demo_data";
-import { linkStats, nodeStats, shortName, type Stat } from "./format";
+import { linkStats, nodeName, nodeStats, shortName, type Stat } from "./format";
 import { sameLink } from "./highlight";
 import type { PageUrlEntries } from "@/app/components/filter_bar/use_filter_page";
 import {
@@ -107,6 +110,7 @@ function DurationCell({
 // The users of a path come from a separate request. Thus the stats of a path
 // are null until that request finishes.
 function summaryOf(
+  tr: Translate,
   journey: Journey,
   selection: JourneySelection,
   pathUsers: number | undefined,
@@ -124,14 +128,17 @@ function summaryOf(
     }
     const first = nodes[0];
     const last = nodes[nodes.length - 1];
+    const names = nodes.map((node) => nodeName(node, tr));
     const from = shortName(first.name);
     return {
-      title: nodes.map((n) => shortName(n.name)).join(" → "),
-      fullTitle: nodes.map((n) => n.name).join(" → "),
-      description: `Errors, traces, network requests and session replays between ${from} and ${
-        last.kind === "fatal" ? "the fatal error" : shortName(last.name)
-      } in sessions that sequentially progressed through the path.`,
-      stats: pathUsers === undefined ? null : linkStats(first, pathUsers),
+      title: names.map(shortName).join(" → "),
+      fullTitle: names.join(" → "),
+      description: tr(
+        "Errors, traces, network requests and session replays between {0} and {1} in sessions that sequentially progressed through the path.",
+        from,
+        last.kind === "fatal" ? tr("the fatal error") : shortName(last.name),
+      ),
+      stats: pathUsers === undefined ? null : linkStats(first, pathUsers, tr),
     };
   }
   if ("node" in selection) {
@@ -139,15 +146,19 @@ function summaryOf(
     if (!node) {
       return null;
     }
-    const name = shortName(node.name);
+    const fullTitle = nodeName(node, tr);
+    const name = shortName(fullTitle);
     return {
       title: name,
-      fullTitle: node.name,
+      fullTitle,
       description:
         node.kind === "fatal"
-          ? "Crashes, ANRs and App hangs that ended sessions."
-          : `Errors, traces, network requests and session replays between ${name} and all immediate next steps.`,
-      stats: nodeStats(node),
+          ? tr("Crashes, ANRs and App hangs that ended sessions.")
+          : tr(
+              "Errors, traces, network requests and session replays between {0} and all immediate next steps.",
+              name,
+            ),
+      stats: nodeStats(node, tr),
     };
   }
   const source = nodeOf(selection.source);
@@ -157,15 +168,23 @@ function summaryOf(
     return null;
   }
   const from = shortName(source.name);
-  const to = shortName(target.name);
+  const targetName = nodeName(target, tr);
+  const to = shortName(targetName);
   return {
     title: `${from} → ${to}`,
-    fullTitle: `${source.name} → ${target.name}`,
+    fullTitle: `${source.name} → ${targetName}`,
     description:
       target.kind === "fatal"
-        ? `Errors, traces, network requests and session replays between ${from} and the fatal error.`
-        : `Errors, traces, network requests and session replays between ${from} and ${to}.`,
-    stats: linkStats(source, link.users),
+        ? tr(
+            "Errors, traces, network requests and session replays between {0} and the fatal error.",
+            from,
+          )
+        : tr(
+            "Errors, traces, network requests and session replays between {0} and {1}.",
+            from,
+            to,
+          ),
+    stats: linkStats(source, link.users, tr),
   };
 }
 
@@ -337,6 +356,9 @@ export function SelectionDetailsView({
   sessionsQuery?: ReturnType<typeof useJourneySessionsQuery>;
   demo?: boolean;
 }) {
+  const tr = useTranslate();
+  const locale = useLocale();
+
   const dateRangeParams = useDateRangeParams();
   const errors = demo ? demoErrors(selection) : errorsQuery?.data;
   const traces = demo ? demoTraces(selection, quantile) : tracesQuery?.data;
@@ -375,7 +397,7 @@ export function SelectionDetailsView({
     return `${path}?${search}`;
   };
 
-  const summary = summaryOf(journey, selection, pathUsers);
+  const summary = summaryOf(tr, journey, selection, pathUsers);
   if (summary === null) {
     return null;
   }
@@ -393,7 +415,7 @@ export function SelectionDetailsView({
             <p className="text-muted-foreground">
               {queryErrorMessage(
                 pathUsersQuery.error,
-                "Error fetching the users of this path.",
+                tr("Error fetching the users of this path."),
               )}
             </p>
           ) : (
@@ -452,15 +474,19 @@ export function SelectionDetailsView({
           error={errorsQuery?.error}
           isFetching={errorsQuery?.isFetching}
           offset={offsets[ListTab.Errors]}
-          noun="errors"
+          noun={tr("errors")}
           tableClassName="max-lg:min-w-125"
           icon={AlertTriangle}
           columns={3}
           header={
             <>
-              <TableHead className="w-[70%]">Error</TableHead>
-              <TableHead className="w-[15%] text-center">Instances</TableHead>
-              <TableHead className="w-[15%] text-right">Users</TableHead>
+              <TableHead className="w-[70%]">{tr("Error")}</TableHead>
+              <TableHead className="w-[15%] text-center">
+                {tr("Instances")}
+              </TableHead>
+              <TableHead className="w-[15%] text-right">
+                {tr("Users")}
+              </TableHead>
             </>
           }
         >
@@ -510,17 +536,22 @@ export function SelectionDetailsView({
           error={tracesQuery?.error}
           isFetching={tracesQuery?.isFetching}
           offset={offsets[ListTab.Traces]}
-          noun="traces"
+          noun={tr("traces")}
           tableClassName="max-lg:min-w-125"
           icon={Timer}
           columns={4}
           header={
             <>
-              <TableHead className="w-[55%]">Trace</TableHead>
-              <TableHead className="w-[15%] text-center">Instances</TableHead>
-              <TableHead className="w-[15%] text-center">Users</TableHead>
+              <TableHead className="w-[55%]">{tr("Trace")}</TableHead>
+              <TableHead className="w-[15%] text-center">
+                {tr("Instances")}
+              </TableHead>
+              <TableHead className="w-[15%] text-center">
+                {tr("Users")}
+              </TableHead>
               <TableHead className="w-[15%] text-right">
-                Duration ({quantile})
+                {tr("Duration (")}
+                {quantile})
               </TableHead>
             </>
           }
@@ -566,17 +597,22 @@ export function SelectionDetailsView({
           error={networkQuery?.error}
           isFetching={networkQuery?.isFetching}
           offset={offsets[ListTab.Network]}
-          noun="network requests"
+          noun={tr("network requests")}
           tableClassName="max-lg:min-w-125"
           icon={Globe}
           columns={4}
           header={
             <>
-              <TableHead className="w-[55%]">Endpoint</TableHead>
-              <TableHead className="w-[15%] text-center">Requests</TableHead>
-              <TableHead className="w-[15%] text-center">Users</TableHead>
+              <TableHead className="w-[55%]">{tr("Endpoint")}</TableHead>
+              <TableHead className="w-[15%] text-center">
+                {tr("Requests")}
+              </TableHead>
+              <TableHead className="w-[15%] text-center">
+                {tr("Users")}
+              </TableHead>
               <TableHead className="w-[15%] text-right">
-                Latency ({quantile})
+                {tr("Latency (")}
+                {quantile})
               </TableHead>
             </>
           }
@@ -629,17 +665,21 @@ export function SelectionDetailsView({
           error={sessionsQuery?.error}
           isFetching={sessionsQuery?.isFetching}
           offset={offsets[ListTab.SessionReplays]}
-          noun="session replays"
+          noun={tr("session replays")}
           tableClassName="max-lg:min-w-140"
           icon={Video}
           columns={3}
           header={
             <>
               <TableHead className="w-[60%]">
-                User ID / Installation ID
+                {tr("User ID / Installation ID")}
               </TableHead>
-              <TableHead className="w-[20%] text-center">Start Time</TableHead>
-              <TableHead className="w-[20%] text-right">Duration</TableHead>
+              <TableHead className="w-[20%] text-center">
+                {tr("Start Time")}
+              </TableHead>
+              <TableHead className="w-[20%] text-right">
+                {tr("Duration")}
+              </TableHead>
             </>
           }
         >
@@ -651,7 +691,7 @@ export function SelectionDetailsView({
               <StepRow
                 key={session.session_id}
                 href={href}
-                label={`Session ID: ${session.session_id}`}
+                label={tr("Session ID: {0}", session.session_id)}
                 titleClassName="w-[60%] max-w-0"
                 title={
                   session.user_id ? (
@@ -669,16 +709,22 @@ export function SelectionDetailsView({
               >
                 <StepCell href={href} className="w-[20%] text-center">
                   <p className="truncate">
-                    {formatDateToHumanReadableDate(session.first_event_time)}
+                    {formatDateToHumanReadableDate(
+                      session.first_event_time,
+                      locale,
+                    )}
                   </p>
                   <div className="py-1" />
                   <p className="text-xs truncate">
-                    {formatDateToHumanReadableTime(session.first_event_time)}
+                    {formatDateToHumanReadableTime(
+                      session.first_event_time,
+                      locale,
+                    )}
                   </p>
                 </StepCell>
                 <StepCell href={href} className="w-[20%] text-right">
                   {session.duration === 0
-                    ? "N/A"
+                    ? tr("N/A")
                     : formatMillisToHumanReadable(session.duration)}
                 </StepCell>
               </StepRow>

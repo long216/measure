@@ -1,5 +1,8 @@
 "use client";
 
+import { fieldLabel } from "./keys";
+
+import { useTranslate } from "@/app/i18n/provider";
 import { Plus, SlidersHorizontal, Type, X } from "lucide-react";
 import {
   Fragment,
@@ -169,7 +172,7 @@ interface ConditionInputProps<Key extends FilterKey> {
 export default function ConditionInput<Key extends FilterKey>({
   source,
   scope,
-  placeholder = "Filter…",
+  placeholder: providedPlaceholder,
   filterExpr,
   keys,
   keyGroups,
@@ -178,6 +181,9 @@ export default function ConditionInput<Key extends FilterKey>({
   filterExprIssues,
   onChange,
 }: ConditionInputProps<Key>) {
+  const tr = useTranslate();
+
+  const placeholder = providedPlaceholder ?? tr("Filter…");
   const [keyListOpen, setKeyListOpen] = useState(false);
   const [edit, setEdit] = useState<PendingEdit | null>(null);
   const [editingAsText, setEditingAsText] = useState(false);
@@ -223,8 +229,8 @@ export default function ConditionInput<Key extends FilterKey>({
   const draftText = typedText ?? drawnText ?? "";
 
   const parsedDraft = useMemo(
-    () => parseFilterExpr(draftText, { draft: true }),
-    [draftText],
+    () => parseFilterExpr(draftText, { draft: true }, tr),
+    [draftText, tr],
   );
 
   const urlCustomKeyNames = useMemo(
@@ -278,8 +284,8 @@ export default function ConditionInput<Key extends FilterKey>({
     () =>
       draftText.trim() === ""
         ? []
-        : findFilterIssues(parsedDraft, draftKeys, draftConditions),
-    [draftText, parsedDraft, draftKeys, draftConditions],
+        : findFilterIssues(parsedDraft, draftKeys, draftConditions, tr),
+    [draftText, parsedDraft, draftKeys, draftConditions, tr],
   );
 
   const serverIssues = useMemo<FilterExprIssue[]>(() => {
@@ -304,8 +310,8 @@ export default function ConditionInput<Key extends FilterKey>({
     }
     return rest.length === 0
       ? first.message
-      : `${first.message} (+${rest.length} more)`;
-  }, [draftFilterIssues]);
+      : tr("{0} (+{1} more)", first.message, rest.length);
+  }, [draftFilterIssues, tr]);
 
   const openRowPicker: OpenRowPicker | null =
     pending?.picker != null && pending.picker.kind !== "keys"
@@ -339,7 +345,7 @@ export default function ConditionInput<Key extends FilterKey>({
     picker: OpenPicker | null,
     revert?: string | null,
   ) {
-    const limit = validateLimits(tree);
+    const limit = validateLimits(tree, tr);
     if (limit) {
       toastNegative(limit);
       return;
@@ -636,7 +642,7 @@ export default function ConditionInput<Key extends FilterKey>({
                       type="button"
                       ref={addConditionButtonRef}
                       data-testid="filter-input"
-                      aria-label="Add a filter"
+                      aria-label={tr("Add a filter")}
                       // Fills the bar when it holds no conditions so the
                       // placeholder is centred, otherwise stays narrow.
                       className={`self-stretch min-h-2 text-left outline-none font-body text-sm text-muted-foreground ${
@@ -656,10 +662,14 @@ export default function ConditionInput<Key extends FilterKey>({
           {!keysUnavailable && (
             <button
               type="button"
-              aria-label={editingAsText ? "Edit as conditions" : "Edit as text"}
+              aria-label={
+                editingAsText ? tr("Edit as conditions") : tr("Edit as text")
+              }
               aria-pressed={editingAsText}
               data-testid="filter-toggle-text"
-              title={editingAsText ? "Edit as conditions" : "Edit as text"}
+              title={
+                editingAsText ? tr("Edit as conditions") : tr("Edit as text")
+              }
               onClick={toggleTextEditing}
               className={`h-6 w-6 inline-flex items-center justify-center rounded hover:bg-accent hover:text-foreground ${
                 editingAsText
@@ -674,7 +684,7 @@ export default function ConditionInput<Key extends FilterKey>({
           {draftText !== "" && (
             <button
               type="button"
-              aria-label="Clear filter"
+              aria-label={tr("Clear filter")}
               data-testid="filter-clear"
               onMouseDown={(e) => e.preventDefault()}
               onClick={clearFilter}
@@ -733,17 +743,19 @@ function GroupChildren<Key extends FilterKey>({
   group: ConditionGroup;
   editor: FilterEditor<Key>;
 }) {
+  const tr = useTranslate();
+
   return group.children.map((child, index) => (
     <Fragment key={child.id}>
       {index > 0 && (
         <button
           type="button"
           data-testid="filter-logical-operator"
-          title="Switch between and / or"
+          title={tr("Switch between and / or")}
           onClick={() => editor.onToggleLogicalOperator(group.id)}
           className="font-display text-xs uppercase text-muted-foreground px-0.5 hover:text-foreground"
         >
-          {group.logicalOperator}
+          {tr(group.logicalOperator)}
         </button>
       )}
 
@@ -763,12 +775,14 @@ function FilterGroup<Key extends FilterKey>({
   group: ConditionGroup;
   editor: FilterEditor<Key>;
 }) {
+  const tr = useTranslate();
+
   const pickingFirstKey = group.id === editor.openKeysGroupId;
 
   return (
     <span
       role="group"
-      aria-label="Filter group"
+      aria-label={tr("Filter group")}
       data-testid="filter-group"
       className="inline-flex flex-wrap items-center gap-1.5 max-w-full min-w-0 rounded-md outline-1 outline-dashed -outline-offset-1 outline-input px-1.5"
     >
@@ -800,7 +814,7 @@ function FilterGroup<Key extends FilterKey>({
                 ? editor.focusedControlRef
                 : undefined
             }
-            aria-label="Add a filter to this group"
+            aria-label={tr("Add a filter to this group")}
             className="h-6 px-1 inline-flex items-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
           >
             <Plus className="h-3 w-3" />
@@ -810,7 +824,7 @@ function FilterGroup<Key extends FilterKey>({
 
       <button
         type="button"
-        aria-label="Remove group"
+        aria-label={tr("Remove group")}
         onClick={() => editor.onRemove(group.id)}
         className="h-6 px-1 inline-flex items-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
       >
@@ -827,6 +841,8 @@ function FilterRow<Key extends FilterKey>({
   row: ConditionRow;
   editor: FilterEditor<Key>;
 }) {
+  const tr = useTranslate();
+
   const {
     keys,
     keyGroups,
@@ -873,7 +889,7 @@ function FilterRow<Key extends FilterKey>({
             ref={row.id === focusedId ? focusedControlRef : undefined}
             className="px-1.5 rounded-l-sm hover:bg-accent truncate max-w-40 min-w-0"
           >
-            {row.key.label}
+            {fieldLabel(row.key, tr)}
           </button>
         }
       />
@@ -892,7 +908,7 @@ function FilterRow<Key extends FilterKey>({
             type="button"
             className="px-1.5 border-x border-input text-muted-foreground hover:bg-accent whitespace-nowrap shrink-0"
           >
-            {operatorLabels[row.operator]}
+            {tr(operatorLabels[row.operator])}
           </button>
         }
       />
@@ -923,7 +939,7 @@ function FilterRow<Key extends FilterKey>({
 
       <button
         type="button"
-        aria-label="Remove condition"
+        aria-label={tr("Remove condition")}
         onClick={() => editor.onRemove(row.id)}
         className="px-1 rounded-r-sm border-l border-input text-muted-foreground hover:bg-accent hover:text-foreground shrink-0"
       >
@@ -940,10 +956,12 @@ function SelectedValues({
   values: ConditionRow["values"];
   operator: FilterOperator | null;
 }) {
+  const tr = useTranslate();
+
   if (values.length === 0) {
     return (
       <span className="text-muted-foreground whitespace-nowrap">
-        {operatorTakesOneValue(operator) ? "<value>" : "<values>"}
+        {tr(operatorTakesOneValue(operator) ? "<value>" : "<values>")}
       </span>
     );
   }
@@ -954,7 +972,7 @@ function SelectedValues({
         <Fragment key={value.text}>
           {index > 0 && (
             <span className="text-muted-foreground shrink-0">
-              {operator === "not_in" ? "and" : "or"}
+              {operator === "not_in" ? tr("and") : tr("or")}
             </span>
           )}
           <span className="truncate max-w-28 min-w-0">
@@ -964,7 +982,7 @@ function SelectedValues({
       ))}
       {values.length > SHOWN_VALUE_COUNT && (
         <span className="text-muted-foreground whitespace-nowrap shrink-0">
-          +{values.length - SHOWN_VALUE_COUNT} more
+          {tr("+{0} more", values.length - SHOWN_VALUE_COUNT)}
         </span>
       )}
     </>

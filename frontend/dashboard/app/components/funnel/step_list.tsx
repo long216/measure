@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -63,6 +64,8 @@ export function StepList<Item>({
   tableClassName: string;
   children: (item: Item) => ReactNode;
 }) {
+  const tr = useTranslate();
+
   const empty =
     status === "success" && offset === 0 && data?.results.length === 0;
 
@@ -80,7 +83,10 @@ export function StepList<Item>({
         <p className="text-sm">
           {queryErrorMessage(
             error,
-            `Error fetching list of ${noun}, please change filters or refresh page to try again`,
+            tr(
+              "Error fetching list of {0}, please change filters or refresh page to try again",
+              noun,
+            ),
           )}
         </p>
       )}
@@ -88,7 +94,7 @@ export function StepList<Item>({
       {empty && (
         <EmptyState
           icon={icon}
-          title={`No ${noun} between these steps`}
+          title={tr("No {0} between these steps", noun)}
           className="h-144"
         />
       )}
@@ -247,6 +253,8 @@ export function DurationCells({
   convertedMs: number | null;
   droppedMs: number | null;
 }) {
+  const tr = useTranslate();
+
   const slowerPercent =
     convertedMs !== null && droppedMs !== null && convertedMs > 0
       ? Math.round((droppedMs / convertedMs - 1) * 100)
@@ -262,7 +270,8 @@ export function DurationCells({
         <p>{format(droppedMs)}</p>
         {slowerPercent >= SLOWER_THRESHOLD_PERCENT && (
           <p className="text-xs text-yellow-600 dark:text-yellow-400">
-            {slowerPercent}% slower
+            {slowerPercent}
+            {tr("% slower")}
           </p>
         )}
       </StepCell>

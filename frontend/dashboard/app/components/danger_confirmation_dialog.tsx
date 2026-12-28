@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import { isValidElement, ReactNode } from "react";
 import { Button } from "./button";
 import {
@@ -28,6 +29,8 @@ const DangerConfirmationDialog: React.FC<DangerConfirmationDialogProps> = ({
   onAffirmativeAction,
   onCancelAction,
 }) => {
+  const tr = useTranslate();
+
   return (
     <Dialog
       open={open}
@@ -39,7 +42,7 @@ const DangerConfirmationDialog: React.FC<DangerConfirmationDialogProps> = ({
       <DialogContent className="bg-background text-foreground">
         <DialogHeader>
           <DialogTitle className="font-display text-red-600 dark:text-red-400">
-            Are you sure?
+            {tr("Are you sure?")}
           </DialogTitle>
         </DialogHeader>
         {/* The body may be a string or a block element. Using the element as

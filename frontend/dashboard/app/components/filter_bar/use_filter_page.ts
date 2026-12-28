@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import type { App, SpanName } from "@/app/api/api_calls";
 import type { FilterKey } from "@/app/api/filter_types";
 import {
@@ -130,6 +131,8 @@ export function useFilterPage({
   // to an app that has not reported an event yet.
   onboarding?: boolean;
 }) {
+  const tr = useTranslate();
+
   const searchParams = useSearchParams();
   const search = searchParams.toString();
   const rememberedAppId = useFiltersStore((s) => s.selectedApp?.id);
@@ -243,7 +246,7 @@ export function useFilterPage({
       return;
     }
     if (discarded) {
-      toastNegative("Some filters were invalid, page reset to defaults");
+      toastNegative(tr("Some filters were invalid, page reset to defaults"));
     }
     writeUrl((params) => {
       applyEntries(params, valueUrlEntries(value, hasSpanName));
@@ -346,7 +349,10 @@ export function useFilterPage({
       hasSpanName && (spanNamesQuery.isSuccess || spanNamesQuery.isError)
         ? (spanNamesQuery.data ?? noSpanNames)
         : null,
-    status,
+    status:
+      status.kind === "error"
+        ? { ...status, message: tr(status.message) }
+        : status,
     filterParams,
     paginationOffset,
     onChange,

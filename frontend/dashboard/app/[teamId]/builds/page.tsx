@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import FilterBar from "@/app/components/filter_bar/filter_bar";
 import { useFilterPage } from "@/app/components/filter_bar/use_filter_page";
 import { filterExprIssuesIn } from "@/app/api/api_error";
@@ -11,6 +12,8 @@ import BuildsResults from "./builds_results";
 const PAGINATION_LIMIT = 10;
 
 export default function Builds(props: { params: Promise<{ teamId: string }> }) {
+  const tr = useTranslate();
+
   const params = use(props.params);
 
   const {
@@ -44,7 +47,7 @@ export default function Builds(props: { params: Promise<{ teamId: string }> }) {
       <FilterBar
         entity="builds"
         teamId={params.teamId}
-        placeholder="Filter builds…"
+        placeholder={tr("Filter builds…")}
         value={value}
         apps={apps}
         keys={keys}

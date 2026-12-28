@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslate } from "@/app/i18n/provider";
 import { DateTime } from "luxon";
 import { Check, ChevronLeft, ChevronRight, Copy } from "lucide-react";
 import Link from "next/link";
@@ -622,6 +623,8 @@ function resolveApiUrl(): string {
 }
 
 export default function Onboarding({ teamId }: OnboardingProps) {
+  const tr = useTranslate();
+
   const router = useRouter();
   const filtersStore = useFiltersStore();
   const onboardingStore = useOnboardingStore();
@@ -768,17 +771,20 @@ export default function Onboarding({ teamId }: OnboardingProps) {
         onboardingStore.setOnboardingStep(app.id, "integrate");
       }
       setAppName("");
-      toastPositive(`App ${app?.name} has been created`);
+      toastPositive(tr("App {0} has been created", app?.name));
     } catch (err) {
       toastNegative(
-        `Error creating app: ${err instanceof Error ? err.message : "Unknown error"}`,
+        tr(
+          "Error creating app: {0}",
+          err instanceof Error ? err.message : "Unknown error",
+        ),
       );
     }
   };
 
   const handleCopy = (label: string, content: string) => {
     navigator.clipboard.writeText(content);
-    toastPositive(`${label} copied to clipboard`);
+    toastPositive(tr("{0} copied to clipboard", label));
   };
 
   const handleViewDashboard = () => {
@@ -814,9 +820,9 @@ export default function Onboarding({ teamId }: OnboardingProps) {
       data-testid="onboarding"
     >
       <div>
-        <p className="font-body text-3xl">Get started with Measure</p>
+        <p className="font-body text-3xl">{tr("Get started with Measure")}</p>
         <p className="font-body text-sm text-muted-foreground mt-1">
-          Send your first crash in just a few steps.
+          {tr("Send your first crash in just a few steps.")}
         </p>
       </div>
 
@@ -827,14 +833,16 @@ export default function Onboarding({ teamId }: OnboardingProps) {
         >
           <WizardStepHeader
             number={1}
-            title="Create your app"
+            title={tr("Create your app")}
             active={step === "create"}
             done={createDone}
           />
           {step === "create" && (
             <div className="ml-11 flex flex-col gap-3">
               <p className="font-body text-sm text-muted-foreground">
-                Name your app. You can rename it later from app settings.
+                {tr(
+                  "Name your app. You can rename it later from app settings.",
+                )}
               </p>
               <form
                 onSubmit={(e) => {
@@ -848,7 +856,7 @@ export default function Onboarding({ teamId }: OnboardingProps) {
               >
                 <Input
                   type="text"
-                  placeholder="Enter app name"
+                  placeholder={tr("Enter app name")}
                   maxLength={256}
                   className="w-96 font-body"
                   value={appName}
@@ -867,7 +875,7 @@ export default function Onboarding({ teamId }: OnboardingProps) {
                   }
                   data-testid="onboarding-create-app-button"
                 >
-                  Create app
+                  {tr("Create app")}
                 </Button>
               </form>
               {!canCreateApp && (
@@ -875,8 +883,9 @@ export default function Onboarding({ teamId }: OnboardingProps) {
                   className="font-body text-sm text-muted-foreground py-2"
                   data-testid="onboarding-create-no-permission"
                 >
-                  You don&apos;t have permission to create apps in this team.
-                  Ask a team admin to add an app, then refresh this page.
+                  {tr(
+                    "You don't have permission to create apps in this team. Ask a team admin to add an app, then refresh this page.",
+                  )}
                 </p>
               )}
             </div>
@@ -891,7 +900,7 @@ export default function Onboarding({ teamId }: OnboardingProps) {
         >
           <WizardStepHeader
             number={integrateStepNumber}
-            title="Install the SDK and trigger a test crash"
+            title={tr("Install the SDK and trigger a test crash")}
             active={step === "integrate"}
             done={integrateDone}
           />
@@ -908,13 +917,13 @@ export default function Onboarding({ teamId }: OnboardingProps) {
                   data-testid={`onboarding-${crossPlatform.testIdSlug}-native-target-select`}
                 >
                   <p className={warningCalloutStyle}>
-                    Cross platform apps need to have a unique API key for each
-                    platform they target. To integrate on another platform, you
-                    will create a new app on Measure with a different API key.
+                    {tr(
+                      "Cross platform apps need to have a unique API key for each platform they target. To integrate on another platform, you will create a new app on Measure with a different API key.",
+                    )}
                     <br />
                     <br />
-                    Choose which platform this {crossPlatform.kind} app will run
-                    on.
+                    {tr("Choose which platform this")} {crossPlatform.kind}{" "}
+                    {tr("app will run on.")}
                   </p>
                   <div className="flex flex-row gap-6 items-center mt-8">
                     {NATIVE_TARGETS.map((p) => (
@@ -936,7 +945,7 @@ export default function Onboarding({ teamId }: OnboardingProps) {
                 </div>
               )}
               {steps.map((onboardingStep, i) => {
-                const label = `${i + 1}. ${onboardingStep.title}`;
+                const label = `${i + 1}. ${tr(onboardingStep.title)}`;
                 return (
                   <SnippetBlock
                     key={onboardingStep.snippet.testId}
@@ -956,14 +965,14 @@ export default function Onboarding({ teamId }: OnboardingProps) {
                   onClick={() => setStep("verify")}
                   data-testid="onboarding-next-button"
                 >
-                  Verify <ChevronRight className="w-4 h-4 ml-1" />
+                  {tr("Verify")} <ChevronRight className="w-4 h-4 ml-1" />
                 </Button>
                 <Link
                   href={DOCS_HREFS[platform]}
                   target="_blank"
                   className={`${underlineLinkStyle} font-body text-sm`}
                 >
-                  See full integration guide
+                  {tr("See full integration guide")}
                 </Link>
               </div>
             </div>
@@ -980,8 +989,8 @@ export default function Onboarding({ teamId }: OnboardingProps) {
             number={verifyStepNumber}
             title={
               verifyDone
-                ? "We got your crash. Your app is ready!"
-                : "Verify the first crash"
+                ? tr("We got your crash. Your app is ready!")
+                : tr("Verify the first crash")
             }
             active={step === "verify"}
             done={verifyDone}
@@ -999,8 +1008,8 @@ export default function Onboarding({ teamId }: OnboardingProps) {
                     onClick={() => setStep("integrate")}
                     data-testid="onboarding-back-to-integrate-button"
                   >
-                    <ChevronLeft className="w-4 h-4 mr-1" /> Back to integration
-                    steps
+                    <ChevronLeft className="w-4 h-4 mr-1" />{" "}
+                    {tr("Back to integration steps")}
                   </Button>
                 </div>
               </div>
@@ -1012,7 +1021,7 @@ export default function Onboarding({ teamId }: OnboardingProps) {
                   onClick={handleViewDashboard}
                   data-testid="onboarding-view-dashboard-button"
                 >
-                  Let’s go!
+                  {tr("Let’s go!")}
                 </Button>
               </div>
             )}
@@ -1070,6 +1079,8 @@ function SnippetBlock({
   onCopy,
   testId,
 }: SnippetBlockProps) {
+  const tr = useTranslate();
+
   return (
     <div className="flex flex-col gap-2" data-testid={testId}>
       <div className="flex flex-row items-center justify-between">
@@ -1079,7 +1090,7 @@ function SnippetBlock({
           onClick={onCopy}
           data-testid={`${testId}-copy`}
         >
-          <Copy className="w-4 h-4 mr-1" /> Copy
+          <Copy className="w-4 h-4 mr-1" /> {tr("Copy")}
         </Button>
       </div>
       <CodeBlock

@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale, useTranslate } from "@/app/i18n/provider";
 import { X } from "lucide-react";
 import React, { useMemo, useState } from "react";
 import { cn } from "../../utils/shadcn_utils";
@@ -31,6 +32,9 @@ const TraceSidebar: React.FC<TraceSidebarProps> = ({
   showErrorAsRed,
   onClose,
 }) => {
+  const locale = useLocale();
+  const tr = useTranslate();
+
   const [tab, setTab] = useState<string>(FIELDS_TAB);
   const [filter, setFilter] = useState("");
 
@@ -38,7 +42,7 @@ const TraceSidebar: React.FC<TraceSidebarProps> = ({
     if (!span) {
       return [];
     }
-    const status = statusLabel(span.status);
+    const status = tr(statusLabel(span.status));
     const statusClass =
       span.status === 1
         ? "text-emerald-600 dark:text-emerald-400"
@@ -46,20 +50,23 @@ const TraceSidebar: React.FC<TraceSidebarProps> = ({
           ? "text-red-600 dark:text-red-400"
           : "";
     const base: FieldRow[] = [
-      { key: "Span Name", value: span.span_name },
-      { key: "Span Id", value: span.span_id },
-      { key: "Parent Id", value: span.parent_id ? span.parent_id : "--" },
-      { key: "Thread Name", value: span.thread_name },
-      { key: "Span Status", value: status, valueClass: statusClass },
+      { key: tr("Span Name"), value: span.span_name },
+      { key: tr("Span Id"), value: span.span_id },
+      { key: tr("Parent Id"), value: span.parent_id ? span.parent_id : "--" },
+      { key: tr("Thread Name"), value: span.thread_name },
+      { key: tr("Span Status"), value: status, valueClass: statusClass },
       {
-        key: "Start Time",
-        value: formatDateToHumanReadableDateTime(span.start_time),
+        key: tr("Start Time"),
+        value: formatDateToHumanReadableDateTime(span.start_time, locale),
       },
       {
-        key: "End Time",
-        value: formatDateToHumanReadableDateTime(span.end_time),
+        key: tr("End Time"),
+        value: formatDateToHumanReadableDateTime(span.end_time, locale),
       },
-      { key: "Duration", value: formatMillisToHumanReadable(span.duration) },
+      {
+        key: tr("Duration"),
+        value: formatMillisToHumanReadable(span.duration),
+      },
     ];
     if (span.user_defined_attributes) {
       for (const [k, v] of Object.entries(span.user_defined_attributes)) {
@@ -67,7 +74,7 @@ const TraceSidebar: React.FC<TraceSidebarProps> = ({
       }
     }
     return base;
-  }, [span]);
+  }, [span, tr, locale]);
 
   const filteredFields = useMemo(() => {
     if (!filter) {
@@ -117,11 +124,11 @@ const TraceSidebar: React.FC<TraceSidebarProps> = ({
             type="button"
             onClick={onClose}
             className="shrink-0 p-1 rounded-sm hover:bg-accent focus-visible:ring-ring/50 focus-visible:ring-[3px] outline-none"
-            title="Close"
-            aria-label="Close"
+            title={tr("Close")}
+            aria-label={tr("Close")}
           >
             <X className="h-4 w-4" />
-            <span className="sr-only">Close</span>
+            <span className="sr-only">{tr("Close")}</span>
           </button>
         </div>
         <div className="flex flex-row items-center gap-2 text-xs text-muted-foreground">
@@ -144,8 +151,8 @@ const TraceSidebar: React.FC<TraceSidebarProps> = ({
           type="text"
           placeholder={
             tab === CHECKPOINTS_TAB
-              ? "Search checkpoints..."
-              : "Search attributes..."
+              ? tr("Search checkpoints...")
+              : tr("Search attributes...")
           }
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
@@ -158,7 +165,7 @@ const TraceSidebar: React.FC<TraceSidebarProps> = ({
           <div className="flex flex-col py-1">
             {filteredFields.length === 0 && (
               <p className="px-3 py-4 text-xs text-muted-foreground">
-                No attributes match the filter.
+                {tr("No attributes match the filter.")}
               </p>
             )}
             {filteredFields.map((f) => (
@@ -186,7 +193,7 @@ const TraceSidebar: React.FC<TraceSidebarProps> = ({
           <div className="flex flex-col py-1">
             <div className="px-3 py-2 flex flex-row items-center gap-2 border-b border-border/40">
               <p className="text-[10px] uppercase tracking-wide text-muted-foreground select-none">
-                Checkpoints
+                {tr("Checkpoints")}
               </p>
               <span className="text-xs text-muted-foreground">
                 {hasCheckpoints ? `: ${checkpointCount}` : ": []"}
@@ -195,8 +202,8 @@ const TraceSidebar: React.FC<TraceSidebarProps> = ({
             {filteredCheckpoints.length === 0 && (
               <p className="px-3 py-4 text-xs text-muted-foreground">
                 {hasCheckpoints
-                  ? "No checkpoints match the filter."
-                  : "This span has no checkpoints."}
+                  ? tr("No checkpoints match the filter.")
+                  : tr("This span has no checkpoints.")}
               </p>
             )}
             {filteredCheckpoints.map((c) => (
@@ -215,10 +222,10 @@ const TraceSidebar: React.FC<TraceSidebarProps> = ({
                 </div>
                 <div className="flex flex-row gap-2 ml-3.5">
                   <p className="text-[10px] uppercase tracking-wide text-muted-foreground select-none">
-                    Time
+                    {tr("Time")}
                   </p>
                   <p className="text-[11px] font-code wrap-break-word text-muted-foreground">
-                    {formatDateToHumanReadableDateTime(c.timestamp)}
+                    {formatDateToHumanReadableDateTime(c.timestamp, locale)}
                   </p>
                 </div>
               </div>
