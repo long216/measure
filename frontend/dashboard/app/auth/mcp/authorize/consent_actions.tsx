@@ -63,6 +63,12 @@ export default function ConsentActions({ params }: { params: McpParams }) {
           label={tr("Continue with Google")}
           shared={tr("Shares your name & email address")}
         />
+        <ProviderForm
+          params={params}
+          provider="feishu"
+          label={tr("Continue with Feishu")}
+          shared={tr("Shares your name & email address")}
+        />
       </div>
     );
   }

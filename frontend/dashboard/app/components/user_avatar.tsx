@@ -24,6 +24,10 @@ const UserAvatar: React.FC<UserAvatarProps> = ({ onLogoutClick }) => {
   const sessionError = sessionQuery.error;
   const isLoading = sessionQuery.isLoading;
   const [imageError, setImageError] = useState(false);
+  const isFeishuAvatar =
+    /^https:\/\/(?:[a-z0-9-]+\.)*(?:feishu\.cn|feishucdn\.com|larksuitecdn\.com)\//i.test(
+      session?.user.avatar_url ?? "",
+    );
 
   const handleLogoutClick = () => {
     if (onLogoutClick) {
@@ -74,6 +78,8 @@ const UserAvatar: React.FC<UserAvatarProps> = ({ onLogoutClick }) => {
               {!imageError && session.user.avatar_url !== "" ? (
                 <Image
                   src={session.user.avatar_url}
+                  unoptimized={isFeishuAvatar}
+                  referrerPolicy={isFeishuAvatar ? "no-referrer" : undefined}
                   fill
                   loading="lazy"
                   sizes="48px"

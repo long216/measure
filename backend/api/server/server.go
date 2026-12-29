@@ -23,6 +23,7 @@ import (
 	"backend/libs/boot"
 	"backend/libs/bus"
 	"backend/libs/chquery"
+	"backend/libs/feishu"
 	"backend/libs/inet"
 	"backend/libs/posthog"
 	"backend/libs/secret"
@@ -73,6 +74,7 @@ type IggyConfig struct {
 // Config is api's parsed runtime configuration. The server package owns it
 // (built by NewConfig) and threads it explicitly into the code that needs it.
 type Config struct {
+	Feishu                     *feishu.Config
 	PG                         PostgresConfig
 	CH                         ClickhouseConfig
 	RD                         RedisConfig
@@ -500,6 +502,7 @@ func NewConfig() *Config {
 		PostHogHost:                posthogHost,
 		OtelServiceName:            otelServiceName,
 		CloudEnv:                   cloudEnv,
+		Feishu:                     feishu.LoadConfig(),
 		IngestEnforceTimeWindow:    enforceIngestTimeWindow,
 		BillingEnabled:             billingEnabled,
 	}

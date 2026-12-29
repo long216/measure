@@ -25,10 +25,15 @@ Our self host install script is designed for single machine setups. For distribu
 
 ## Objectives
 
+<Callout type="info">
+
+**Feishu sign-in.** Use this checkout and follow `self-host/FEISHU.md` for dashboard sign-in and MCP authorization. To limit new sign-ins to the Feishu app’s users, configure only Feishu. Google and GitHub sign-ins are independent of Feishu access restrictions. Measure can renew existing dashboard and MCP sessions even after users revoke Feishu access. Accounts with the same email address share the same Measure permissions.
+
+</Callout>
+
 - Self host measure on a single VM instance
 - Install and configure `caddy` as a reverse proxy
-- Create and configure a Google OAuth application
-- Create and configure a GitHub OAuth application
+- Set up one or more OAuth providers for sign-in
 
 ## Prerequisites
 
@@ -128,7 +133,7 @@ Next, you'll be asked to enter the URL to access Measure's REST API & Ingest end
 
 Later in this guide, you'll be setting DNS A records for the above subdomains you entered. For now, let's move on to the next prompt.
 
-For the next few prompts, you'll need to obtain a Google & GitHub OAuth Application's credentials. This is required to setup authentication in measure.sh dashboard. Follow the below links to obtain Google & GitHub OAuth credentials.
+The dashboard and MCP always show Feishu, Google and GitHub. In the wizard, enter the ID and secret for each provider you want to enable. Leave the ID blank to skip a provider. If you change or clear the Google or GitHub client ID in production, rebuild the dashboard.
 
 - [Create a Google OAuth App](/docs/hosting/google-oauth)
 - [Create a GitHub OAuth App](/docs/hosting/github-oauth)
@@ -346,10 +351,10 @@ git clone https://github.com/measure-sh/measure.git -b GIT-TAG && cd measure/sel
 
 ### 2. Run `config.sh` script to configure
 
-Run the `config.sh` script to auto configure most settings.
+Run the wizard from `self-host` for a fresh local installation.
 
 ```sh
-./config.sh
+./config.sh --development --wizard
 ```
 
 <Callout type="info">
@@ -357,12 +362,12 @@ Run the `config.sh` script to auto configure most settings.
 For production usage, use the *--production* flag.
 
 ```sh
-./config.sh --production
+./config.sh --production --wizard
 ```
 
 </Callout>
 
-To continue, you'll need to obtain a Google & GitHub OAuth Application's credentials. This is required to setup authentication in Measure dashboard. Follow the below links to obtain Google & GitHub OAuth credentials.
+Register the callback URL shown by the wizard for each provider you enable. For Feishu, enter the test app’s App ID and App Secret. Leave unused provider IDs blank.
 
 - [Create a Google OAuth App](/docs/hosting/google-oauth)
 - [Create a GitHub OAuth App](/docs/hosting/github-oauth)
@@ -377,7 +382,7 @@ Once your provider is set up, copy the values and enter them in the relevant pro
 
 ### 3. Start the containers
 
-To start the containers in production mode, run.
+For local development, run `docker compose --profile migrate up --build`. For production, run the following command.
 
 ```sh
 docker compose -f compose.yml -f compose.prod.yml \

@@ -41,13 +41,13 @@ function badGateway(): Response {
   return Response.json({ error: "Bad gateway" }, { status: 502 });
 }
 
-/** Reports whether the path targets the object store proxy, which is not served here. Undecodable paths count as proxy paths. */
-function isProxyPath(request: Request): boolean {
+/** Block the object store proxy and server-only OAuth endpoints. */
+function isBlockedPath(request: Request): boolean {
   try {
     const path = decodeURIComponent(new URL(request.url).pathname)
       .toLowerCase()
       .replace(/\/+/g, "/");
-    return path === "/api/proxy" || path.startsWith("/api/proxy/");
+    return /^\/api\/(?:proxy|auth\/feishu)(?:\/|$)/.test(path);
   } catch {
     return true;
   }
@@ -59,7 +59,7 @@ async function forward(request: Request): Promise<Response> {
   if (!apiOrigin) {
     throw new Error("API_BASE_URL is not set");
   }
-  if (isProxyPath(request)) {
+  if (isBlockedPath(request)) {
     return Response.json({ error: "Not found" }, { status: 404 });
   }
   const hasBody = request.method !== "GET" && request.method !== "HEAD";

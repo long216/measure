@@ -76,6 +76,13 @@ func main() {
 	r.Use(middleware.CapturePanic())
 	r.Use(middleware.CaptureErrorBody())
 
+	registerRoutes(r, hdl, sh)
+	serve(r)
+}
+
+func registerRoutes(r *gin.Engine, hdl handlers.Handlers, sh *slackwebhook.Webhook) {
+	config := hdl.Deps.Config
+
 	// health check
 	r.GET("/ping", func(c *gin.Context) {
 		c.String(http.StatusOK, "pong")
@@ -103,6 +110,8 @@ func main() {
 	{
 		auth.POST("github", hdl.SigninGitHub)
 		auth.POST("google", hdl.SigninGoogle)
+		auth.POST("feishu/start", hdl.RequireFeishu, hdl.StartFeishu)
+		auth.POST("feishu", hdl.RequireFeishu, hdl.SigninFeishu)
 		auth.POST("validateInvite", hdl.ValidateInvite)
 		auth.POST("refresh", hdl.ValidateRefreshToken(), hdl.RefreshToken)
 		auth.GET("session", hdl.ValidateAccessToken(), hdl.GetAuthSession)
@@ -304,7 +313,9 @@ func main() {
 	r.POST("/oauth/token", mcpMoved)
 	r.POST("/mcp", mcpMoved)
 	r.GET("/mcp", mcpMoved)
+}
 
+func serve(r *gin.Engine) {
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8080"

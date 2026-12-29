@@ -104,15 +104,21 @@ func GetOAuthState(ctx context.Context, pg *pgxpool.Pool, state, provider string
 
 // RemoveOAuthState removes an oauth state.
 func RemoveOAuthState(ctx context.Context, pg *pgxpool.Pool, state, provider string) (err error) {
+	_, err = ConsumeOAuthState(ctx, pg, state, provider)
+	return
+}
+
+// ConsumeOAuthState atomically checks and removes a pending state. Only the
+// first matching callback can consume it.
+func ConsumeOAuthState(ctx context.Context, pg *pgxpool.Pool, state, provider string) (bool, error) {
 	stmt := sqlf.PostgreSQL.
 		DeleteFrom("auth_states").
 		Where("state = ? and oauth_provider = ?", state, provider)
 
 	defer stmt.Close()
 
-	_, err = pg.Exec(ctx, stmt.String(), stmt.Args()...)
-
-	return
+	tag, err := pg.Exec(ctx, stmt.String(), stmt.Args()...)
+	return tag.RowsAffected() == 1, err
 }
 
 // ExchangeCodeForToken exchanges code for a GitHub access token.

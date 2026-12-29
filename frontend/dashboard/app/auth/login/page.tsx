@@ -13,6 +13,7 @@ import { useRouter } from "next/navigation";
 import { use, useEffect, useState } from "react";
 import { isCloud } from "@/app/utils/env_utils";
 import { underlineLinkStyle } from "@/app/utils/shared_styles";
+import FeishuSignIn from "./feishu-sign-in";
 import GitHubSignIn from "./github-sign-in";
 import GoogleSignIn from "./google-sign-in";
 import Messages from "./messages";
@@ -76,6 +77,8 @@ export default function Login(props: {
     getSession();
   }, [session]);
 
+  const showSignIn = !loading && !session && !error && !message;
+
   return (
     <div className="min-h-screen flex flex-col items-center justify-center px-4 sm:px-6 lg:px-8 bg-background text-foreground">
       {/* a fixed max-width is best as the google sign-in button has a width constraint */}
@@ -99,13 +102,14 @@ export default function Login(props: {
 
         {loading && <p className="font-body text-center">{tr("Loading...")}</p>}
         {home && <p className="font-body text-center">{tr("Logging in...")}</p>}
-        {!loading && !session && !error && !message && <GoogleSignIn />}
+        {showSignIn && <FeishuSignIn />}
+        {showSignIn && <GoogleSignIn />}
       </div>
       <div
         className="my-6 place-content-end"
         style={{ width: "min(400px, 90vw)" }}
       >
-        {!loading && !session && !error && !message && <GitHubSignIn />}
+        {showSignIn && <GitHubSignIn />}
       </div>
       {/* Cloud only: self-hosted deployments aren't bound by these terms. */}
       {isCloud() && (

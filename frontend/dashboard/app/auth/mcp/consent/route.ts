@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
 const agentOrigin = process.env.AGENT_BASE_URL;
 
-const providers = ["github", "google"];
+const providers = ["github", "google", "feishu"];
 
 // isSameOrigin is the CSRF guard. Only requests whose Origin header equals the site origin pass. A missing Origin fails.
 function isSameOrigin(request: Request): boolean {

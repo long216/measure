@@ -25,10 +25,15 @@ Measure 的自部署安装脚本面向单机环境。如果需要安全、可扩
 
 ## 部署目标 [#objectives]
 
+<Callout type="info">
+
+**飞书登录**请使用当前仓库的代码，按 `self-host/FEISHU.md` 配置网页登录和 MCP 授权。如需仅允许飞书应用可用范围内的成员登录，请只配置飞书。Google 和 GitHub 登录不受飞书应用可用范围限制。在飞书撤销授权后，Measure 仍可为已有的网页和 MCP 会话续期。相同邮箱对应同一个 Measure 账号和团队权限。
+
+</Callout>
+
 - 在单台虚拟机上部署 Measure
 - 安装并配置 `caddy` 作为反向代理
-- 创建并配置 Google OAuth 应用
-- 创建并配置 GitHub OAuth 应用
+- 配置一种或多种 OAuth 登录方式
 
 ## 准备工作 [#prerequisites]
 
@@ -128,7 +133,7 @@ measure.sh 安装脚本会检查系统是否满足要求，然后开始安装。
 
 稍后需要为这些子域名配置 DNS A 记录。现在先继续填写下一项。
 
-接下来需要提供 Google 和 GitHub OAuth 应用凭据，用于配置 measure.sh 控制台的身份验证。请按照以下指南获取凭据。
+控制台登录页和 MCP 授权页始终显示飞书、Google 和 GitHub 三个按钮。在安装向导中为每种要启用的登录方式填写 ID 和密钥，留空 ID 即可跳过。在生产环境修改或清空 Google 或 GitHub 的客户端 ID 后，需重新构建控制台。
 
 - [创建 Google OAuth 应用](/docs/hosting/google-oauth)
 - [创建 GitHub OAuth 应用](/docs/hosting/github-oauth)
@@ -346,10 +351,10 @@ git clone https://github.com/measure-sh/measure.git -b GIT-TAG && cd measure/sel
 
 ### 2. 运行 `config.sh` 脚本进行配置 [#2-run-configsh-script-to-configure]
 
-运行 `config.sh` 脚本自动完成大部分配置。
+本地首次安装时，在 `self-host` 目录运行配置向导。
 
 ```sh
-./config.sh
+./config.sh --development --wizard
 ```
 
 <Callout type="info">
@@ -357,12 +362,12 @@ git clone https://github.com/measure-sh/measure.git -b GIT-TAG && cd measure/sel
 如需生成生产环境配置，请添加 *--production* 参数。
 
 ```sh
-./config.sh --production
+./config.sh --production --wizard
 ```
 
 </Callout>
 
-接下来需要获取 Google 和 GitHub OAuth 应用凭据，用于配置 Measure 控制台的身份验证。请按照以下指南获取凭据。
+为每种要启用的登录方式配置向导显示的回调地址。使用飞书时请输入测试应用的 App ID 和 App Secret。不需要的登录方式可留空 ID。
 
 - [创建 Google OAuth 应用](/docs/hosting/google-oauth)
 - [创建 GitHub OAuth 应用](/docs/hosting/github-oauth)
@@ -377,7 +382,7 @@ git clone https://github.com/measure-sh/measure.git -b GIT-TAG && cd measure/sel
 
 ### 3. 启动容器 [#3-start-the-containers]
 
-如需以生产模式启动容器，请运行以下命令。
+本地开发请执行 `docker compose --profile migrate up --build`。如需以生产模式启动容器，请运行以下命令。
 
 ```sh
 docker compose -f compose.yml -f compose.prod.yml \

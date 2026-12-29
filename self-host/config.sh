@@ -258,6 +258,8 @@ OAUTH_GOOGLE_KEY=$OAUTH_GOOGLE_KEY
 OAUTH_GOOGLE_SECRET=$OAUTH_GOOGLE_SECRET
 OAUTH_GITHUB_KEY=$OAUTH_GITHUB_KEY
 OAUTH_GITHUB_SECRET=$OAUTH_GITHUB_SECRET
+OAUTH_FEISHU_APP_ID=$OAUTH_FEISHU_APP_ID
+OAUTH_FEISHU_SECRET=$OAUTH_FEISHU_SECRET
 SESSION_ACCESS_SECRET=super-secret-for-jwt-access-token-with-at-least-32-characters
 SESSION_REFRESH_SECRET=super-secret-for-jwt-refresh-token-with-at-least-32-characters
 
@@ -426,6 +428,8 @@ OAUTH_GOOGLE_KEY=$OAUTH_GOOGLE_KEY
 OAUTH_GOOGLE_SECRET=$OAUTH_GOOGLE_SECRET
 OAUTH_GITHUB_KEY=$OAUTH_GITHUB_KEY
 OAUTH_GITHUB_SECRET=$OAUTH_GITHUB_SECRET
+OAUTH_FEISHU_APP_ID=$OAUTH_FEISHU_APP_ID
+OAUTH_FEISHU_SECRET=$OAUTH_FEISHU_SECRET
 SESSION_ACCESS_SECRET=$SESSION_ACCESS_SECRET
 SESSION_REFRESH_SECRET=$SESSION_REFRESH_SECRET
 
@@ -506,7 +510,44 @@ EOF
 # ------------------------------------------------------------------------------
 # Interactive wizard
 # ------------------------------------------------------------------------------
+prompt_oauth_secret() {
+  [[ -n "$1" ]] || return 0
+  local value
+  read -rs -p "Enter $2 secret: " value
+  echo >&2
+  if [[ -z "$value" ]]; then
+    echo "No secret supplied. $2 sign-in requires a valid secret." >&2
+  fi
+  echo "$value"
+}
+
+configure_oauth() {
+  local callback="${1}/auth/callback"
+  echo "The dashboard and MCP always show all three sign-in options."
+  echo "Enter both ID and secret to enable a provider. Leave an ID blank to skip it."
+  echo "To restrict access to the Feishu app's users, skip Google and GitHub."
+
+  echo "Feishu callback URL: $callback/feishu"
+  OAUTH_FEISHU_APP_ID=$(prompt_optional_value_manual "Enter Feishu App ID: ")
+  OAUTH_FEISHU_SECRET=$(prompt_oauth_secret "$OAUTH_FEISHU_APP_ID" "Feishu")
+
+  echo "Google callback URL: $callback/google"
+  OAUTH_GOOGLE_KEY=$(prompt_optional_value_manual "Enter Google client ID: ")
+  OAUTH_GOOGLE_SECRET=$(prompt_oauth_secret "$OAUTH_GOOGLE_KEY" "Google")
+
+  echo "GitHub callback URL: $callback/github"
+  OAUTH_GITHUB_KEY=$(prompt_optional_value_manual "Enter GitHub client ID: ")
+  OAUTH_GITHUB_SECRET=$(prompt_oauth_secret "$OAUTH_GITHUB_KEY" "GitHub")
+
+  if [[ -z "$OAUTH_FEISHU_SECRET$OAUTH_GOOGLE_SECRET$OAUTH_GITHUB_SECRET" ]]; then
+    echo "Warning: Dashboard sign-in and MCP authorization are unavailable until a provider has both an ID and a secret." >&2
+  fi
+}
+
 wizard() {
+  local previous_umask
+  previous_umask=$(umask)
+  umask 077
   cat <<END
   ----------------------------
   Measure Configuration Wizard
@@ -518,10 +559,7 @@ END
 
   if [[ "$SETUP_ENV" == "development" ]]; then
     NAMESPACE=$(create_ns "measure-dev")
-    OAUTH_GOOGLE_KEY="715065389756-0nejegfra6erco3u172vjgibot2a6p4v.apps.googleusercontent.com"
-    OAUTH_GOOGLE_SECRET=$(prompt_password_manual "Enter Google OAuth app secret: ")
-    OAUTH_GITHUB_KEY=$(prompt_value_manual "Enter GitHub OAuth app key: ")
-    OAUTH_GITHUB_SECRET=$(prompt_password_manual "Enter GitHub OAuth app secret: ")
+    configure_oauth "http://localhost:3000"
     write_dev_env
   elif [[ "$SETUP_ENV" == "production" ]]; then
     cat <<END
@@ -644,15 +682,7 @@ END
     echo -e "Example: https://measure-ingest.yourcompany.com"
     NEXT_PUBLIC_INGEST_BASE_URL=$(prompt_value_manual "Enter URL to Measure Ingest service: ")
 
-    echo -e "\nSet Google OAuth"
-    echo -e "Set up Google OAuth. See https://github.com/measure-sh/measure/blob/main/docs/hosting/google-oauth.md for more details."
-    OAUTH_GOOGLE_KEY=$(prompt_value_manual "Enter Google OAuth app key: ")
-    OAUTH_GOOGLE_SECRET=$(prompt_password_manual "Enter Google OAuth app secret: ")
-
-    echo -e "\nSet GitHub OAuth"
-    echo -e "Set up GitHub OAuth. See https://github.com/measure-sh/measure/blob/main/docs/hosting/github-oauth.md for more details."
-    OAUTH_GITHUB_KEY=$(prompt_value_manual "Enter GitHub OAuth app key: ")
-    OAUTH_GITHUB_SECRET=$(prompt_password_manual "Enter GitHub OAuth app secret: ")
+    configure_oauth "$NEXT_PUBLIC_SITE_URL"
     SESSION_ACCESS_SECRET=$(generate_password 44)
     SESSION_REFRESH_SECRET=$(generate_password 44)
 
@@ -686,6 +716,7 @@ END
     write_prod_env
   fi
 
+  umask "$previous_umask"
   echo -e "\nWrote config to $ENV_FILE"
 }
 

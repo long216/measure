@@ -7,7 +7,9 @@ import { fireEvent, render, screen } from "@testing-library/react";
 // because it is not a valid img attribute.
 jest.mock("next/image", () => ({
   __esModule: true,
-  default: ({ fill, ...props }: any) => <img {...props} />,
+  default: ({ fill, unoptimized, ...props }: any) => (
+    <img data-unoptimized={String(unoptimized)} {...props} />
+  ),
 }));
 
 jest.mock("@/app/components/button", () => ({
@@ -79,6 +81,30 @@ describe("UserAvatar", () => {
     expect(avatar).toBeInTheDocument();
     expect(avatar.getAttribute("src")).toBe("https://example.com/avatar.png");
   });
+
+  it.each([
+    ["https://avatars.githubusercontent.com/u/123", "false"],
+    ["https://lh3.googleusercontent.com/a/123", "false"],
+    ["https://image.feishu.cn.example.org/avatar", "false"],
+    ["https://image.feishu.cn/avatar", "true"],
+    ["https://s1-imfile.feishucdn.com/avatar", "true"],
+    ["https://s1-imfile.larksuitecdn.com/avatar", "true"],
+  ])(
+    "selects image optimization from the avatar source %s",
+    (avatar_url, direct) => {
+      mockUseSessionQuery.mockReturnValue({
+        data: { user: { ...session.user, avatar_url } },
+      });
+      render(<UserAvatar />);
+      const avatar = screen.getByAltText("User Avatar");
+      expect(avatar).toHaveAttribute("data-unoptimized", direct);
+      if (direct === "true") {
+        expect(avatar).toHaveAttribute("referrerpolicy", "no-referrer");
+      } else {
+        expect(avatar).not.toHaveAttribute("referrerpolicy");
+      }
+    },
+  );
 
   it('shows "Updating..." when session is loading', () => {
     mockUseSessionQuery.mockReturnValue({

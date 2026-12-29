@@ -47,6 +47,61 @@ describe("MCP consent route", () => {
     mockFetch.mockReset();
   });
 
+  it("uses the agent's independent Feishu OAuth without reading the dashboard session", async () => {
+    const state = "a".repeat(32);
+    const providerURL =
+      "https://accounts.feishu.cn/open-apis/authen/v1/authorize?state=mcp_" +
+      state;
+    agentReplies(true, {
+      provider_url: providerURL,
+      oauth_state: state,
+      binding: "binding",
+    });
+    const fields = {
+      decision: "allow",
+      provider: "feishu",
+      user_id: "ignored",
+    };
+    const req = makeRequest(fields);
+    req.headers.set("cookie", "access_token=web; refresh_token=private");
+    req.headers.set("authorization", "Bearer ignored");
+    const res = await POST(req);
+
+    expect(res.headers.get("location")).toBe(providerURL);
+    expect((res as NextResponse).cookies.getAll()).toMatchObject([
+      {
+        name: "mcp_b_" + state,
+        value: "binding",
+        httpOnly: true,
+        maxAge: 600,
+      },
+    ]);
+    const [url, init] = mockFetch.mock.calls[0];
+    expect(url).toBe("http://localhost:8084/oauth/authorize/approve");
+    expect(init.headers).toEqual({ "Content-Type": "application/json" });
+    expect(JSON.parse(init.body)).toEqual({ ...params, provider: "feishu" });
+
+    agentReplies(true, {
+      redirect_url: params.redirect_uri + "?error=access_denied",
+    });
+    const denied = await POST(makeRequest({ decision: "deny" }));
+    expect(denied.headers.get("location")).toBe(
+      params.redirect_uri + "?error=access_denied",
+    );
+    expect(denied.headers.has("set-cookie")).toBe(false);
+  });
+
+  it.each(["github", "google", "feishu"])(
+    "handles an unconfigured %s provider",
+    async (provider) => {
+      agentReplies(false, { error: "Sign-in method is not configured" });
+      const res = await POST(makeRequest({ decision: "allow", provider }));
+      expect(mockFetch).toHaveBeenCalledTimes(1);
+      expect(res.headers.get("location")).toContain("error=1");
+      expect(res.headers.has("set-cookie")).toBe(false);
+    },
+  );
+
   it.each([
     ["foreign", "https://evil.example.com"],
     ["missing", null],

@@ -4,6 +4,7 @@ import (
 	"backend/agent/agent"
 	"backend/agent/server"
 	"backend/libs/authsession"
+	"backend/libs/feishu"
 	"backend/libs/measure"
 	"context"
 	"crypto/rand"
@@ -633,7 +634,8 @@ func mcpBindingMatches(binding, storedHash string) bool {
 // mcpAuthorize stores OAuth state & a consent binding hash in Valkey and
 // returns the provider OAuth URL with the raw state & binding.
 func mcpAuthorize(ctx context.Context, deps *server.Deps, provider string, p mcpAuthorizeParams) (approval mcpApproval, err error) {
-	if provider != "github" && provider != "google" {
+	feishuEnabled := provider == "feishu" && deps.Config.Feishu.Configured()
+	if provider != "github" && provider != "google" && !feishuEnabled {
 		return approval, &mcpHTTPError{Status: http.StatusBadRequest, Message: "unsupported provider"}
 	}
 
@@ -659,7 +661,7 @@ func mcpAuthorize(ctx context.Context, deps *server.Deps, provider string, p mcp
 	}
 
 	return mcpApproval{
-		ProviderURL: mcpProviderURL(deps, provider, oauthState),
+		ProviderURL: mcpProviderURL(deps, provider, oauthState, binding),
 		OAuthState:  oauthState,
 		Binding:     binding,
 	}, nil
@@ -667,9 +669,13 @@ func mcpAuthorize(ctx context.Context, deps *server.Deps, provider string, p mcp
 
 // mcpProviderURL builds the provider OAuth URL carrying the mcp_ prefixed
 // state. An unknown provider yields an empty string.
-func mcpProviderURL(deps *server.Deps, provider, oauthState string) string {
+func mcpProviderURL(deps *server.Deps, provider, oauthState, binding string) string {
 	siteOrigin := deps.Config.SiteOrigin
 	switch provider {
+	case "feishu":
+		// Use the random consent binding as Feishu's PKCE verifier. The MCP
+		// client's own challenge stays in the native authorization state.
+		return deps.Config.Feishu.AuthorizeURL(siteOrigin, "mcp_"+oauthState, feishu.Challenge(binding))
 	case "github":
 		params := url.Values{}
 		params.Set("client_id", deps.Config.OAuthGitHubKey)
@@ -727,6 +733,20 @@ func mcpCallback(ctx context.Context, deps *server.Deps, code, state, binding st
 	callbackURL := siteOrigin + "/auth/callback/" + statePayload.Provider
 
 	switch statePayload.Provider {
+	case "feishu":
+		if !deps.Config.Feishu.Configured() {
+			return "", &mcpHTTPError{Status: http.StatusBadRequest, Message: "unsupported provider in state"}
+		}
+		u, err := deps.Config.Feishu.Exchange(ctx, siteOrigin, code, binding)
+		if errors.Is(err, feishu.ErrDenied) {
+			return "", &mcpHTTPError{Status: http.StatusForbidden, Message: "Feishu access denied"}
+		}
+		if err != nil {
+			return "", &mcpHTTPError{Status: http.StatusBadGateway, Message: "failed to authenticate with Feishu"}
+		}
+		userName, userEmail = u.Name, u.Email
+		providerName = "feishu"
+
 	case "github":
 		ghToken, exchErr := mcpExchangeGitHubCodeFn(code, callbackURL, deps.Config.OAuthGitHubKey, deps.Config.OAuthGitHubSecret)
 		if exchErr != nil {

@@ -848,7 +848,7 @@ func (h Handlers) GetAuthSession(c *gin.Context) {
 	}
 
 	var avatarUrl string
-	if session.OAuthProvider == "github" {
+	if session.OAuthProvider == "github" || session.OAuthProvider == feishuProvider {
 		avatarUrl = userMeta["avatar_url"].(string)
 	} else if session.OAuthProvider == "google" {
 		avatarUrl = userMeta["picture"].(string)

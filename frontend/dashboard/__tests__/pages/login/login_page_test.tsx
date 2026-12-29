@@ -88,6 +88,15 @@ describe("Login Page", () => {
     expect(mockFetchCurrentSession).toHaveBeenCalled();
   });
 
+  it("shows Feishu, Google and GitHub together", async () => {
+    await act(async () => {
+      render(<Login searchParams={promiseParams({})} />);
+    });
+    expect(screen.getByText("Sign in with Feishu")).toBeVisible();
+    expect(screen.getByText("Sign in with Google")).toBeVisible();
+    expect(screen.getByText("Sign in with GitHub")).toBeVisible();
+  });
+
   it("error param hides sign-in buttons", async () => {
     await act(async () => {
       render(
@@ -95,6 +104,7 @@ describe("Login Page", () => {
       );
     });
 
+    expect(screen.queryByText("Sign in with Feishu")).not.toBeInTheDocument();
     expect(screen.queryByText("Sign in with GitHub")).not.toBeInTheDocument();
     expect(screen.queryByText("Sign in with Google")).not.toBeInTheDocument();
   });
@@ -110,6 +120,7 @@ describe("Login Page", () => {
       );
     });
 
+    expect(screen.queryByText("Sign in with Feishu")).not.toBeInTheDocument();
     expect(screen.queryByText("Sign in with GitHub")).not.toBeInTheDocument();
     expect(screen.queryByText("Sign in with Google")).not.toBeInTheDocument();
   });

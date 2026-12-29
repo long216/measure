@@ -103,14 +103,15 @@ describe("MCP authorize page", () => {
     detailsReply({ ...details, redirect_is_loopback: false });
     const { container } = await renderPage();
     expect(screen.queryByText(/runs on this computer/)).not.toBeInTheDocument();
+    expect(screen.queryByText("Continue with Feishu")).not.toBeInTheDocument();
     expect(screen.queryByText("Continue with GitHub")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByText("Allow"));
 
     expect(screen.getByText("Shares your email address")).toBeInTheDocument();
     expect(
-      screen.getByText("Shares your name & email address"),
-    ).toBeInTheDocument();
+      screen.getAllByText("Shares your name & email address"),
+    ).toHaveLength(2);
     const form = screen
       .getByText("Continue with GitHub")
       .closest("form") as HTMLFormElement;
@@ -122,7 +123,15 @@ describe("MCP authorize page", () => {
       decision: "allow",
       provider: "github",
     });
-    expect(container.querySelectorAll("form")).toHaveLength(2);
+    expect(screen.getByText("Continue with Google")).toBeVisible();
+    const feishu = screen.getByText("Continue with Feishu").closest("form")!;
+    expect(feishu).toHaveTextContent("Shares your name & email address");
+    expect(Object.fromEntries(new FormData(feishu))).toEqual({
+      ...query,
+      decision: "allow",
+      provider: "feishu",
+    });
+    expect(container.querySelectorAll("form")).toHaveLength(3);
   });
 
   it("keeps the MCP client name, consent state and OAuth fields when switching languages", async () => {
@@ -137,7 +146,7 @@ describe("MCP authorize page", () => {
     try {
       expect(screen.getByRole("heading")).toHaveTextContent("Save");
       fireEvent.click(screen.getByText("允许"));
-      expect(screen.getByText("将共享你的姓名和邮箱地址")).toBeInTheDocument();
+      expect(screen.getAllByText("将共享你的姓名和邮箱地址")).toHaveLength(2);
       fireEvent.click(
         screen.getByRole("button", { name: "Switch to English" }),
       );
