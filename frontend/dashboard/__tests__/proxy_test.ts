@@ -270,14 +270,14 @@ describe("proxy", () => {
       ["fr", "zh-CN"],
       ["zh-CN", "zh-CN"],
       ["en", "en"],
-    ])("routes HTML and Markdown together for %s", (locale, resolved) => {
+    ])("routes HTML and Markdown together for %s", async (locale, resolved) => {
       for (const [path, accept, internal] of [
         ["/docs", "text/html", "/docs/" + resolved],
         ["/docs/mcp", "text/html", "/docs/" + resolved + "/mcp"],
         ["/docs/mcp", "text/markdown", "/llms.docs/" + resolved + "/mcp"],
         ["/docs/mcp.md", "*/*", "/llms.docs/" + resolved + "/mcp"],
       ]) {
-        const response = proxy(
+        const response = await proxy(
           makeRequest(path, "?test=1", undefined, { accept, locale }),
         );
         expect((response as any).url).toBe(

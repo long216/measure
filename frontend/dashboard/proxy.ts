@@ -1,5 +1,5 @@
 /**
- * Reverse proxy (`/yrtmlt`) and markdown content negotiation.
+ * Reverse proxy (`/yrtmlt`), self-hosted entry and markdown content negotiation.
  *
  * Docs pages, blog posts and the marketing pages with a hand-authored
  * `page.md` next to their `page.tsx` are also served as markdown, to
@@ -15,6 +15,7 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { localeCookie, parseLocale } from "@/app/i18n/locale";
+import { isCloud } from "@/app/utils/env_utils";
 import { negotiate } from "@/app/utils/llms/content_negotiation";
 import { hasMarkdownTwin } from "@/app/utils/llms/markdown_twins";
 
@@ -66,21 +67,47 @@ function withVaryAccept(response: NextResponse): NextResponse {
   return response;
 }
 
-// Next can replace Vary on HTML. Prevent a shared cache from serving a
-// language chosen for another reader, including when the server proxies
-// an internal URL over HTTP and forwards its response headers.
-function privateDocsResponse(response: NextResponse) {
+// Next can replace Vary on HTML. Keep cookie-dependent languages and
+// team redirects out of shared caches.
+function privateResponse(response: NextResponse) {
   response.headers.set("Cache-Control", "private, no-store");
   response.headers.set("Vary", "Accept, Cookie");
   return response;
 }
 
-function negotiateRepresentation(request: NextRequest): NextResponse {
+async function selfHostedHome(request: NextRequest) {
+  const redirect = (path: string) =>
+    privateResponse(NextResponse.redirect(new URL(path, request.url)));
+  const token = request.cookies.get("access_token")?.value;
+  const apiOrigin = process.env.API_BASE_URL;
+  if (token && apiOrigin) {
+    try {
+      const session = await fetch(new URL("/auth/session", apiOrigin), {
+        headers: { cookie: `access_token=${encodeURIComponent(token)}` },
+        cache: "no-store",
+        redirect: "manual",
+        signal: AbortSignal.timeout(5000),
+      });
+      if (session.ok) {
+        const teamId = (await session.json())?.user?.own_team_id;
+        if (typeof teamId === "string" && /^[a-zA-Z0-9_-]+$/.test(teamId)) {
+          return redirect(`/${teamId}/overview`);
+        }
+      }
+    } catch {
+      // The login page retries the session check if the API is unavailable.
+    }
+  }
+  // Leave token renewal to the existing login flow, including on prefetch.
+  return redirect("/auth/login");
+}
+
+function negotiateRepresentation(request: NextRequest) {
   const { pathname } = request.nextUrl;
   // Standalone Next.js can forward a rewrite back through the proxy when
   // it normalizes a loopback IP to localhost. Never prefix the locale twice.
   if (/^\/docs\/(?:en|zh-CN)(?:\/|$)/.test(pathname)) {
-    return privateDocsResponse(NextResponse.next());
+    return privateResponse(NextResponse.next());
   }
   const explicitMarkdown = pathname.endsWith(".md");
 
@@ -107,7 +134,7 @@ function negotiateRepresentation(request: NextRequest): NextResponse {
       (markdown ? "/llms.docs/" : "/docs/") +
       locale +
       pagePath.slice("/docs".length);
-    return privateDocsResponse(NextResponse.rewrite(url));
+    return privateResponse(NextResponse.rewrite(url));
   };
   const rewriteToMarkdown = () => {
     const url = request.nextUrl.clone();
@@ -148,6 +175,9 @@ function negotiateRepresentation(request: NextRequest): NextResponse {
   if (isDocs) return docsResponse(chosen === "text/markdown");
   if (chosen === "text/markdown") {
     return withVaryAccept(rewriteToMarkdown());
+  }
+  if (pathname === "/" && !isCloud()) {
+    return selfHostedHome(request);
   }
   // Next.js replaces the Vary header of App Router page responses with its
   // own list, so a Vary: Accept set here would not reach the client. A
