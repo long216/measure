@@ -1,3 +1,7 @@
+<p align="center">
+  <strong>English</strong> · <a href="./CONTRIBUTING.zh-CN.md">简体中文</a>
+</p>
+
 # Measure Contribution Guidelines
 
 ## General workflow

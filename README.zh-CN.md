@@ -101,7 +101,7 @@ Measure 希望把移动应用的线上监控数据集中到一处，让开发者
 
 1. [**快速入门**](./frontend/dashboard/content/docs-zh/index.mdx) · 选择 SDK，开始监控你的应用。
 2. [**功能指南**](./frontend/dashboard/content/docs-zh/session-replay/index.mdx) · 从会话回放开始，了解如何排查线上问题。
-3. [**贡献指南（英文）**](./CONTRIBUTING.md) · 搭建开发环境并参与项目开发。
+3. [**贡献指南**](./CONTRIBUTING.zh-CN.md) · 搭建开发环境并参与项目开发。
 
 ## 支持平台
 
