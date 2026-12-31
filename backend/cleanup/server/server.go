@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"backend/libs/secret"
+	"backend/libs/telemetry"
 
 	"cloud.google.com/go/cloudsqlconn"
 	"github.com/ClickHouse/clickhouse-go/v2"
@@ -45,7 +46,7 @@ type ServerConfig struct {
 	AttachmentsSecretAccessKey string
 	AWSEndpoint                string
 	AttachmentOrigin           string
-	OtelServiceName            string
+	OTel                       telemetry.Config
 	CloudEnv                   bool
 }
 
@@ -117,11 +118,6 @@ func NewConfig() *ServerConfig {
 		log.Println("CLICKHOUSE_DSN env var is not set, cannot start server")
 	}
 
-	otelServiceName := os.Getenv("OTEL_SERVICE_NAME")
-	if otelServiceName == "" {
-		log.Println("OTEL_SERVICE_NAME env var is not set, o11y will not work")
-	}
-
 	endpoint := os.Getenv("AWS_ENDPOINT_URL")
 
 	return &ServerConfig{
@@ -137,7 +133,7 @@ func NewConfig() *ServerConfig {
 		AttachmentsSecretAccessKey: attachmentsSecretAccessKey,
 		AWSEndpoint:                endpoint,
 		AttachmentOrigin:           attachmentOrigin,
-		OtelServiceName:            otelServiceName,
+		OTel:                       telemetry.FromEnv(),
 		CloudEnv:                   cloudEnv,
 	}
 }

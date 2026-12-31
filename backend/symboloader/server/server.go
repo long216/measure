@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"backend/libs/secret"
+	"backend/libs/telemetry"
 
 	"cloud.google.com/go/cloudsqlconn"
 	"github.com/jackc/pgx/v5"
@@ -41,7 +42,7 @@ type ServerConfig struct {
 	SymbolsAccessKey       string
 	SymbolsSecretAccessKey string
 	AWSEndpoint            string
-	OtelServiceName        string
+	OTel                   telemetry.Config
 	CloudEnv               bool
 }
 
@@ -93,11 +94,6 @@ func NewConfig() *ServerConfig {
 		log.Println("POSTGRES_DSN env var is not set, cannot start server")
 	}
 
-	otelServiceName := os.Getenv("OTEL_SERVICE_NAME")
-	if otelServiceName == "" {
-		log.Println("OTEL_SERVICE_NAME env var is not set, o11y will not work")
-	}
-
 	endpoint := os.Getenv("AWS_ENDPOINT_URL")
 
 	return &ServerConfig{
@@ -109,7 +105,7 @@ func NewConfig() *ServerConfig {
 		SymbolsAccessKey:       symbolsAccessKey,
 		SymbolsSecretAccessKey: symbolsSecretAccessKey,
 		AWSEndpoint:            endpoint,
-		OtelServiceName:        otelServiceName,
+		OTel:                   telemetry.FromEnv(),
 		CloudEnv:               cloudEnv,
 	}
 }
@@ -172,9 +168,12 @@ func Init(config *ServerConfig) {
 }
 
 func (sc ServerConfig) InitTracer() func(context.Context) error {
-	otelCollectorURL := os.Getenv("OTEL_EXPORTER_OTLP_ENDPOINT")
+	if !sc.OTel.Enabled() {
+		return func(context.Context) error { return nil }
+	}
+	otelCollectorURL := sc.OTel.Endpoint
 	otelInsecureMode := os.Getenv("OTEL_INSECURE_MODE")
-	otelServiceName := sc.OtelServiceName
+	otelServiceName := sc.OTel.ServiceName
 
 	var secureOption otlptracegrpc.Option
 

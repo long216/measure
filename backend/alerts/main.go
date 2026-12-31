@@ -13,6 +13,7 @@ import (
 	"backend/alerts/server"
 	"backend/alerts/slack"
 	"backend/libs/healthcheck"
+	"backend/libs/telemetry"
 
 	"github.com/gin-gonic/gin"
 	"github.com/robfig/cron/v3"
@@ -35,7 +36,7 @@ func main() {
 
 	cron := initCron(ctx)
 
-	alertsTracer := initTracer(config.OtelServiceName)
+	alertsTracer := initTracer(config.OTel)
 
 	// close postgres pool at shutdown
 	defer server.Server.PgPool.Close()
@@ -59,7 +60,9 @@ func main() {
 
 	// set up gin
 	r := gin.Default()
-	r.Use(otelgin.Middleware(config.OtelServiceName))
+	if config.OTel.Enabled() {
+		r.Use(otelgin.Middleware(config.OTel.ServiceName))
+	}
 
 	// health check
 	r.GET("/ping", func(c *gin.Context) {
@@ -132,8 +135,10 @@ func initCron(ctx context.Context) *cron.Cron {
 	return cron
 }
 
-func initTracer(otelServiceName string) func(context.Context) error {
-	otelCollectorURL := os.Getenv("OTEL_EXPORTER_OTLP_ENDPOINT")
+func initTracer(cfg telemetry.Config) func(context.Context) error {
+	if !cfg.Enabled() {
+		return func(context.Context) error { return nil }
+	}
 	otelInsecureMode := os.Getenv("OTEL_INSECURE_MODE")
 
 	var secureOption otlptracegrpc.Option
@@ -148,7 +153,7 @@ func initTracer(otelServiceName string) func(context.Context) error {
 		context.Background(),
 		otlptracegrpc.NewClient(
 			secureOption,
-			otlptracegrpc.WithEndpoint(otelCollectorURL),
+			otlptracegrpc.WithEndpoint(cfg.Endpoint),
 		),
 	)
 
@@ -158,7 +163,7 @@ func initTracer(otelServiceName string) func(context.Context) error {
 	resources, err := resource.New(
 		context.Background(),
 		resource.WithAttributes(
-			attribute.String("service.name", otelServiceName),
+			attribute.String("service.name", cfg.ServiceName),
 			attribute.String("library.language", "go"),
 		),
 	)

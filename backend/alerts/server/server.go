@@ -4,6 +4,7 @@ import (
 	"backend/libs/autumn"
 	"backend/libs/boot"
 	"backend/libs/secret"
+	"backend/libs/telemetry"
 	"context"
 	"fmt"
 	"log"
@@ -49,19 +50,19 @@ type RedisConfig struct {
 }
 
 type ServerConfig struct {
-	PG              PostgresConfig
-	CH              ClickhouseConfig
-	RD              RedisConfig
-	SiteOrigin      string
-	SmtpHost        string
-	SmtpPort        string
-	SmtpUser        string
-	SmtpPassword    string
-	EmailDomain     string
-	TxEmailAddress  string
-	OtelServiceName string
-	CloudEnv        bool
-	BillingEnabled  bool
+	PG             PostgresConfig
+	CH             ClickhouseConfig
+	RD             RedisConfig
+	SiteOrigin     string
+	SmtpHost       string
+	SmtpPort       string
+	SmtpUser       string
+	SmtpPassword   string
+	EmailDomain    string
+	TxEmailAddress string
+	OTel           telemetry.Config
+	CloudEnv       bool
+	BillingEnabled bool
 }
 
 // IsCloud is true if the service is assumed
@@ -161,11 +162,6 @@ func NewConfig() *ServerConfig {
 		txEmailAddress = "noreply@" + parsedSiteOrigin.Hostname()
 	}
 
-	otelServiceName := os.Getenv("OTEL_SERVICE_NAME")
-	if otelServiceName == "" {
-		log.Println("OTEL_SERVICE_NAME env var is not set, o11y will not work")
-	}
-
 	billingEnabled := false
 	if os.Getenv("BILLING_ENABLED") == "true" {
 		billingEnabled = true
@@ -190,16 +186,16 @@ func NewConfig() *ServerConfig {
 			Host: redisHost,
 			Port: redisPort,
 		},
-		SiteOrigin:      siteOrigin,
-		SmtpHost:        smtpHost,
-		SmtpPort:        smtpPort,
-		SmtpUser:        smtpUser,
-		SmtpPassword:    smtpPassword,
-		EmailDomain:     emailDomain,
-		TxEmailAddress:  txEmailAddress,
-		OtelServiceName: otelServiceName,
-		CloudEnv:        cloudEnv,
-		BillingEnabled:  billingEnabled,
+		SiteOrigin:     siteOrigin,
+		SmtpHost:       smtpHost,
+		SmtpPort:       smtpPort,
+		SmtpUser:       smtpUser,
+		SmtpPassword:   smtpPassword,
+		EmailDomain:    emailDomain,
+		TxEmailAddress: txEmailAddress,
+		OTel:           telemetry.FromEnv(),
+		CloudEnv:       cloudEnv,
+		BillingEnabled: billingEnabled,
 	}
 }
 

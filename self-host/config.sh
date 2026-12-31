@@ -287,7 +287,8 @@ AUTUMN_WEBHOOK_SECRET=
 
 OTEL_SERVICE_NAME=$NAMESPACE
 OTEL_INSECURE_MODE=true
-OTEL_EXPORTER_OTLP_ENDPOINT=localhost:4317
+# Leave empty to disable server telemetry. To opt in, set your collector's host:port.
+OTEL_EXPORTER_OTLP_ENDPOINT=
 
 #########
 # Slack #
@@ -457,7 +458,8 @@ AUTUMN_WEBHOOK_SECRET=
 
 OTEL_SERVICE_NAME=$NAMESPACE
 OTEL_INSECURE_MODE=true
-OTEL_EXPORTER_OTLP_ENDPOINT=signoz.measure.sh:4317
+# Leave empty to disable server telemetry. To opt in, set your collector's host:port.
+OTEL_EXPORTER_OTLP_ENDPOINT=
 
 #########
 # Slack #

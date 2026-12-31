@@ -14,6 +14,7 @@ import (
 	"backend/libs/boot"
 	"backend/libs/bus"
 	"backend/libs/secret"
+	"backend/libs/telemetry"
 
 	"cloud.google.com/go/cloudsqlconn"
 	"cloud.google.com/go/pubsub/v2"
@@ -82,7 +83,7 @@ type ServerConfig struct {
 	AWSEndpoint                string
 	APIOrigin                  string
 	AutumnSecretKey            string
-	OtelServiceName            string
+	OTel                       telemetry.Config
 	CloudEnv                   bool
 	IngestEnforceTimeWindow    bool
 	BillingEnabled             bool
@@ -236,11 +237,6 @@ func NewConfig() *ServerConfig {
 		log.Fatalf("Invalid REDIS_PORT value: %v", err)
 	}
 
-	otelServiceName := os.Getenv("OTEL_SERVICE_NAME")
-	if otelServiceName == "" {
-		log.Println("OTEL_SERVICE_NAME env var is not set, o11y will not work")
-	}
-
 	endpoint := os.Getenv("AWS_ENDPOINT_URL")
 	enforceIngestTimeWindow := os.Getenv("INGEST_ENFORCE_TIME_WINDOW") == "true"
 
@@ -272,7 +268,7 @@ func NewConfig() *ServerConfig {
 		AWSEndpoint:                endpoint,
 		APIOrigin:                  apiOrigin,
 		AutumnSecretKey:            autumnSecretKey,
-		OtelServiceName:            otelServiceName,
+		OTel:                       telemetry.FromEnv(),
 		CloudEnv:                   cloudEnv,
 		IngestEnforceTimeWindow:    enforceIngestTimeWindow,
 		BillingEnabled:             billingEnabled,
@@ -399,10 +395,13 @@ func InitForTest(config *ServerConfig, pgPool *pgxpool.Pool, chPool driver.Conn,
 }
 
 func (sc ServerConfig) InitTracing() func(context.Context) error {
-	otelCollectorURL := os.Getenv("OTEL_EXPORTER_OTLP_ENDPOINT")
+	if !sc.OTel.Enabled() {
+		return func(context.Context) error { return nil }
+	}
+	otelCollectorURL := sc.OTel.Endpoint
 	otelProtocol := os.Getenv("OTEL_EXPORTER_OTLP_PROTOCOL")
 	otelInsecureMode := os.Getenv("OTEL_INSECURE_MODE")
-	otelServiceName := sc.OtelServiceName
+	otelServiceName := sc.OTel.ServiceName
 
 	isInsecure := strings.ToLower(otelInsecureMode) != "false" &&
 		otelInsecureMode != "0" &&

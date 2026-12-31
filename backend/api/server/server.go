@@ -28,6 +28,7 @@ import (
 	"backend/libs/posthog"
 	"backend/libs/secret"
 	"backend/libs/slack"
+	"backend/libs/telemetry"
 
 	"cloud.google.com/go/cloudsqlconn"
 	"github.com/ClickHouse/clickhouse-go/v2"
@@ -114,7 +115,7 @@ type Config struct {
 	AutumnWebhookSecret        string
 	PostHogAPIKey              string
 	PostHogHost                string
-	OtelServiceName            string
+	OTel                       telemetry.Config
 	CloudEnv                   bool
 	IngestEnforceTimeWindow    bool
 	BillingEnabled             bool
@@ -440,11 +441,6 @@ func NewConfig() *Config {
 
 	posthog.Init(posthogAPIKey, posthogHost)
 
-	otelServiceName := os.Getenv("OTEL_SERVICE_NAME")
-	if otelServiceName == "" {
-		log.Println("OTEL_SERVICE_NAME env var is not set, o11y will not work")
-	}
-
 	endpoint := os.Getenv("AWS_ENDPOINT_URL")
 	enforceIngestTimeWindow := os.Getenv("INGEST_ENFORCE_TIME_WINDOW") != ""
 
@@ -500,7 +496,7 @@ func NewConfig() *Config {
 		AutumnWebhookSecret:        autumnWebhookSecret,
 		PostHogAPIKey:              posthogAPIKey,
 		PostHogHost:                posthogHost,
-		OtelServiceName:            otelServiceName,
+		OTel:                       telemetry.FromEnv(),
 		CloudEnv:                   cloudEnv,
 		Feishu:                     feishu.LoadConfig(),
 		IngestEnforceTimeWindow:    enforceIngestTimeWindow,
@@ -633,10 +629,13 @@ func Connect(config *Config) *Deps {
 }
 
 func InitTracing(c *Config) func(context.Context) error {
-	otelCollectorURL := os.Getenv("OTEL_EXPORTER_OTLP_ENDPOINT")
+	if !c.OTel.Enabled() {
+		return func(context.Context) error { return nil }
+	}
+	otelCollectorURL := c.OTel.Endpoint
 	otelProtocol := os.Getenv("OTEL_EXPORTER_OTLP_PROTOCOL")
 	otelInsecureMode := os.Getenv("OTEL_INSECURE_MODE")
-	otelServiceName := c.OtelServiceName
+	otelServiceName := c.OTel.ServiceName
 
 	isInsecure := strings.ToLower(otelInsecureMode) != "false" &&
 		otelInsecureMode != "0" &&

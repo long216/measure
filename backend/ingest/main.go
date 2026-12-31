@@ -50,10 +50,14 @@ func main() {
 		}
 	}()
 
-	r.Use(otelgin.Middleware(config.OtelServiceName))
-	r.Use(middleware.CaptureRequest())
-	r.Use(middleware.CapturePanic())
-	r.Use(middleware.CaptureErrorBody())
+	if config.OTel.Enabled() {
+		r.Use(otelgin.Middleware(config.OTel.ServiceName))
+		r.Use(middleware.CaptureRequest())
+		r.Use(middleware.CapturePanic())
+		r.Use(middleware.CaptureErrorBody())
+	} else {
+		r.Use(middleware.CapturePanic())
+	}
 
 	// health check
 	r.GET("/ping", func(c *gin.Context) {
