@@ -246,16 +246,18 @@ describe("Dashboard Layout — navigation", () => {
     expect(tracesLink?.getAttribute("href")).toBe("/team-001/traces");
   });
 
-  it("Help links are external (not team-scoped)", () => {
-    renderLayout();
-    const docsLink = screen.getByText("Docs").closest("a");
-    expect(docsLink?.getAttribute("href")).toBe("/docs");
-
-    const supportLink = screen.getByText("Support").closest("a");
-    expect(supportLink?.getAttribute("href")).toBe(
-      "https://discord.gg/f6zGkBCt42",
-    );
-  });
+  it.each([false, true])(
+    "keeps Docs and hides Support in the sidebar (isCloud=%s)",
+    (cloud) => {
+      mockIsCloud = cloud;
+      renderLayout();
+      expect(screen.getByRole("link", { name: "Docs" })).toHaveAttribute(
+        "href",
+        "/docs",
+      );
+      expect(screen.queryByText("Support")).not.toBeInTheDocument();
+    },
+  );
 
   it("clicking nav item calls router.push with correct path", () => {
     renderLayout();
