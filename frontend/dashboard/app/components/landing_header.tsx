@@ -21,6 +21,7 @@ import {
   DropdownMenuTrigger,
 } from "./dropdown_menu";
 import { ThemeToggle } from "./theme_toggle";
+import MeasureLogo from "./measure_logo";
 import { useAuthStatusQuery } from "../query/auth_status";
 import TrackCtaLink from "./analytics/track_cta_link";
 import GetStartedLink from "./get_started_link";
@@ -314,20 +315,7 @@ export default function LandingHeader({
           className={cn(buttonVariants({ variant: "ghost" }), "group py-2")}
           href="/"
         >
-          <Image
-            src="/images/measure_logo_horizontal_black.svg"
-            width={120}
-            height={40}
-            alt={"Measure logo"}
-            className="dark:hidden"
-          />
-          <Image
-            src="/images/measure_logo_horizontal_white.svg"
-            width={120}
-            height={40}
-            alt={"Measure logo"}
-            className="hidden dark:block"
-          />
+          <MeasureLogo width={150} />
         </Link>
 
         {/* Hamburger button - visible only on small screens */}

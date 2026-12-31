@@ -6,6 +6,7 @@ import { siteXUrl } from "../utils/metadata";
 import { cn } from "../utils/shadcn_utils";
 import { buttonVariants } from "./button_variants";
 import { CookiePreferencesLink } from "./cookie_preferences_link";
+import MeasureLogo from "./measure_logo";
 import TrackGithubLink from "./analytics/track_github_link";
 
 export default function LandingFooter() {
@@ -13,24 +14,7 @@ export default function LandingFooter() {
     <footer className="w-full bg-background text-foreground border-t border-border py-12">
       <div className="flex flex-col md:flex-row gap-12 md:gap-16 w-full px-16">
         <div className="flex flex-col items-start md:items-center shrink-0">
-          {/* The logo SVG carries ~4.7% of its width as blank space left of the
-              cat mark, which at 200px wide is ~9px. The negative margin pulls
-              the mark onto the column's left edge so it lines up with the
-              copyright text below; centered desktop layout needs no fix. */}
-          <Image
-            src="/images/measure_logo_horizontal_black.svg"
-            width={200}
-            height={80}
-            alt={"Measure logo"}
-            className="dark:hidden -ml-2.25 md:ml-0"
-          />
-          <Image
-            src="/images/measure_logo_horizontal_white.svg"
-            width={200}
-            height={80}
-            alt={"Measure logo"}
-            className="hidden dark:block -ml-2.25 md:ml-0"
-          />
+          <MeasureLogo width={200} />
           <div className="py-2" />
           <p className="font-display text-sm text-left md:text-center">
             &copy; {new Date().getFullYear()} Measure, Inc. All rights reserved.

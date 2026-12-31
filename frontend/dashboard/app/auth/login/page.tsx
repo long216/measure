@@ -7,7 +7,7 @@ import { fetchCurrentSession, type Session } from "@/app/query/hooks";
 import { useMeasureStoreRegistry } from "@/app/stores/provider";
 import { resetAllStores } from "@/app/stores/reset_all";
 import { useQueryClient } from "@tanstack/react-query";
-import Image from "next/image";
+import MeasureLogo from "@/app/components/measure_logo";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { use, useEffect, useState } from "react";
@@ -84,20 +84,7 @@ export default function Login(props: {
       {/* a fixed max-width is best as the google sign-in button has a width constraint */}
       <div className="w-full space-y-6" style={{ width: "min(400px, 90vw)" }}>
         <div className="flex justify-center pb-4">
-          <Image
-            src="/images/measure_logo_horizontal_black.svg"
-            width={200}
-            height={80}
-            alt={tr("Measure logo")}
-            className="dark:hidden"
-          />
-          <Image
-            src="/images/measure_logo_horizontal_white.svg"
-            width={200}
-            height={80}
-            alt={tr("Measure logo")}
-            className="hidden dark:block"
-          />
+          <MeasureLogo width={260} />
         </div>
 
         {loading && <p className="font-body text-center">{tr("Loading...")}</p>}

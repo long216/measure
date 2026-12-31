@@ -1,5 +1,5 @@
 import { Message } from "@/app/i18n/provider";
-import Logo from "./logo";
+import MeasureLogo from "@/app/components/measure_logo";
 import Link from "next/link";
 import { isCloud } from "@/app/utils/env_utils";
 import { underlineLinkStyle } from "@/app/utils/shared_styles";
@@ -125,7 +125,9 @@ export default async function McpAuthorize(props: {
   return (
     <div className="min-h-screen flex flex-col items-center justify-center px-4 sm:px-6 lg:px-8 bg-background text-foreground">
       <div className="w-full space-y-6" style={{ width: "min(400px, 90vw)" }}>
-        <Logo />
+        <div className="flex justify-center pb-4">
+          <MeasureLogo width={260} />
+        </div>
         {details ? <Consent details={details} /> : <Invalid />}
         {details && <ConsentActions params={params} />}
       </div>
